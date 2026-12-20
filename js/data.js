@@ -169,6 +169,8 @@ const MODES = [
   { id: 'paint', name: 'Maluj palcem', desc: 'Zamaluj i nie wyjedź za linię', color: '#2f6fe0' },
   { id: 'free', name: 'Wolne malowanie', desc: 'Maluj, jak chcesz', color: '#8e44ad' },
   { id: 'trace', name: 'Trasa po śladzie', desc: 'Prowadź auto po drodze', color: '#e63b2e' },
+  { id: 'digits', name: 'Cyfry i liczby', desc: 'Pisz cyfry, licz auta', color: '#f2a20c' },
+  { id: 'letters', name: 'Litery i słowa', desc: 'Pisz litery i pierwsze słowa', color: '#3f51b5' },
   { id: 'listen', name: 'Słuchaj i maluj', desc: 'Maluj to, co usłyszysz', color: '#0f9fb0' },
   { id: 'count', name: 'Rytmy i liczenie', desc: 'Licz, parkuj, układaj', color: '#c2185b' }
 ];
@@ -220,6 +222,7 @@ const PRAISE = {
   memory: ['Masz świetną pamięć, Leon!', 'Zapamiętałeś wszystkie kolory, Leon!'],
   precise: ['Pewna ręka, Leon! Prawie nie wyjeżdżałeś.', 'Malowałeś powoli i dokładnie, Leon!'],
   trace: ['Równa jazda bez zatrzymywania, Leon!', 'Prowadziłeś pewnie i spokojnie, Leon!'],
+  write: ['Pisałeś płynnie, bez odrywania palca, Leon!', 'Pewna ręka, jak u ucznia, Leon!', 'Każda kreska we właściwą stronę, Leon!'],
   listen: ['Uważnie słuchałeś, Leon!', 'Wszystko tak, jak mówiłem, Leon!'],
   count: ['Dobrze policzone, Leon!', 'Ale z Ciebie matematyk, Leon!'],
   small: ['Świetnie!', 'Tak jest!', 'Dobrze!', 'Super!', 'Pięknie!', 'O to chodziło!']
@@ -230,6 +233,7 @@ const BONUS = {
   memory: ['Gwiazdka premii: bez podglądania!', 'Trzecia gwiazdka czeka za malowanie bez podglądania.'],
   precise: ['Gwiazdka premii: prawie bez wyjeżdżania!', 'Trzecia gwiazdka czeka za malowanie bez wyjeżdżania za linię.'],
   trace: ['Gwiazdka premii: jazda bez odrywania palca!', 'Trzecia gwiazdka czeka za jazdę bez odrywania palca.'],
+  write: ['Gwiazdka premii: każda kreska bez odrywania palca!', 'Trzecia gwiazdka czeka, gdy każdą kreskę narysujesz bez odrywania palca.'],
   listen: ['Gwiazdka premii za uważne słuchanie!', 'Trzecia gwiazdka czeka za słuchanie bez pomyłek.'],
   count: ['Gwiazdka premii za dokładne liczenie!', 'Trzecia gwiazdka czeka za liczenie bez pomyłek.']
 };
@@ -237,7 +241,8 @@ const BONUS = {
 /* ---------- Trasa po śladzie: drogi w układzie 1000 × 600 ---------- */
 /* Przesuwa i skaluje ścieżkę zapisaną samymi współrzędnymi bezwzględnymi (M, L, Q, C). */
 const TPATH = (d, dx, dy, s) => d.replace(/(-?\d+(?:\.\d+)?)[ ,](-?\d+(?:\.\d+)?)/g, (m, x, y) => `${Math.round(+x * s + dx)} ${Math.round(+y * s + dy)}`);
-/* Cyfry i litery w polu 300 × 400, kierunek kreślenia jak w szkole. */
+/* Cyfry i litery w polu 300 × 400 (małe litery: od y=170, ogonek g do 490).
+   Kolejność i kierunek kresek jak w szkole. */
 const GLYPHS = {
   '0': ['M165 10 C60 10 20 110 20 200 C20 300 70 390 150 390 C230 390 280 300 280 200 C280 110 240 10 165 10'],
   '1': ['M70 110 L210 10 L210 390'],
@@ -249,12 +254,39 @@ const GLYPHS = {
   '7': ['M30 15 L270 15 L110 390'],
   '8': ['M240 70 C230 20 180 10 150 10 C90 10 55 45 55 95 C55 150 110 180 150 195 C200 212 255 245 255 305 C255 365 205 392 150 392 C95 392 45 365 45 305 C45 245 100 212 150 195 C190 180 245 150 245 95 C245 85 243 77 240 70'],
   '9': ['M255 110 C250 40 200 10 150 10 C80 10 40 55 40 110 C40 170 85 205 145 205 C205 205 255 170 255 110 C255 250 230 330 120 392'],
-  L: ['M60 10 L60 390 L260 390'],
+  A: ['M150 10 L30 390', 'M150 10 L270 390', 'M85 250 L215 250'],
+  D: ['M60 10 L60 390', 'M60 10 C330 10 330 390 60 390'],
   E: ['M250 10 L60 10 L60 390 L260 390', 'M60 200 L220 200'],
+  I: ['M150 10 L150 390'],
+  K: ['M60 10 L60 390', 'M250 10 L75 215 L260 390'],
+  L: ['M60 10 L60 390 L260 390'],
+  M: ['M40 390 L40 10 L150 260 L260 10 L260 390'],
+  N: ['M40 390 L40 10 L260 390 L260 10'],
   O: ['M160 10 C60 10 15 100 15 200 C15 300 70 390 150 390 C240 390 285 300 285 200 C285 100 250 10 160 10'],
-  N: ['M40 390 L40 10 L260 390 L260 10']
+  P: ['M60 10 L60 390', 'M60 10 C310 10 310 215 60 215'],
+  R: ['M60 10 L60 390', 'M60 10 C310 10 310 215 60 215', 'M150 215 L265 390'],
+  S: ['M255 70 C230 20 190 10 150 10 C90 10 50 45 50 100 C50 160 110 180 150 195 C200 212 255 240 255 300 C255 360 210 392 150 392 C95 392 55 370 40 330'],
+  T: ['M20 10 L280 10', 'M150 10 L150 390'],
+  U: ['M40 10 L40 260 C40 350 90 390 150 390 C210 390 260 350 260 260 L260 10'],
+  W: ['M20 10 L90 390 L150 120 L210 390 L280 10'],
+  c: ['M250 210 C220 180 190 170 160 170 C90 170 50 220 50 280 C50 345 95 390 160 390 C195 390 225 380 250 355'],
+  g: ['M245 220 C225 185 190 170 150 170 C90 170 55 215 55 270 C55 325 95 360 150 360 C205 360 245 325 245 270', 'M245 170 L245 410 C245 470 200 490 150 490 C110 490 80 475 65 455'],
+  k: ['M70 10 L70 390', 'M245 170 L85 300 L255 390'],
+  l: ['M150 10 L150 390'],
+  'ł': ['M150 10 L150 390', 'M75 260 L225 150'],
+  m: ['M45 170 L45 390', 'M45 245 C55 195 80 170 105 170 C135 170 155 195 155 245 L155 390', 'M155 245 C165 195 190 170 215 170 C245 170 265 195 265 245 L265 390'],
+  z: ['M60 170 L240 170 L60 390 L250 390']
 };
-const glyph = (ch) => GLYPHS[ch].map((d) => TPATH(d, 350, 100, 1));
+/* Szerokość znaku i przesunięcie w polu 300 (wąskie znaki mają mniej miejsca). */
+const GLYPH_ADV = { I: [150, -75], l: [150, -75], 'ł': [190, -55], '1': [250, -20], ' ': [110, 0] };
+/* Napis wyśrodkowany w polu 1000 × 600: ścieżki kresek i szerokość drogi. */
+function writePaths(str) {
+  const ch = [...str], gap = 30, adv = (c) => (GLYPH_ADV[c] || [300, 0]);
+  const W = ch.reduce((a, c) => a + adv(c)[0], 0) + gap * (ch.length - 1), H = ch.some((c) => c === 'g') ? 490 : 400;
+  const s = Math.min(1, 920 / W, 520 / H); let x = 500 - W * s / 2; const y = 300 - H * s / 2, paths = [];
+  ch.forEach((c) => { if (GLYPHS[c]) GLYPHS[c].forEach((d) => paths.push(TPATH(d, x + adv(c)[1] * s, y, s))); x += (adv(c)[0] + gap) * s; });
+  return { paths, w: s > 0.95 ? 68 : s > 0.8 ? 56 : 46 };
+}
 const TRACES = [
   { id: 'r-autostrada', name: 'Autostrada', topic: 'Proste linie', w: 120, paths: ['M100 300 L900 300'] },
   { id: 'r-zjazd', name: 'Zjazd w dół', topic: 'Proste linie', w: 120, paths: ['M500 70 L500 530'], dino: true },
@@ -269,11 +301,40 @@ const TRACES = [
   { id: 'r-kopulki', name: 'Kopułki', topic: 'Szlaczki', w: 75, paths: ['M60 400 C60 190 220 190 220 400 C220 190 380 190 380 400 C380 190 540 190 540 400 C540 190 700 190 700 400 C700 190 860 190 860 400'] },
   { id: 'r-slimaczki', name: 'Ślimaczki', topic: 'Szlaczki', w: 70, paths: ['M60 400 C130 400 190 340 190 280 C190 215 120 215 120 280 C120 350 180 400 260 400 C330 400 390 340 390 280 C390 215 320 215 320 280 C320 350 380 400 460 400 C530 400 590 340 590 280 C590 215 520 215 520 280 C520 350 580 400 660 400 C730 400 790 340 790 280 C790 215 720 215 720 280 C720 350 780 400 940 400'], dino: true }
 ];
-'0123456789'.split('').forEach((ch, i) => TRACES.push({ id: 'r-cyfra-' + ch, name: 'Cyfra ' + ch, topic: 'Cyfry', w: 68, paths: glyph(ch), dino: i % 2 === 1 }));
-'LEON'.split('').forEach((ch, i) => TRACES.push({ id: 'r-litera-' + ch, name: 'Litera ' + ch, topic: 'Litery imienia', w: 68, paths: glyph(ch), dino: i % 2 === 1 }));
-TRACES.push({ id: 'r-leon', name: 'LEON', topic: 'Litery imienia', w: 56, name2: 'Napisałeś swoje imię!',
-  paths: [].concat(...'LEON'.split('').map((ch, i) => GLYPHS[ch].map((d) => TPATH(d, 110 + i * 220, 170, 0.62)))) });
 LEVELS.trace = TRACES.map((t) => Object.assign({ theme: 'czysty' }, t));
+
+/* ---------- Cyfry i liczby: ślad + znaczenie (ilość, dziesiątki, jednostki) ---------- */
+const UNITS = { 'zł': ['złoty', 'złote', 'złotych'], m: ['metr', 'metry', 'metrów'], cm: ['centymetr', 'centymetry', 'centymetrów'],
+  kg: ['kilogram', 'kilogramy', 'kilogramów'], l: ['litr', 'litry', 'litrów'] };
+const plForm = (n, f) => n === 1 ? f[0] : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? f[1] : f[2];
+const DIGITS = [];
+'0123456789'.split('').forEach((ch, i) => DIGITS.push(Object.assign({ id: 'r-cyfra-' + ch, name: 'Cyfra ' + ch, topic: 'Cyfry', tag: 'cyfra', qty: i, dino: i % 2 === 1,
+  say: `Napisz cyfrę ${NUM_WORDS[i]}.` }, writePaths(ch))));
+[[10], [12, 1], [15, 1], [17, 1], [20, 1]].forEach(([n, big]) => DIGITS.push(Object.assign({ id: 'c-liczba-' + n, name: 'Liczba ' + n, topic: 'Liczby', tag: 'liczba',
+  qty: n, big: !!big, say: `Napisz liczbę ${NUM_WORDS[n]}. Najpierw ${NUM_WORDS[Math.floor(n / 10)]}, potem ${NUM_WORDS[n % 10]}.` }, writePaths(String(n)))));
+[[5, 'zł', 'tw-1f366', 'Lody kosztują pięć złotych.'], [4, 'm', 'tw-1f697', 'Auto ma cztery metry długości.'], [2, 'kg', 'tw-1f382', 'Tort waży dwa kilogramy.'],
+  [3, 'cm', 'tw-1f353', 'Truskawka ma trzy centymetry.'], [10, 'l', 'tw-1f420', 'W akwarium rybki jest dziesięć litrów wody.'],
+  [12, 'm', 'tw-1f996', 'Tyranozaur miał dwanaście metrów długości!', 1]].forEach(([n, u, pic, fact, big]) => DIGITS.push(Object.assign({
+  id: 'c-jedn-' + n + u, name: n + ' ' + u, topic: 'Jednostki', tag: UNITS[u][0], pic, word: n + ' ' + u, big: !!big, after: fact,
+  say: `Napisz ${NUM_WORDS[n]} ${plForm(n, UNITS[u])}. Najpierw liczba, potem skrót.` }, writePaths(n + ' ' + u))));
+LEVELS.digits = DIGITS.map((t) => Object.assign({ theme: 'czysty', demo: true }, t));
+
+/* ---------- Litery i słowa ---------- */
+const LETTERS = [];
+'LEON'.split('').forEach((ch, i) => LETTERS.push(Object.assign({ id: 'r-litera-' + ch, name: 'Litera ' + ch, topic: 'Moje imię', tag: 'imię', dino: i % 2 === 1,
+  say: `Napisz ${['pierwszą', 'drugą', 'trzecią', 'czwartą'][i]} literę swojego imienia.` }, writePaths(ch))));
+LETTERS.push(Object.assign({ id: 'r-leon', name: 'LEON', topic: 'Moje imię', tag: 'imię', name2: 'Napisałeś swoje imię!', say: 'Napisz całe swoje imię: Leon.',
+  syl: ['le', 'on'], word: 'LEON' }, writePaths('LEON')));
+[['A', 'auto', 'tw-1f697'], ['T', 'traktor', 'tw-1f69c'], ['K', 'kotek', 'tw-1f431'], ['M', 'motyl', 'tw-1f98b'], ['S', 'słoń', 'tw-1f418'],
+  ['R', 'rakieta', 'tw-1f680'], ['P', 'piesek', 'tw-1f436']].forEach(([ch, w, pic], i) => LETTERS.push(Object.assign({
+  id: 'l-gloska-' + ch, name: ch + ' jak ' + w, topic: 'Pierwsza głoska', tag: 'głoska', pic, word: w.toUpperCase(), label: w, sound: ch.toLowerCase(), dino: i % 2 === 1,
+  say: `Posłuchaj: ${w}. Napisz pierwszą literę słowa ${w}.` }, writePaths(ch))));
+[['KOT', 'kot', 'tw-1f431', ['kot']], ['LEW', 'lew', 'tw-1f981', ['lew']], ['LIS', 'lis', 'tw-1f98a', ['lis']], ['AUTO', 'auto', 'tw-1f697', ['au', 'to']],
+  ['SOWA', 'sowa', 'tw-1f989', ['so', 'wa']], ['SMOK', 'smok', 'tw-1f409', ['smok']], ['TORT', 'tort', 'tw-1f382', ['tort']],
+  ['DINO', 'dino', 'stego1', ['di', 'no']]].forEach(([W2, w, pic, syl]) => LETTERS.push(Object.assign({
+  id: 'l-slowo-' + w, name: W2, topic: 'Słowa', tag: 'słowo', pic, word: W2, syl,
+  say: `Napisz słowo ${w}. Litera po literze, od zielonej kropki.` }, writePaths(W2))));
+LEVELS.letters = LETTERS.map((t) => Object.assign({ theme: 'czysty', demo: true }, t));
 
 /* ---------- Słuchaj i maluj ---------- */
 /* Słowa do zabawy w pierwszą głoskę: obrazek Twemoji → [słowo, głoska]. */
@@ -284,7 +345,8 @@ const WORDS = {
   'tw-1f981': ['lew', 'l'], 'tw-1f98a': ['lis', 'l'], 'tw-1f366': ['lody', 'l'], 'tw-1f682': ['lokomotywa', 'l'],
   'tw-1f988': ['rekin', 'r'], 'tw-1f420': ['rybka', 'r'], 'tw-1f680': ['rakieta', 'r'], 'tw-1f916': ['robot', 'r'],
   'tw-1f436': ['piesek', 'p'], 'tw-1f427': ['pingwin', 'p'], 'tw-1f369': ['pączek', 'p'], 'tw-1f334': ['palma', 'p'],
-  'tw-1f98b': ['motyl', 'm'], 'tw-1f438': ['żaba', 'ż'], 'tw-1f422': ['żółw', 'ż']
+  'tw-1f98b': ['motyl', 'm'], 'tw-1f438': ['żaba', 'ż'], 'tw-1f422': ['żółw', 'ż'],
+  'tw-1f697': ['auto', 'a'], 'tw-1f68c': ['autobus', 'a'], 'tw-1f419': ['ośmiornica', 'o'], 'tw-1f3f0': ['zamek', 'z']
 };
 const LISTEN = [
   { id: 's-auto', name: 'Auto', topic: 'Jedno polecenie', kind: 'say', scheme: 'auto1', palette: ['red', 'yellow', 'sky', 'black', 'green', 'blue'],

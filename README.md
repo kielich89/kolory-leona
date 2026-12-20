@@ -12,7 +12,9 @@ Gra w kolorowanie i dopasowywanie kolorów na iPada, zrobiona dla Leona (6 lat).
 | **Stuknij i pomaluj** | Jedno stuknięcie maluje całą część obrazka. | według wzoru, z pamięci (czas na zapamiętanie dopasowuje się do dziecka, podglądanie bez kary) | rozróżnianie i nazywanie kolorów, uwaga wzrokowa, porównywanie z wzorem; z pamięci: pamięć wzrokowa i strategie zapamiętywania |
 | **Maluj palcem** | Zamalowujesz część palcem lub rysikiem, farba nie wyjdzie za linię. Część dokańcza się sama dopiero po zamalowaniu 90%. | magiczna krawędź, precyzja (liczy wyjechania, po 3 z rzędu proponuje grubszy pędzel) | grafomotoryka i precyzja ruchu, kontrola nacisku i tempa, koordynacja oko–ręka, wytrwałość |
 | **Wolne malowanie** | Malujesz, jak chcesz. Gotowy obrazek trafia do „Moich obrazków”. | 3 pędzle, gumka, cofnij, wyczyść, pieczątki, pusta kartka | kreatywność i ekspresja, poczucie sprawczości, mowa (opowiadanie o obrazku), duma z własnej pracy |
-| **Trasa po śladzie** | Prowadzisz palcem auto po drodze albo dinozaura po śladach. Przygotowuje rękę do pisania. | proste linie, łuki i fale, szlaczki, cyfry 0–9, litery L, E, O, N i całe imię LEON | przygotowanie do pisania: płynny ruch ciągły, kierunek kreślenia, szlaczki, cyfry i litery imienia |
+| **Trasa po śladzie** | Prowadzisz palcem auto po drodze albo dinozaura po śladach. Przygotowuje rękę do pisania. | proste linie, łuki i fale, szlaczki | przygotowanie do pisania: płynny ruch ciągły, kierunek kreślenia, szlaczki |
+| **Cyfry i liczby** | Piszesz palcem cyfrę, liczbę albo wielkość z jednostką. Najpierw świecąca kropka pokazuje, jak się pisze. Po napisaniu pojawia się tyle aut, ile pokazuje cyfra. | cyfry 0–9, liczby 10–20 (rząd dziesięciu aut i dokładane jedności; powyżej 10 po włączeniu „do 20”), jednostki: zł, m, cm, kg, l | kolejność i kierunek kresek, łączenie cyfry z ilością, dziesiątki i jedności, pierwsze jednostki miary |
+| **Litery i słowa** | Piszesz palcem wielkie litery i krótkie słowa. Obrazek podpowiada słowo, lektor czyta je sylabami. | moje imię (L, E, O, N, LEON), pierwsza głoska (A, T, K, M, S, R, P z obrazkami), słowa (KOT, LEW, LIS, AUTO, SOWA, SMOK, TORT, DINO) | pisanie liter, słuch fonemowy (pierwsza głoska), synteza sylab, pierwsze czytanie |
 | **Słuchaj i maluj** | Nie ma wzoru: lektor mówi, co pomalować. | jedno polecenie, dwa polecenia naraz, „gdzie to jest?” (nad, pod, z przodu), pierwsza głoska, mieszanie farb | rozumienie mowy i poleceń złożonych, pamięć słuchowa, słowa miejsca (nad, pod, obok), słuch fonemowy (pierwsza głoska), przyczyna i skutek (mieszanie farb) |
 | **Rytmy i liczenie** | Liczenie, porównywanie i rytmy z autami i dinozaurami. | parking (licz i sortuj), parada (dokończ rytm), karmienie dinozaurów (więcej, mniej, tyle samo) | liczenie i przeliczanie, porównywanie liczebności, rytmy i ciągi, klasyfikacja według jednej i dwóch cech |
 
@@ -78,10 +80,11 @@ i otwórz w przeglądarce http://localhost:8000. Można też po prostu otworzyć
 - `js/data.js`: kolory, własne obrazki, mozaiki i lista poziomów. Tu najłatwiej dodać nowe poziomy.
 - `js/pictures-twemoji.js`: obrazki z Twemoji, wygenerowane automatycznie (nie edytować ręcznie).
 - `js/app.js`: logika gry i pierwsze cztery tryby, panel rodzica, galeria.
-- `js/tryby-nowe.js`: tryby Trasa po śladzie, Słuchaj i maluj, Rytmy i liczenie.
+- `js/tryby-nowe.js`: tryby Trasa po śladzie, Cyfry i liczby, Litery i słowa (ta sama mechanika śladu), Słuchaj i maluj, Rytmy i liczenie.
 - `sw.js`, `manifest.webmanifest`, `icons/`: działanie offline i ikona na ekranie iPada.
 - `CLAUDE.md`: instrukcje dla AI pracującej nad grą.
 - `docs/konsylium-rozwojowe.md`: zapis konsylium specjalistów od rozwoju dzieci (poprawki i nowe tryby).
+- `docs/konsylium-cyfry-litery.md`: konsylium o trybach „Cyfry i liczby” oraz „Litery i słowa”.
 
 **Ważne:** po każdej zmianie plików zwiększ numer `VERSION` w `sw.js`, żeby iPad pobrał nową wersję.
 

@@ -185,6 +185,8 @@
     palette: svgIcon('<path d="M12 3a9 9 0 1 0 0 18c1.500 0 2-1 2-2s-.5-2 1-2h2a4 4 0 0 0 4-4c0-4.500-4-8-9-8z"/><circle cx="7.500" cy="11" r="1"/><circle cx="11" cy="7.500" r="1"/><circle cx="15.500" cy="8.500" r="1"/>'),
     ear: svgIcon('<path d="M6 9a6 6 0 0 1 12 0c0 3.500-3.500 4.500-3.500 8a3 3 0 0 1-5.500 1.600"/><path d="M9.500 9.500a2.500 2.500 0 0 1 5 0c0 1.500-1.500 2-1.500 3"/>'),
     road: svgIcon('<path d="M4 20c1-7 6-6 8-11s5-5 8-5"/><circle cx="4" cy="20" r="1.600" fill="currentColor"/><path d="M17 2l3 2-2 3"/>'),
+    digits: svgIcon('<text x="12" y="17" font-size="15" font-weight="900" text-anchor="middle" fill="currentColor" stroke="none" font-family="system-ui,sans-serif">7</text><path d="M3 21h18"/>'),
+    letters: svgIcon('<text x="12" y="17" font-size="14" font-weight="900" text-anchor="middle" fill="currentColor" stroke="none" font-family="system-ui,sans-serif">AB</text><path d="M3 21h18"/>'),
     count: svgIcon('<text x="12" y="16.500" font-size="11" font-weight="900" text-anchor="middle" fill="currentColor" stroke="none" font-family="system-ui,sans-serif">123</text>'),
     gallery: svgIcon('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.500" cy="9.500" r="1.800"/><path d="M21 16l-5-5-9 9"/>'),
     plus: svgIcon('<path d="M12 5v14M5 12h14"/>')
@@ -401,7 +403,7 @@
     const b = node.querySelector('.bar'); setBack(b && b._back ? b._back : null);
   }
   const modeOn = (m) => !settings.modesOff.includes(m.id);
-  const levelOn = (modeId, lv) => !(modeId === 'count' && lv.big && settings.maxNum < 20);
+  const levelOn = (modeId, lv) => !(lv.big && settings.maxNum < 20); // liczby powyżej 10 (liczenie, cyfry) tylko przy „do 20”
   const visible = (modeId) => LEVELS[modeId].map((lv, i) => i).filter((i) => levelOn(modeId, LEVELS[modeId][i]));
 
   function showMenu() {
@@ -410,7 +412,7 @@
       <div class="modes"></div>
       <div class="menu-foot"><button class="pill-btn" id="gal">${IC.gallery}<span>Moje obrazki</span></button><button class="pill-btn" id="voice"></button></div>
       <div class="credits">Stworzone z miłości do Synka przez Rafał Kieliszewski i AI<br><small>Część obrazków: Twemoji, © Twitter, Inc. i współtwórcy, licencja CC BY 4.0 · Dla rodzica: przytrzymaj napis „Cześć, Leon!” przez 3 sekundy</small></div></div>`);
-    const icons = { mosaic: IC.grid, tap: IC.tap, paint: IC.brush, free: IC.palette, trace: IC.road, listen: IC.ear, count: IC.count };
+    const icons = { mosaic: IC.grid, tap: IC.tap, paint: IC.brush, free: IC.palette, trace: IC.road, digits: IC.digits, letters: IC.letters, listen: IC.ear, count: IC.count };
     MODES.filter(modeOn).forEach((m) => {
       const ids = visible(m.id), got = ids.reduce((a, i) => a + (progress[LEVELS[m.id][i].id] || 0), 0);
       const b = el(`<button class="mode-card"><span class="mode-icon" style="background:${m.color};color:#fff">${icons[m.id]}</span>
@@ -450,7 +452,7 @@
   function thumbFor(modeId, lv) {
     if (lv.mosaic) return `<div style="width:${Math.round(Math.min(130, 112 * lv.mosaic.rows[0].length / lv.mosaic.rows.length))}px">${miniGrid(lv.mosaic, lv.mirror)}</div>`;
     if (lv.blank) return '<div style="width:150px;height:100px;border:4px dashed #2b2b2b;border-radius:14px"></div>';
-    if (modeId === 'trace') return traceThumb(lv);
+    if (lv.paths) return traceThumb(lv);
     if (modeId === 'count') return `<div class="count-thumb">${COUNT_THUMB[lv.board]}</div>`;
     if (modeId === 'listen' && lv.kind === 'sound') return `<div class="sound-thumb">${pictureSVG(SCHEMES[lv.rounds[0].cards[0]])}${pictureSVG(SCHEMES[lv.rounds[0].cards[2]])}</div>`;
     return pictureSVG(SCHEMES[lv.scheme]);
@@ -460,6 +462,7 @@
     if (lv.memory) return 'z pamięci';
     if (lv.precise) return 'precyzja';
     if (modeId === 'paint') return 'magiczna krawędź';
+    if (lv.tag) return lv.tag;
     if (modeId === 'trace') return lv.dino ? 'śladami dinozaura' : 'autem';
     if (modeId === 'listen') return { say: lv.per === 2 ? 'dwa polecenia' : 'słuchaj', sound: 'głoski', mix: 'mieszanie farb' }[lv.kind];
     return '';
@@ -1014,7 +1017,7 @@
     const s3 = sec('Ustawienia zabawy');
     choice(s3, 'Długość zabawy (potem dinozaur proponuje przerwę)', [[0, 'Bez limitu'], [15, '15 min'], [20, '20 min'], [30, '30 min']], () => settings.sessionMin, (v) => { settings.sessionMin = v; });
     choice(s3, 'Kolory ze znakami (pomoc przy słabszym rozróżnianiu barw)', [[false, 'Wyłączone'], [true, 'Włączone']], () => settings.symbols, (v) => { settings.symbols = v; });
-    choice(s3, 'Liczby w trybie „Rytmy i liczenie”', [[10, 'Do 10'], [20, 'Do 20']], () => settings.maxNum, (v) => { settings.maxNum = v; });
+    choice(s3, 'Liczby w trybach „Cyfry i liczby” oraz „Rytmy i liczenie”', [[10, 'Do 10'], [20, 'Do 20']], () => settings.maxNum, (v) => { settings.maxNum = v; });
     const s4 = sec('Widoczne tryby');
     const mr = el('<div class="pbtns wrap"></div>'); s4.append(mr);
     MODES.forEach((m) => {

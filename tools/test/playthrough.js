@@ -105,6 +105,8 @@ const PLAY = {
       await p.mouse.up(); await wait(50);
     }
   },
+  async digits(p) { await PLAY.trace(p); },
+  async letters(p) { await PLAY.trace(p); },
   async listen(p, i) {
     const lv = await p.evaluate((i) => LEVELS.listen[i], i);
     if (lv.kind === 'sound') {
@@ -201,7 +203,7 @@ const PLAY = {
       const before = errs.length, t0 = Date.now();
       await p.evaluate(([m, i]) => Leon.play(m, i), [m, i]); await wait(250);
       let note = '';
-      try { await PLAY[m](p, i); await p.waitForSelector('.overlay .win h2', { timeout: 6000 }); }
+      try { await PLAY[m](p, i); await p.waitForSelector('.overlay .win h2', { timeout: m === 'digits' || m === 'letters' ? 15000 : 6000 }); }
       catch (e) { note = e.message.split('\n')[0]; }
       const stars = await p.locator('.overlay .win .stars span[style*="ffb800"]').count();
       const ok = !note && errs.length === before;

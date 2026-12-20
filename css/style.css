@@ -359,3 +359,13 @@ button { touch-action: manipulation; }
   .cards { grid-template-columns: repeat(2, 1fr); }
   .win h2 { font-size: 30px; text-align: center; }
 }
+
+/* Cyfry i litery: obrazek ze słowem i wynik po napisaniu */
+.write-pic { align-items: center; }
+.write-pics { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.write-pics svg { height: clamp(48px, 11vh, 96px); width: auto; max-width: 100%; }
+.write-pics svg:first-child { height: clamp(60px, 14vh, 120px); }
+.write-word { font-size: clamp(16px, 2.6vw, 30px); font-weight: 900; letter-spacing: .12em; text-align: center; overflow-wrap: anywhere; }
+.write-word b { color: #e63b2e; }
+.trace .reveal .pop { animation: carpop .35s ease-out; transform-box: fill-box; transform-origin: center; }
+@keyframes carpop { from { opacity: 0; } to { opacity: 1; } }
