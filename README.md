@@ -58,6 +58,7 @@ i otwórz w przeglądarce http://localhost:8000. Można też po prostu otworzyć
 - `js/tryby-nowe.js`: tryby Trasa po śladzie, Słuchaj i maluj, Rytmy i liczenie.
 - `sw.js`, `manifest.webmanifest`, `icons/`: działanie offline i ikona na ekranie iPada.
 - `CLAUDE.md`: instrukcje dla AI pracującej nad grą.
+- `docs/konsylium-rozwojowe.md`: zapis konsylium specjalistów od rozwoju dzieci (poprawki i nowe tryby).
 
 **Ważne:** po każdej zmianie plików zwiększ numer `VERSION` w `sw.js`, żeby iPad pobrał nową wersję.
 
