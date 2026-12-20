@@ -45,6 +45,8 @@
   /* ---------- ikony ---------- */
   const svgIcon = (inner, fill) => `<svg viewBox="0 0 24 24" fill="${fill ? 'currentColor' : 'none'}" stroke="${fill ? 'none' : 'currentColor'}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
   const IC = {
+    fsOn: svgIcon('<path d="M4 9V4h5"/><path d="M20 9V4h-5"/><path d="M4 15v5h5"/><path d="M20 15v5h-5"/>'),
+    fsOff: svgIcon('<path d="M9 4v5H4"/><path d="M15 4v5h5"/><path d="M9 20v-5H4"/><path d="M15 20v-5h5"/>'),
     home: svgIcon('<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>'),
     back: svgIcon('<path d="M15 5l-7 7 7 7"/>'),
     eraser: svgIcon('<path d="M4 15l9-9 7 7-6 6H8z"/><path d="M9 20h11"/>'),
@@ -116,6 +118,48 @@
   }
   window.addEventListener('resize', () => fitters.forEach((f) => f()));
 
+  /* ---------- pełny ekran (standard + prefiksy WebKit/Mozilla/MS) ---------- */
+  const docEl = document.documentElement;
+  const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement || null;
+  const fsSupported = () => !!(docEl.requestFullscreen || docEl.webkitRequestFullscreen || docEl.webkitEnterFullscreen || docEl.mozRequestFullScreen || docEl.msRequestFullscreen);
+  const standalone = () => (window.matchMedia && matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) || navigator.standalone === true;
+  function fsEnter() {
+    const f = docEl.requestFullscreen || docEl.webkitRequestFullscreen || docEl.mozRequestFullScreen || docEl.msRequestFullscreen;
+    if (!f) return Promise.reject(new Error('brak'));
+    try { const r = f.call(docEl, { navigationUI: 'hide' }); return r && r.then ? r : Promise.resolve(); } catch (e) { return Promise.reject(e); }
+  }
+  function fsExit() {
+    const f = document.exitFullscreen || document.webkitExitFullscreen || document.webkitCancelFullScreen || document.mozCancelFullScreen || document.msExitFullscreen;
+    if (!f) return Promise.resolve();
+    try { const r = f.call(document); return r && r.then ? r : Promise.resolve(); } catch (e) { return Promise.resolve(); }
+  }
+  function fsToggle() {
+    sfx.pick();
+    if (fsElement()) { fsExit(); return; }
+    if (standalone()) { notice('Gra już działa na pełnym ekranie.'); return; }
+    fsEnter().catch(() => notice('Ta przeglądarka nie pozwala na pełny ekran. Na iPadzie dodaj grę do ekranu początkowego: Udostępnij → Do ekranu początkowego.'));
+  }
+  function fsButton(cls) {
+    const b = el(`<button class="${cls}" aria-label="Pełny ekran"></button>`);
+    const upd = () => { const on = !!fsElement() || standalone(); b.innerHTML = on ? IC.fsOff : IC.fsOn; b.setAttribute('aria-label', on ? 'Wyjdź z pełnego ekranu' : 'Pełny ekran'); b.style.display = standalone() ? 'none' : ''; };
+    b.onclick = fsToggle; upd(); b._upd = upd; return b;
+  }
+  ['fullscreenchange', 'webkitfullscreenchange', 'mozfullscreenchange', 'MSFullscreenChange'].forEach((ev) => document.addEventListener(ev, () => {
+    document.querySelectorAll('[data-fs]').forEach((b) => b._upd && b._upd());
+  }));
+
+  /* okienko z komunikatem lub pytaniem (bez systemowych alertów) */
+  function notice(text, buttons) {
+    const o = el(`<div class="overlay"><div class="win"><div class="dialog-text"></div><div class="win-btns"></div></div></div>`);
+    o.querySelector('.dialog-text').textContent = text;
+    (buttons || [{ label: 'OK', primary: true }]).forEach((bt) => {
+      const b = el(`<button class="${bt.primary ? 'primary' : ''}"></button>`); b.textContent = bt.label;
+      b.onclick = () => { o.remove(); if (bt.action) bt.action(); };
+      o.querySelector('.win-btns').append(b);
+    });
+    document.body.append(o);
+  }
+
   /* ---------- ekrany ---------- */
   let cleanup = null;
   function show(node, theme) {
@@ -129,7 +173,7 @@
     const s = el(`<div class="screen menu">
       <h1>Cześć, Leon!</h1><div class="sub">W co dziś gramy?</div>
       <div class="modes"></div>
-      <div class="menu-foot"><button class="pill-btn" id="voice"></button></div>
+      <div class="menu-foot"><button class="pill-btn" id="voice"></button><button class="pill-btn" id="reset">Zacznij od nowa</button></div>
       <div class="credits">Stworzone z miłości do Synka przez Rafał Kieliszewski i AI<br><small>Część obrazków: Twemoji, © Twitter, Inc. i współtwórcy, licencja CC BY 4.0</small></div></div>`);
     const icons = { mosaic: IC.grid, tap: IC.tap, paint: IC.brush, free: IC.palette };
     MODES.forEach((m) => {
@@ -144,12 +188,21 @@
     const lab = () => { vb.textContent = 'Lektor: ' + (settings.voice ? 'włączony' : 'wyłączony'); };
     vb.onclick = () => { settings.voice = !settings.voice; save('leon-ustawienia', settings); lab(); if (settings.voice) speak('Cześć, Leon!'); };
     lab();
+    const fb = fsButton('icon-btn menu-fs'); fb.setAttribute('data-fs', ''); s.append(fb);
+    s.querySelector('#reset').onclick = () => {
+      sfx.pick();
+      notice('Usunąć wszystkie zdobyte gwiazdki i zacząć od nowa? Tego nie da się cofnąć.', [
+        { label: 'Nie', primary: true },
+        { label: 'Tak, wyczyść', action: () => { Object.keys(progress).forEach((k) => delete progress[k]); save('leon-postepy', progress); showMenu(); notice('Gotowe! Postępy zostały wyczyszczone.'); } }
+      ]);
+    };
     show(s);
   }
 
   function bar(title, onBack, extra) {
     const b = el(`<div class="bar"><div class="bar-left"><button class="icon-btn" aria-label="Wróć">${IC.back}</button><h1>${title}</h1></div><div class="bar-right">${extra || ''}</div></div>`);
     b.querySelector('button').onclick = () => { sfx.pick(); onBack(); };
+    const fb = fsButton('icon-btn'); fb.setAttribute('data-fs', ''); b.querySelector('.bar-right').append(fb);
     return b;
   }
 
