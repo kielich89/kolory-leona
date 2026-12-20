@@ -52,7 +52,7 @@
         : `<g transform="scale(${k})"><rect x="-38" y="-23" width="76" height="46" rx="14" fill="${c}" stroke="#1f2733" stroke-width="5"/><rect x="8" y="-17" width="16" height="34" rx="5" fill="#bfe6ff" stroke="#1f2733" stroke-width="3"/><rect x="-28" y="-17" width="12" height="34" rx="4" fill="#bfe6ff" stroke="#1f2733" stroke-width="3"/></g>`;
     }
     paintMover();
-    let si = 0, i = 0, active = null, off = false, stops = 0, strays = 0, done = false, lastXY = null;
+    let si = 0, i = 0, active = null, off = false, stops = 0, strays = 0, done = false, lastXY = null, activeType = '';
     const totalLen = pts.reduce((a, arr) => a + arr[arr.length - 1].l, 0);
     function place() {
       const arr = pts[si], p = arr[i];
@@ -99,7 +99,9 @@
       if (i !== before) { place(); if (nearEnd()) strokeDone(); }
     }, 60);
     svg.addEventListener('pointerdown', (e) => {
-      e.preventDefault(); if (done || active !== null) return;
+      e.preventDefault(); if (done || !L.inputOk(e)) return;
+      if (active !== null) { if (e.pointerType === 'pen' && activeType !== 'pen') active = null; else return; } // rysik przejmuje od dłoni
+      activeType = e.pointerType;
       const [x, y] = pt(e); lastXY = null;
       if (dist(pts[si][i], x, y) < W * 0.95) {
         active = e.pointerId; off = false; try { svg.setPointerCapture(e.pointerId); } catch (x2) { /* nic */ }
@@ -175,7 +177,7 @@
     }
     startGroup();
     svg.addEventListener('pointerdown', (e) => {
-      const p = e.target.closest && e.target.closest('.part'); if (!p || finished) return;
+      const p = e.target.closest && e.target.closest('.part'); if (!p || finished || !L.inputOk(e)) return;
       const k = p.dataset.k; if (filled.has(k)) return;
       const t = pending.find((x) => x.p === k);
       if (!t) { mistakes++; sfx.bad(); L.nudge(p); f.say('Posłuchaj jeszcze raz, co pomalować.'); setTimeout(() => f.repeat(true), 300); return; }
@@ -322,7 +324,7 @@
         // przeciągnięcie palcem: auto jedzie za palcem i staje tam, gdzie je puścisz
         let drag = null;
         b.addEventListener('pointerdown', (e) => {
-          if (busy || drag) return;
+          if (busy || drag || !L.inputOk(e)) return;
           drag = { id: e.pointerId, x: e.clientX, y: e.clientY, ghost: null };
           try { b.setPointerCapture(e.pointerId); } catch (x) { /* nic */ }
         });

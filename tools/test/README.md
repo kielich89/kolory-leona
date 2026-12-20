@@ -10,3 +10,4 @@ Automatyczne przejście poziomów (tylko do rozwoju, gra tego nie ładuje).
 
 Każdy poziom ma się skończyć ekranem wygranej, bez błędów w konsoli. Test sprawdza też
 szybkie przeciąganie w mozaice i przeciąganie auta na parking.
+- `node tools/test/pointers.js` — rysik (dłoń ignorowana, gumka na końcu rysika), myszka (tylko lewy przycisk), przycisk „wstecz” i Esc.

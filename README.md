@@ -52,6 +52,18 @@ Razem: 26 poziomów mozaiki (w tym 7 „lustrzanych”), 65 poziomów "stuknij i
 
 Wskazówka: w Ustawieniach iPada, w **Dostępność → Dostęp nadzorowany**, możesz zablokować iPada w samej grze.
 
+## Inne tablety i ekrany dotykowe
+
+Gra działa też na tabletach z Androidem, Windows (np. Surface), Chromebookach i laptopach z ekranem dotykowym, w nowej przeglądarce (Chrome, Edge, Samsung Internet, Firefox).
+
+- **Android:** w Chrome menu ⋮ → **Zainstaluj aplikację** (albo **Dodaj do ekranu głównego**). Samsung Internet: menu → **Dodaj stronę do → Ekran startowy**.
+- **Windows:** w Edge menu … → **Aplikacje → Zainstaluj tę witrynę jako aplikację**; w Chrome ikona instalacji na końcu paska adresu.
+- **Chromebook:** ikona instalacji na końcu paska adresu w Chrome.
+- W panelu rodzica (sekcja **To urządzenie**) jest instrukcja dla danego urządzenia, a w Chrome i Edge także przycisk **Zainstaluj grę**.
+- Na Androidzie polski lektor wymaga polskiego głosu w ustawieniach (Ustawienia → Język → Zamiana tekstu na mowę, np. Google, język polski).
+
+**Rysik i myszka:** można grać palcem, rysikiem (Apple Pencil, rysiki do Androida, Surface Pen, Wacom) albo myszką. Gdy rysik jest w użyciu, dotyk opartej dłoni nie maluje, a jeśli dłoń zaczęła malować pierwsza, rysik przejmuje (w wolnym malowaniu ślad dłoni znika). Mocniejszy nacisk rysika daje grubszą kreskę, gumka na końcu rysika ściera, a nad obrazkiem widać kółko wielkości pędzla. Myszka maluje lewym przyciskiem. Systemowy przycisk „wstecz” (Android) i klawisz Esc cofają do poprzedniego ekranu.
+
 ## Uruchomienie na Macu
 
 W Terminalu, w folderze gry:

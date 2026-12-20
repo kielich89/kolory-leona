@@ -67,12 +67,45 @@
     pick: () => tone(520, 0.05, 'sine', 0, 0.08),
     win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'sine', i * 0.13))
   };
+  // Dźwięk działa dopiero po pierwszym dotknięciu (Safari, Chrome na Androidzie, Firefox).
+  document.addEventListener('pointerdown', () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) { /* brak */ } }, { capture: true, once: true });
   const voiceOn = () => settings.voice && 'speechSynthesis' in window;
+  // Głosy ładują się z opóźnieniem (Chrome, Android, Windows). Polski głos: "pl-PL" albo "pl_PL"; lokalny działa bez internetu.
+  let voices = [];
+  const loadVoices = () => { try { voices = (speechSynthesis.getVoices() || []).filter((x) => x.lang && x.lang.replace('_', '-').toLowerCase().startsWith('pl')); } catch (e) { voices = []; } };
+  if ('speechSynthesis' in window) { loadVoices(); if (speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', loadVoices); else speechSynthesis.onvoiceschanged = loadVoices; }
   function utter(text, rate) {
     const u = new SpeechSynthesisUtterance(text); u.lang = 'pl-PL'; u.rate = rate || 0.95;
-    const v = speechSynthesis.getVoices().find((x) => x.lang && x.lang.toLowerCase().startsWith('pl'));
+    if (!voices.length) loadVoices();
+    const v = voices.find((x) => x.localService) || voices[0];
     if (v) u.voice = v;
     return u;
+  }
+
+  /* ---------- rysik, myszka i dotyk ---------- */
+  // Rysik (Apple Pencil, rysiki do Androida i Windows) ma pierwszeństwo: dopóki jest w użyciu,
+  // dotyk dłoni opartej o ekran nie maluje. Myszka maluje tylko lewym przyciskiem.
+  let penAt = 0;
+  ['pointerdown', 'pointermove', 'pointerup'].forEach((ev) => document.addEventListener(ev, (e) => { if (e.pointerType === 'pen') penAt = Date.now(); }, true));
+  function inputOk(e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return false;
+    if (e.pointerType === 'touch' && Date.now() - penAt < 1500) return false;
+    return true;
+  }
+  // gumka na drugim końcu rysika (np. Surface Pen, rysiki Wacom)
+  const eraserTip = (e) => e.pointerType === 'pen' && (e.button === 5 || (e.buttons & 32) === 32);
+  // kółko pokazujące wielkość pędzla, gdy rysik lub myszka są nad obrazkiem (bez dotykania)
+  function hoverRing(host, cv, vw, sizeFn) {
+    const ring = el('<div class="hover-ring"></div>'); host.append(ring);
+    const hide = () => { ring.style.display = 'none'; };
+    cv.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch') { hide(); return; }
+      const hr = host.getBoundingClientRect(), cr = cv.getBoundingClientRect(), d = Math.max(6, sizeFn(e) * cr.width / vw);
+      Object.assign(ring.style, { display: 'block', width: d + 'px', height: d + 'px', left: (e.clientX - hr.left - d / 2) + 'px', top: (e.clientY - hr.top - d / 2) + 'px' });
+    });
+    ['pointerleave', 'pointercancel'].forEach((ev) => cv.addEventListener(ev, hide));
+    cv.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') hide(); });
+    hide(); return ring;
   }
   /* force: mów nawet przy wyłączonym lektorze (przycisk "powtórz"); rate: wolniej przy powtórce */
   function speak(text, o) {
@@ -253,7 +286,26 @@
   /* ---------- pełny ekran (standard + prefiksy WebKit/Mozilla/MS) ---------- */
   const docEl = document.documentElement;
   const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement || null;
-  const standalone = () => (window.matchMedia && matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) || navigator.standalone === true;
+  const standalone = () => (window.matchMedia && matchMedia('(display-mode: fullscreen), (display-mode: standalone), (display-mode: minimal-ui)').matches) || navigator.standalone === true;
+  // Instalacja jako aplikacja (Chrome i Edge na Androidzie, Windows, Chromebooku). Przycisk jest tylko w panelu rodzica.
+  let installEvt = null;
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; });
+  window.addEventListener('appinstalled', () => { installEvt = null; });
+  function platformName() {
+    const ua = navigator.userAgent;
+    if (/iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'ios';
+    if (/Android/i.test(ua)) return 'android';
+    if (/CrOS/.test(ua)) return 'chromeos';
+    if (/Windows/.test(ua)) return 'windows';
+    return 'other';
+  }
+  const INSTALL_HOW = {
+    ios: 'iPad lub iPhone: w Safari stuknij Udostępnij, potem „Do ekranu początkowego”.',
+    android: 'Android: w Chrome stuknij menu ⋮, potem „Zainstaluj aplikację” albo „Dodaj do ekranu głównego”. Samsung Internet: menu, „Dodaj stronę do”, „Ekran startowy”. Firefox: menu, „Zainstaluj”.',
+    windows: 'Windows: w Edge menu …, „Aplikacje”, „Zainstaluj tę witrynę jako aplikację”. W Chrome: ikona instalacji na końcu paska adresu.',
+    chromeos: 'Chromebook: w Chrome ikona instalacji na końcu paska adresu albo menu ⋮, „Zapisz i udostępnij”, „Zainstaluj stronę”.',
+    other: 'W przeglądarce wybierz z menu „Zainstaluj” albo „Dodaj do ekranu głównego”.'
+  };
   function fsEnter() {
     const f = docEl.requestFullscreen || docEl.webkitRequestFullscreen || docEl.mozRequestFullScreen || docEl.msRequestFullscreen;
     if (!f) return Promise.reject(new Error('brak'));
@@ -269,6 +321,11 @@
     sfx.pick();
     if (fsElement()) { fsExit(); return; }
     if (standalone()) { notice('Gra już działa na pełnym ekranie.'); return; }
+    if (!isIOS && installEvt) {
+      // Android, Windows, Chromebook: najlepiej zainstalować grę, wtedy zawsze jest pełny ekran
+      fsEnter().catch(() => notice(INSTALL_HOW[platformName()]));
+      return;
+    }
     if (isIOS && !settings.iosFsOk) {
       // Safari na iPadzie wychodzi z pełnego ekranu przy każdym przeciągnięciu w dół i pokazuje komunikaty.
       notice('Na iPadzie najlepiej działa gra dodana do ekranu początkowego: w Safari stuknij Udostępnij, potem "Do ekranu początkowego". Wtedy zawsze jest pełny ekran, bez komunikatów.', [
@@ -324,12 +381,24 @@
 
   /* ---------- ekrany ---------- */
   let cleanup = null;
+  // Przycisk "wstecz" systemu (Android, przeglądarka) i klawisz Esc działają jak strzałka w lewo na pasku.
+  let backFn = null;
+  function setBack(fn) {
+    backFn = fn;
+    if (fn && !(history.state && history.state.leon)) try { history.pushState({ leon: 1 }, ''); } catch (e) { /* nic */ }
+  }
+  function goBack() {
+    const fn = backFn; if (fn) { sfx.pick(); fn(); }
+  }
+  window.addEventListener('popstate', goBack);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && backFn) { e.preventDefault(); goBack(); } });
   function show(node, theme) {
     if (cleanup) { cleanup(); cleanup = null; }
     document.querySelectorAll('body > .overlay').forEach((o) => o.remove());
     fitters = [];
     app.className = theme ? 'theme-' + theme : '';
     app.replaceChildren(node);
+    const b = node.querySelector('.bar'); setBack(b && b._back ? b._back : null);
   }
   const modeOn = (m) => !settings.modesOff.includes(m.id);
   const levelOn = (modeId, lv) => !(modeId === 'count' && lv.big && settings.maxNum < 20);
@@ -368,6 +437,7 @@
     const b = el(`<div class="bar"><div class="bar-left"><button class="icon-btn" aria-label="Wróć">${IC.back}</button><h1></h1></div><div class="bar-right">${extra || ''}</div></div>`);
     b.querySelector('h1').textContent = title;
     b.querySelector('button').onclick = () => { sfx.pick(); onBack(); };
+    b._back = onBack;
     const fb = fsButton('icon-btn'); fb.setAttribute('data-fs', ''); b.querySelector('.bar-right').append(fb);
     return b;
   }
@@ -575,7 +645,7 @@
     }
     const atXY = (x, y) => { const n = document.elementFromPoint(x, y); return n && n.dataset && n.dataset.i !== undefined ? +n.dataset.i : -1; };
     let activeId = null, lastXY = null;
-    grid.addEventListener('pointerdown', (e) => { e.preventDefault(); if (activeId !== null) return; activeId = e.pointerId; dragging = true; try { grid.releasePointerCapture(e.pointerId); } catch (x) { /* nic */ } lastXY = [e.clientX, e.clientY]; const i = atXY(e.clientX, e.clientY); if (i >= 0) paint(i, true); });
+    grid.addEventListener('pointerdown', (e) => { e.preventDefault(); if (!inputOk(e)) return; if (activeId !== null && e.pointerType !== 'pen') return; activeId = e.pointerId; dragging = true; try { grid.releasePointerCapture(e.pointerId); } catch (x) { /* nic */ } lastXY = [e.clientX, e.clientY]; const i = atXY(e.clientX, e.clientY); if (i >= 0) paint(i, true); });
     // Szybki ruch palcem nie przeskakuje kafelków: sprawdzamy też punkty pomiędzy kolejnymi zdarzeniami.
     grid.addEventListener('pointermove', (e) => {
       if (!dragging || e.pointerId !== activeId) return;
@@ -627,7 +697,7 @@
     if (!lv.memory) f.instruct('Pomaluj tak jak na wzorze!', 'Pomaluj obrazek tak jak na wzorze.');
     else f.instruct('Zapamiętaj kolory!', `Zapamiętaj kolory. Powiedz je na głos, wtedy łatwiej zapamiętać. Masz ${memSec} sekund.`);
     svg.addEventListener('pointerdown', (e) => {
-      const p = e.target.closest && e.target.closest('.part'); if (!p || finished) return;
+      const p = e.target.closest && e.target.closest('.part'); if (!p || finished || !inputOk(e)) return;
       if (lv.memory && !hidden) hidePreview();
       const k = p.dataset.k; if (filled.has(k)) return;
       if (sc.map[k] === pal.key) {
@@ -759,14 +829,17 @@
     };
     const go = () => setTimeout(showDirection, 120);
     if (!settings.gripShown) { settings.gripShown = true; saveSettings(); showGrip(go); } else go();
-    let rafId = 0, activeId = null;
+    let rafId = 0, activeId = null, activeType = '';
     const drawSoon = () => { if (!rafId) rafId = requestAnimationFrame(() => { rafId = 0; draw(); }); };
     // Jedno pociągnięcie może przejść przez kilka części w tym samym kolorze (np. oba koła),
     // a po zamalowaniu części palec od razu maluje następną. W "precyzji" nowa część zaczyna się
     // dopiero, gdy poprzednia jest skończona. Farba nigdy nie wychodzi za linię.
     const canTake = (q) => q && !q.done && q.key === pal.key;
+    hoverRing(f.stage, cv, vw, () => brush);
     cv.addEventListener('pointerdown', (e) => {
-      e.preventDefault(); if (finished || activeId !== null) return; // drugi palec lub dłoń są ignorowane
+      e.preventDefault(); if (finished || !inputOk(e)) return;
+      if (activeId !== null) { if (e.pointerType === 'pen' && activeType !== 'pen') { activeId = null; cur = null; } else return; } // drugi palec lub dłoń są ignorowane, rysik przejmuje
+      activeType = e.pointerType;
       const [x, y] = pt(e), p = partAt(x, y);
       if (p && !p.done && p.key !== pal.key) { mistakes++; sfx.bad(); f.shake(); f.say('Inny kolor! Zerknij na wzór.'); scaffold(tries, p.k, p.key, pal, f); return; }
       try { cv.setPointerCapture(e.pointerId); } catch (x2) { /* nic */ }
@@ -839,19 +912,26 @@
     }
     const pt = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * vw, (e.clientY - r.top) / r.height * vh]; };
     // Linia jest wygładzana (krzywe przez środki odcinków), a rysik Apple Pencil maluje grubiej przy mocniejszym nacisku.
-    let last = null, mid = null, activeId = null, touched = false, width = brush;
+    let last = null, mid = null, activeId = null, activeType = '', touched = false, width = brush, erasing = false;
     const widthFor = (ev) => {
-      const base = tool === 'eraser' ? brush * 1.6 : brush;
+      const base = erasing ? brush * 1.6 : brush;
       if (ev.pointerType !== 'pen' || !(ev.pressure > 0)) return base;
       return width = width * 0.7 + base * (0.55 + ev.pressure * 0.9) * 0.3; // łagodne zmiany grubości
     };
+    hoverRing(f.stage, cv, vw, (e) => (tool === 'eraser' || eraserTip(e)) ? brush * 1.6 : (tool === 'brush' ? brush : (16 + brush * 0.6) * 2));
     cv.addEventListener('pointerdown', (e) => {
-      e.preventDefault(); if (activeId !== null) return; // drugi palec lub dłoń są ignorowane
-      const [x, y] = pt(e); snap(); touched = true;
-      if (tool === 'star' || tool === 'paw' || tool === 'heart') { stamp(tool, x, y, hex(pal.key)); sfx.ok(); return; }
+      e.preventDefault(); if (!inputOk(e)) return;
+      if (activeId !== null) {
+        // rysik przejmuje malowanie od dłoni: ślad dłoni znika
+        if (e.pointerType === 'pen' && activeType !== 'pen') { if (hist.length) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.putImageData(hist.pop(), 0, 0); g.restore(); } activeId = null; last = null; }
+        else return; // drugi palec lub dłoń są ignorowane
+      }
+      const [x, y] = pt(e); snap(); touched = true; erasing = tool === 'eraser' || eraserTip(e);
+      if (!erasing && (tool === 'star' || tool === 'paw' || tool === 'heart')) { stamp(tool, x, y, hex(pal.key)); sfx.ok(); return; }
       try { cv.setPointerCapture(e.pointerId); } catch (x2) { /* nic */ }
-      g.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over';
-      width = tool === 'eraser' ? brush * 1.6 : brush;
+      activeType = e.pointerType;
+      g.globalCompositeOperation = erasing ? 'destination-out' : 'source-over';
+      width = erasing ? brush * 1.6 : brush;
       g.strokeStyle = hex(pal.key); g.lineWidth = widthFor(e);
       g.beginPath(); g.moveTo(x, y); g.lineTo(x + 0.1, y); g.stroke(); last = [x, y]; mid = [x, y]; activeId = e.pointerId;
     });
@@ -947,6 +1027,14 @@
       };
       mr.append(b);
     });
+    const s6 = sec('To urządzenie');
+    const how = el('<div class="prow"><div class="plabel"></div></div>'); how.querySelector('.plabel').textContent = standalone() ? 'Gra jest zainstalowana i działa jak aplikacja, także bez internetu.' : INSTALL_HOW[platformName()]; s6.append(how);
+    if (installEvt && !standalone()) {
+      const ib = el('<button class="pill-btn on">Zainstaluj grę na tym urządzeniu</button>');
+      ib.onclick = () => { sfx.pick(); const ev = installEvt; installEvt = null; ev.prompt(); (ev.userChoice || Promise.resolve()).then(() => ib.remove()).catch(() => {}); };
+      s6.append(ib);
+    }
+    s6.append(el('<div class="prow"><div>Można grać palcem, rysikiem (Apple Pencil, rysiki do Androida i Windows) albo myszką. Gdy rysik jest w użyciu, dotyk dłoni nie maluje. Gumka na końcu rysika ściera w „Wolnym malowaniu”.</div></div>'));
     const s5 = sec('Inne');
     const other = el('<div class="pbtns wrap"></div>'); s5.append(other);
     const btn = (t, fn) => { const b = el('<button class="pill-btn"></button>'); b.textContent = t; b.onclick = () => { sfx.pick(); fn(); }; other.append(b); };
@@ -966,7 +1054,7 @@
 
   /* ---------- wspólne narzędzia dla trybów w osobnych plikach ---------- */
   window.Leon = {
-    el, hex, inkFor, pick, shuffle, colorName, speak, speakList, voiceOn, sfx, tone, IC, frame, palette, scaffold, finish, fit, pour, nudge,
+    el, hex, inkFor, pick, shuffle, colorName, speak, speakList, voiceOn, sfx, tone, IC, frame, palette, scaffold, finish, fit, pour, nudge, inputOk,
     settings, pictureSVG, svgFill, paintBg, analyze, getInk, starsHTML,
     register: (id, fn) => { PLAYERS[id] = fn; },
     play, showMenu, showLevels // także dla testów automatycznych
@@ -976,7 +1064,7 @@
   /* ---------- ochrona przed gestami przeglądarki na tablecie ---------- */
   // Blokujemy przewijanie, "odbijanie" strony, przeciąganie w dół (odświeżanie / wyjście z pełnego ekranu),
   // powiększanie dwoma palcami i podwójnym stuknięciem. Wyjątek: przewijane listy.
-  const scrollableAt = (t) => t && t.closest && t.closest('.levels, .scroll');
+  const scrollableAt = (t) => t && t.closest && t.closest('.levels, .scroll, .menu, .side');
   document.addEventListener('touchmove', (e) => {
     const box = scrollableAt(e.target);
     if (!box || e.touches.length > 1 || box.scrollHeight <= box.clientHeight) e.preventDefault();
