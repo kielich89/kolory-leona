@@ -6,19 +6,30 @@ Gra w kolorowanie i dopasowywanie kolorów na iPada, zrobiona dla Leona (6 lat).
 
 ## Tryby gry
 
-| Tryb | Na czym polega | Warianty |
-|---|---|---|
-| **Mozaika** | Kafelki maluje się tak, jak na małym wzorze obok. | stukanie w kafelki, przeciąganie palcem, po numerach (lektor czyta numer), lustro (dokończ drugą połowę) |
-| **Stuknij i pomaluj** | Jedno stuknięcie maluje całą część obrazka. | według wzoru, z pamięci (czas na zapamiętanie dopasowuje się do dziecka, podglądanie bez kary) |
-| **Maluj palcem** | Zamalowujesz część palcem lub rysikiem, farba nie wyjdzie za linię. Część dokańcza się sama dopiero po zamalowaniu 90%. | magiczna krawędź, precyzja (liczy wyjechania, po 3 z rzędu proponuje grubszy pędzel) |
-| **Wolne malowanie** | Malujesz, jak chcesz. Gotowy obrazek trafia do „Moich obrazków”. | 3 pędzle, gumka, cofnij, wyczyść, pieczątki, pusta kartka |
-| **Trasa po śladzie** | Prowadzisz palcem auto po drodze albo dinozaura po śladach. Przygotowuje rękę do pisania. | proste linie, łuki i fale, szlaczki, cyfry 0–9, litery L, E, O, N i całe imię LEON |
-| **Słuchaj i maluj** | Nie ma wzoru: lektor mówi, co pomalować. | jedno polecenie, dwa polecenia naraz, „gdzie to jest?” (nad, pod, z przodu), pierwsza głoska, mieszanie farb |
-| **Rytmy i liczenie** | Liczenie, porównywanie i rytmy z autami i dinozaurami. | parking (licz i sortuj), parada (dokończ rytm), karmienie dinozaurów (więcej, mniej, tyle samo) |
+| Tryb | Na czym polega | Warianty | Co rozwija |
+|---|---|---|---|
+| **Mozaika** | Kafelki maluje się tak, jak na małym wzorze obok. | stukanie w kafelki, przeciąganie palcem, po numerach (lektor czyta numer), lustro (dokończ drugą połowę) | analiza i synteza wzrokowa, orientacja przestrzenna (wiersze, kolumny), symetria, rozpoznawanie cyfr, koordynacja oko–ręka |
+| **Stuknij i pomaluj** | Jedno stuknięcie maluje całą część obrazka. | według wzoru, z pamięci (czas na zapamiętanie dopasowuje się do dziecka, podglądanie bez kary) | rozróżnianie i nazywanie kolorów, uwaga wzrokowa, porównywanie z wzorem; z pamięci: pamięć wzrokowa i strategie zapamiętywania |
+| **Maluj palcem** | Zamalowujesz część palcem lub rysikiem, farba nie wyjdzie za linię. Część dokańcza się sama dopiero po zamalowaniu 90%. | magiczna krawędź, precyzja (liczy wyjechania, po 3 z rzędu proponuje grubszy pędzel) | grafomotoryka i precyzja ruchu, kontrola nacisku i tempa, koordynacja oko–ręka, wytrwałość |
+| **Wolne malowanie** | Malujesz, jak chcesz. Gotowy obrazek trafia do „Moich obrazków”. | 3 pędzle, gumka, cofnij, wyczyść, pieczątki, pusta kartka | kreatywność i ekspresja, poczucie sprawczości, mowa (opowiadanie o obrazku), duma z własnej pracy |
+| **Trasa po śladzie** | Prowadzisz palcem auto po drodze albo dinozaura po śladach. Przygotowuje rękę do pisania. | proste linie, łuki i fale, szlaczki, cyfry 0–9, litery L, E, O, N i całe imię LEON | przygotowanie do pisania: płynny ruch ciągły, kierunek kreślenia, szlaczki, cyfry i litery imienia |
+| **Słuchaj i maluj** | Nie ma wzoru: lektor mówi, co pomalować. | jedno polecenie, dwa polecenia naraz, „gdzie to jest?” (nad, pod, z przodu), pierwsza głoska, mieszanie farb | rozumienie mowy i poleceń złożonych, pamięć słuchowa, słowa miejsca (nad, pod, obok), słuch fonemowy (pierwsza głoska), przyczyna i skutek (mieszanie farb) |
+| **Rytmy i liczenie** | Liczenie, porównywanie i rytmy z autami i dinozaurami. | parking (licz i sortuj), parada (dokończ rytm), karmienie dinozaurów (więcej, mniej, tyle samo) | liczenie i przeliczanie, porównywanie liczebności, rytmy i ciągi, klasyfikacja według jednej i dwóch cech |
 
 Za ukończenie poziomu są zawsze **2 gwiazdki**, a trzecia to premia trybu (np. bez podglądania, bez odrywania palca, prawie bez pomyłek). Pomyłki nie odbierają gwiazdek: po drugiej pomyłce w tym samym miejscu mruga właściwa farba, po trzeciej lektor podpowiada kolor. Pochwały mówią, co Leon zrobił dobrze („Dokładnie patrzyłeś na wzór, Leon!”).
 
 Polski lektor czyta polecenia i nazywa wybrane farby. Żółty przycisk z uchem na górze powtarza polecenie. Lektora można wyłączyć w menu.
+
+### Funkcje wspólne i co rozwijają
+
+| Funkcja | Co robi | Co rozwija |
+|---|---|---|
+| Lektor i przycisk z uchem | czyta polecenia, nazywa wybraną farbę, powtarza polecenie na żądanie | słownictwo (nazwy kolorów i odcieni), rozumienie mowy, samodzielność bez umiejętności czytania |
+| Stopniowa podpowiedź | po 2. pomyłce mruga właściwa farba, po 3. lektor podaje kolor | uczenie się z pomocą dawkowaną na miarę dziecka, odporność na błędy |
+| Gwiazdki i pochwały | 2 gwiazdki za ukończenie, trzecia za premię; pochwały opisują wysiłek | motywacja wewnętrzna, wytrwałość, nastawienie na rozwój |
+| Kolory ze znakami | wzory na farbach oprócz koloru | dostępność przy słabszym rozróżnianiu barw, kojarzenie znaku z kolorem |
+| Moje obrazki | galeria obrazków z wolnego malowania | poczucie dumy, rozmowa z rodzicem o pracy |
+| Przerwa i podsumowanie dnia | po ustalonym czasie dinozaur proponuje przerwę i pokazanie tacie wyników | samoregulacja, higiena czasu przed ekranem, rozmowa z dorosłym |
 
 ### Dla rodzica
 
