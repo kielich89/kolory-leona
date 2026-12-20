@@ -8,12 +8,22 @@ Gra w kolorowanie i dopasowywanie kolorów na iPada, zrobiona dla Leona (6 lat).
 
 | Tryb | Na czym polega | Warianty |
 |---|---|---|
-| **Mozaika** | Kafelki maluje się tak, jak na małym wzorze obok. | stukanie w kafelki, przeciąganie palcem, po numerach |
-| **Stuknij i pomaluj** | Jedno stuknięcie maluje całą część obrazka. | według wzoru, z pamięci (wzór znika, 2 podglądy) |
-| **Maluj palcem** | Zamalowujesz część palcem lub rysikiem, farba nie wyjdzie za linię. Część dokańcza się sama dopiero po zamalowaniu 90%. | magiczna krawędź, precyzja (liczy wyjechania za linię) |
-| **Wolne malowanie** | Malujesz, jak chcesz. | 3 pędzle, gumka, cofnij, wyczyść, pieczątki, pusta kartka |
+| **Mozaika** | Kafelki maluje się tak, jak na małym wzorze obok. | stukanie w kafelki, przeciąganie palcem, po numerach (lektor czyta numer), lustro (dokończ drugą połowę) |
+| **Stuknij i pomaluj** | Jedno stuknięcie maluje całą część obrazka. | według wzoru, z pamięci (czas na zapamiętanie dopasowuje się do dziecka, podglądanie bez kary) |
+| **Maluj palcem** | Zamalowujesz część palcem lub rysikiem, farba nie wyjdzie za linię. Część dokańcza się sama dopiero po zamalowaniu 90%. | magiczna krawędź, precyzja (liczy wyjechania, po 3 z rzędu proponuje grubszy pędzel) |
+| **Wolne malowanie** | Malujesz, jak chcesz. Gotowy obrazek trafia do „Moich obrazków”. | 3 pędzle, gumka, cofnij, wyczyść, pieczątki, pusta kartka |
+| **Trasa po śladzie** | Prowadzisz palcem auto po drodze albo dinozaura po śladach. Przygotowuje rękę do pisania. | proste linie, łuki i fale, szlaczki, cyfry 0–9, litery L, E, O, N i całe imię LEON |
+| **Słuchaj i maluj** | Nie ma wzoru: lektor mówi, co pomalować. | jedno polecenie, dwa polecenia naraz, „gdzie to jest?” (nad, pod, z przodu), pierwsza głoska, mieszanie farb |
+| **Rytmy i liczenie** | Liczenie, porównywanie i rytmy z autami i dinozaurami. | parking (licz i sortuj), parada (dokończ rytm), karmienie dinozaurów (więcej, mniej, tyle samo) |
 
-Za każdy poziom (oprócz wolnego malowania) są 1–3 gwiazdki, zależnie od liczby pomyłek. Gwiazdki zapisują się na urządzeniu. Polski lektor czyta polecenia i chwali Leona po imieniu; można go wyłączyć w menu.
+Za ukończenie poziomu są zawsze **2 gwiazdki**, a trzecia to premia trybu (np. bez podglądania, bez odrywania palca, prawie bez pomyłek). Pomyłki nie odbierają gwiazdek: po drugiej pomyłce w tym samym miejscu mruga właściwa farba, po trzeciej lektor podpowiada kolor. Pochwały mówią, co Leon zrobił dobrze („Dokładnie patrzyłeś na wzór, Leon!”).
+
+Polski lektor czyta polecenia i nazywa wybrane farby. Żółty przycisk z uchem na górze powtarza polecenie. Lektora można wyłączyć w menu.
+
+### Dla rodzica
+
+- **Panel rodzica:** w menu przytrzymaj napis „Cześć, Leon!” przez 3 sekundy. Są tam postępy, długość zabawy (po ustalonym czasie dinozaur proponuje przerwę i podsumowanie dnia), kolory ze znakami (wzory na farbach, pomoc przy słabszym rozróżnianiu barw), zakres liczb do 10 lub do 20, wybór widocznych trybów, obrazek jak trzymać rysik, czyszczenie gwiazdek i galerii.
+- **Moje obrazki:** galeria obrazków z wolnego malowania. Wszystko zapisuje się tylko na iPadzie, gra nic nie wysyła.
 
 ## Obrazki i tematy
 
@@ -21,7 +31,7 @@ Za każdy poziom (oprócz wolnego malowania) są 1–3 gwiazdki, zależnie od li
 - 19 mozaik, od najprostszych do największych: buźka, serce, słońce, grzybek, rybka, biedronka, domek, auto, ciężarówka, dinozaur, choinka, robot, lody, UFO, motyl, pociąg, statek, rakieta, T-Rex.
 - 55 obrazków z Twemoji w 11 tematach popularnych wśród dzieci: pojazdy, dinozaury, maszyny i pociągi, kosmos i roboty, zwierzęta, ocean, bajki, piraci i statki, owady i przyroda, smakołyki, sport.
 
-Razem: 19 poziomów mozaiki, 65 poziomów "stuknij i pomaluj", 51 poziomów malowania palcem i 61 obrazków do wolnego malowania.
+Razem: 26 poziomów mozaiki (w tym 7 „lustrzanych”), 65 poziomów "stuknij i pomaluj", 51 poziomów malowania palcem, 61 obrazków do wolnego malowania, 27 tras po śladzie, 10 poziomów „Słuchaj i maluj” i 11 poziomów „Rytmy i liczenie”.
 
 ## Jak zainstalować na iPadzie
 
@@ -44,7 +54,8 @@ i otwórz w przeglądarce http://localhost:8000. Można też po prostu otworzyć
 - `index.html`, `css/style.css`: wygląd (4 motywy: warsztat, dżungla, czysty, tor wyścigowy).
 - `js/data.js`: kolory, własne obrazki, mozaiki i lista poziomów. Tu najłatwiej dodać nowe poziomy.
 - `js/pictures-twemoji.js`: obrazki z Twemoji, wygenerowane automatycznie (nie edytować ręcznie).
-- `js/app.js`: logika gry.
+- `js/app.js`: logika gry i pierwsze cztery tryby, panel rodzica, galeria.
+- `js/tryby-nowe.js`: tryby Trasa po śladzie, Słuchaj i maluj, Rytmy i liczenie.
 - `sw.js`, `manifest.webmanifest`, `icons/`: działanie offline i ikona na ekranie iPada.
 - `CLAUDE.md`: instrukcje dla AI pracującej nad grą.
 
@@ -58,5 +69,5 @@ i otwórz w przeglądarce http://localhost:8000. Można też po prostu otworzyć
 ## Pomysły na później
 
 - Album z naklejkami za ukończone poziomy.
-- Poziom "mistrz": lektor opisuje obrazek słowami i mieszanie farb (żółty + niebieski = zielony).
+- Nagrania głosu taty do zabawy w głoski (zamiast syntezatora).
 - Więcej mozaik i większe siatki.

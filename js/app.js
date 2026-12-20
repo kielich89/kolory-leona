@@ -4,14 +4,49 @@
   const app = document.getElementById('app');
   const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
   const hex = (c) => c[0] === '#' ? c : C[c][0];
-  const cname = (c) => c[0] === '#' ? 'kolor' : C[c][1];
   const inkFor = (h) => { const r = parseInt(h.substr(1, 2), 16), g = parseInt(h.substr(3, 2), 16), b = parseInt(h.substr(5, 2), 16); return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? '#1f2733' : '#ffffff'; };
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  const shuffle = (arr) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+  /* Polska nazwa koloru, także dla kolorów zapisanych jako #hex (obrazki Twemoji). */
+  function colorName(c) {
+    if (c[0] !== '#') return C[c][1];
+    const r = parseInt(c.substr(1, 2), 16) / 255, g = parseInt(c.substr(3, 2), 16) / 255, b = parseInt(c.substr(5, 2), 16) / 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, l = (mx + mn) / 2;
+    const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+    if (s < 0.15 || d < 0.08) return l < 0.22 ? 'czarny' : l > 0.9 ? 'biały' : l > 0.65 ? 'jasnoszary' : l < 0.4 ? 'ciemnoszary' : 'szary';
+    let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + 360) % 360;
+    let base;
+    if (h < 45 && (l < 0.3 || (s < 0.55 && l < 0.6))) base = 'brązowy';
+    else if (h < 15 || h >= 345) base = 'czerwony';
+    else if (h < 45) base = 'pomarańczowy';
+    else if (h < 70) base = 'żółty';
+    else if (h < 165) base = 'zielony';
+    else if (h < 195) base = 'turkusowy';
+    else if (h < 255) base = 'niebieski';
+    else if (h < 290) base = 'fioletowy';
+    else base = l < 0.45 ? 'fioletowy' : 'różowy';
+    return (l >= 0.78 ? 'jasno' : l <= 0.32 ? 'ciemno' : '') + base;
+  }
 
   /* ---------- zapis postępów ---------- */
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* tryb prywatny */ } };
   const progress = load('leon-postepy', {});
-  const settings = load('leon-ustawienia', { voice: true });
+  const settings = Object.assign({ voice: true, symbols: false, sessionMin: 20, maxNum: 10, modesOff: [], memSec: 15, gripShown: false }, load('leon-ustawienia', {}));
+  const saveSettings = () => save('leon-ustawienia', settings);
+
+  /* ---------- sesja: naturalny koniec zabawy i podsumowanie dnia ---------- */
+  const today = () => new Date().toISOString().slice(0, 10);
+  let sess = load('leon-sesja', null);
+  function touchSession() {
+    const now = Date.now();
+    if (!sess || now - sess.last > 30 * 60e3) sess = { start: now, last: now, levels: 0, stars: 0, nudged: 0 };
+    sess.last = now; save('leon-sesja', sess);
+  }
+  const dayStats = () => { const d = load('leon-dzis', null); return d && d.date === today() ? d : { date: today(), levels: 0, stars: 0, pictures: 0 }; };
+  function noteDay(levels, stars, pictures) { const d = dayStats(); d.levels += levels; d.stars += stars; d.pictures += pictures; save('leon-dzis', d); }
+  const sleepyNow = () => settings.sessionMin > 0 && sess && Date.now() - sess.start > settings.sessionMin * 60e3 && Date.now() - (sess.nudged || 0) > 10 * 60e3;
 
   /* ---------- dźwięk i lektor ---------- */
   let actx = null;
@@ -28,18 +63,69 @@
   const sfx = {
     ok: () => { tone(660, 0.1); tone(880, 0.14, 'sine', 0.08); },
     bad: () => tone(170, 0.2, 'triangle', 0, 0.2),
+    soft: () => tone(240, 0.12, 'sine', 0, 0.06),
     pick: () => tone(520, 0.05, 'sine', 0, 0.08),
     win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'sine', i * 0.13))
   };
-  function speak(text) {
-    if (!settings.voice || !('speechSynthesis' in window)) return;
+  const voiceOn = () => settings.voice && 'speechSynthesis' in window;
+  function utter(text, rate) {
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'pl-PL'; u.rate = rate || 0.95;
+    const v = speechSynthesis.getVoices().find((x) => x.lang && x.lang.toLowerCase().startsWith('pl'));
+    if (v) u.voice = v;
+    return u;
+  }
+  /* force: mów nawet przy wyłączonym lektorze (przycisk "powtórz"); rate: wolniej przy powtórce */
+  function speak(text, o) {
+    o = o || {};
+    if (!('speechSynthesis' in window) || (!settings.voice && !o.force)) return;
+    try { speechSynthesis.cancel(); speechSynthesis.speak(utter(text, o.rate)); } catch (e) { /* brak lektora */ }
+  }
+  /* Liczenie na głos: każde słowo podświetla swój element. Bez lektora idzie to samym zegarem. */
+  function speakList(words, onEach, onDone) {
+    let ended = false; const done = () => { if (!ended) { ended = true; if (onDone) onDone(); } };
+    if (!voiceOn()) {
+      words.forEach((w, i) => setTimeout(() => onEach && onEach(i), i * 650));
+      setTimeout(done, words.length * 650 + 200); return;
+    }
     try {
       speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text); u.lang = 'pl-PL'; u.rate = 0.95;
-      const v = speechSynthesis.getVoices().find((x) => x.lang && x.lang.toLowerCase().startsWith('pl'));
-      if (v) u.voice = v;
-      speechSynthesis.speak(u);
-    } catch (e) { /* brak lektora */ }
+      words.forEach((w, i) => {
+        const u = utter(w, 0.9); u.onstart = () => onEach && onEach(i);
+        if (i === words.length - 1) u.onend = () => setTimeout(done, 200);
+        speechSynthesis.speak(u);
+      });
+      setTimeout(done, words.length * 1300 + 800); // zabezpieczenie, gdy przeglądarka nie zgłosi końca
+    } catch (e) { done(); }
+  }
+
+  /* ---------- kolory ze znakami (dla dzieci, które słabiej rozróżniają barwy) ---------- */
+  /* Każda farba w palecie poziomu dostaje własny wzór. Kształty są w kafelku 20 × 20. */
+  const SYM = [
+    'M7 10a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z', 'M0 8h20v4H0Z', 'M8 0h4v20H8Z', 'M0 17L17 0H20V3L3 20H0Z M17 20L20 17V20Z M0 0H3L0 3Z',
+    'M8 4h4v4h4v4h-4v4h-4v-4h-4v-4h4Z', 'M4 10a6 6 0 1 0 12 0a6 6 0 1 0 -12 0Z M7 10a3 3 0 1 1 6 0a3 3 0 1 1 -6 0Z', 'M0 0h10v10H0Z M10 10h10v10H10Z',
+    'M0 12L5 7L10 12L15 7L20 12V15L15 10L10 15L5 10L0 15Z', 'M2 4L4 2L10 8L16 2L18 4L12 10L18 16L16 18L10 12L4 18L2 16L8 10Z', 'M10 4L16 15H4Z',
+    'M4 10a6 6 0 1 0 12 0a6 6 0 1 0 -12 0Z', 'M6 6h8v8H6Z', 'M0 0h3v20H0Z M0 0h20v3H0Z', 'M10 3L17 10L10 17L3 10Z'
+  ];
+  const markColor = (h) => inkFor(h) === '#ffffff' ? 'rgba(255,255,255,.75)' : 'rgba(31,39,51,.55)';
+  const symURI = (h, i) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20"><rect width="20" height="20" fill="${h}"/><path d="${SYM[i % SYM.length]}" fill="${markColor(h)}" fill-rule="evenodd"/></svg>`)}")`;
+  /* tło elementu HTML: kolor albo kolor ze znakiem */
+  function paintBg(node, key, keys, px) {
+    const i = keys ? keys.indexOf(key) : -1;
+    node.style.backgroundColor = hex(key);
+    node.style.backgroundImage = settings.symbols && i >= 0 ? symURI(hex(key), i) : '';
+    node.style.backgroundSize = (px || 22) + 'px ' + (px || 22) + 'px';
+  }
+  let symId = 0;
+  const symDefs = (keys, t) => {
+    const id = 's' + (++symId);
+    return { id, defs: '<defs>' + keys.map((k, i) => `<pattern id="${id}-${i}" patternUnits="userSpaceOnUse" width="${t}" height="${t}"><rect width="${t}" height="${t}" fill="${hex(k)}"/><path d="${SYM[i % SYM.length]}" transform="scale(${t / 20})" fill="${markColor(hex(k))}" fill-rule="evenodd"/></pattern>`).join('') + '</defs>' };
+  };
+  /* wzór do malowania po canvasie */
+  function canvasFill(ctx, key, keys) {
+    const i = keys ? keys.indexOf(key) : -1; if (!settings.symbols || i < 0) return hex(key);
+    const t = 24, c = document.createElement('canvas'); c.width = c.height = t; const g = c.getContext('2d');
+    g.fillStyle = hex(key); g.fillRect(0, 0, t, t); g.scale(t / 20, t / 20); g.fillStyle = markColor(hex(key)); g.fill(new Path2D(SYM[i % SYM.length]), 'evenodd');
+    return ctx.createPattern(c, 'repeat');
   }
 
   /* ---------- ikony ---------- */
@@ -58,25 +144,44 @@
     grid: svgIcon('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>', true),
     tap: svgIcon('<path d="M9 11V5a2 2 0 0 1 4 0v6"/><path d="M13 10a2 2 0 0 1 4 0v2a2 2 0 0 1 3 1v3a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-3l-3-5a1.800 1.800 0 0 1 3-2l1 1"/>'),
     brush: svgIcon('<path d="M14 4l6 6-8 8H6v-6z"/><path d="M3 21c2 0 3-1 3-3"/>'),
-    palette: svgIcon('<path d="M12 3a9 9 0 1 0 0 18c1.500 0 2-1 2-2s-.5-2 1-2h2a4 4 0 0 0 4-4c0-4.500-4-8-9-8z"/><circle cx="7.500" cy="11" r="1"/><circle cx="11" cy="7.500" r="1"/><circle cx="15.500" cy="8.500" r="1"/>')
+    palette: svgIcon('<path d="M12 3a9 9 0 1 0 0 18c1.500 0 2-1 2-2s-.5-2 1-2h2a4 4 0 0 0 4-4c0-4.500-4-8-9-8z"/><circle cx="7.500" cy="11" r="1"/><circle cx="11" cy="7.500" r="1"/><circle cx="15.500" cy="8.500" r="1"/>'),
+    ear: svgIcon('<path d="M6 9a6 6 0 0 1 12 0c0 3.500-3.500 4.500-3.500 8a3 3 0 0 1-5.500 1.600"/><path d="M9.500 9.500a2.500 2.500 0 0 1 5 0c0 1.500-1.500 2-1.500 3"/>'),
+    road: svgIcon('<path d="M4 20c1-7 6-6 8-11s5-5 8-5"/><circle cx="4" cy="20" r="1.600" fill="currentColor"/><path d="M17 2l3 2-2 3"/>'),
+    count: svgIcon('<text x="12" y="16.500" font-size="11" font-weight="900" text-anchor="middle" fill="currentColor" stroke="none" font-family="system-ui,sans-serif">123</text>'),
+    gallery: svgIcon('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.500" cy="9.500" r="1.800"/><path d="M21 16l-5-5-9 9"/>'),
+    plus: svgIcon('<path d="M12 5v14M5 12h14"/>')
   };
   const starsHTML = (n, max) => { let s = '<span class="stars">'; for (let i = 0; i < (max || 3); i++) s += `<span style="color:${i < n ? '#ffb800' : '#cfd4dc'}">${IC.star}</span>`; return s + '</span>'; };
 
   /* ---------- obrazki ---------- */
+  /* opts: blank (do malowania), auto (części malowane same), sym (paleta: wzory na kolorach), skip (pominięte części) */
   function pictureSVG(scheme, opts) {
     const o = opts || {}, pic = PICTURES[scheme.pic], [vw, vh] = pic.vb, ink = o.ink || '#2b2b2b';
-    let s = `<svg class="${o.cls || ''}" viewBox="-6 -6 ${vw + 12} ${vh + 12}" role="img" aria-label="${pic.name}"><g stroke="${ink}" stroke-width="${o.sw || 8}" stroke-linejoin="round">`;
+    const sd = o.sym && settings.symbols ? symDefs(o.sym, Math.round(vw / 14)) : null;
+    let s = `<svg class="${o.cls || ''}" viewBox="-6 -6 ${vw + 12} ${vh + 12}" role="img" aria-label="${pic.name}"${sd ? ` data-sym="${sd.id}"` : ''}>${sd ? sd.defs : ''}<g stroke="${ink}" stroke-width="${o.sw || 8}" stroke-linejoin="round">`;
     pic.parts.forEach((p) => {
-      const pre = p.fixed || (o.auto && o.auto.has(p.k)), fill = o.blank && !pre ? '#ffffff' : hex(scheme.map[p.k]);
+      if (o.skip && o.skip.includes(p.k)) return;
+      const pre = p.fixed || (o.auto && o.auto.has(p.k)), key = scheme.map[p.k];
+      const si = sd && !pre ? o.sym.indexOf(key) : -1;
+      const fill = o.blank && !pre ? '#ffffff' : si >= 0 ? `url(#${sd.id}-${si})` : hex(key);
       s += `<path ${o.blank && !pre ? `class="part" data-k="${p.k}"` : 'style="pointer-events:none"'} d="${p.d}" fill="${fill}"${p.rule ? ` fill-rule="${p.rule}"` : ''}/>`;
     });
     s += '</g>';
     pic.decor.forEach((d) => { s += `<circle cx="${d[0]}" cy="${d[1]}" r="${d[2]}" fill="${ink}" style="pointer-events:none"/>`; });
     return s + '</svg>';
   }
-  function miniGrid(m) {
-    const cols = m.rows[0].length;
-    return `<div class="mini-grid" style="grid-template-columns:repeat(${cols},1fr)">` + m.rows.join('').split('').map((ch) => `<i style="background:${hex(m.colors[+ch])}"></i>`).join('') + '</div>';
+  /* wypełnienie części w obrazku SVG (z uwzględnieniem znaków na kolorach) */
+  function svgFill(svg, key, keys) {
+    const i = keys ? keys.indexOf(key) : -1, id = svg.getAttribute('data-sym');
+    return id && i >= 0 ? `url(#${id}-${i})` : hex(key);
+  }
+  function miniGrid(m, hideRight) {
+    const cols = m.rows[0].length, half = Math.ceil(cols / 2);
+    return `<div class="mini-grid" style="grid-template-columns:repeat(${cols},1fr)">` + m.rows.join('').split('').map((ch, i) => {
+      if (hideRight && i % cols >= half) return '<i class="empty"></i>';
+      const h = hex(m.colors[+ch]), sym = settings.symbols ? `;background-image:${symURI(h, +ch)};background-size:10px 10px` : '';
+      return `<i style="background-color:${h}${sym}"></i>`;
+    }).join('') + '</div>';
   }
   /* Analiza obrazka w małej rozdzielczości: która część jest gdzie widoczna. */
   function analyze(pic) {
@@ -103,7 +208,7 @@
     pic.decor.forEach((d) => { g.beginPath(); g.arc(d[0], d[1], d[2], 0, 7); g.fill(); });
     return c;
   }
-  const levelName = (lv) => lv.mosaic ? lv.mosaic.name : lv.blank ? 'Pusta kartka' : PICTURES[SCHEMES[lv.scheme].pic].name;
+  const levelName = (lv) => lv.name || (lv.mosaic ? lv.mosaic.name : lv.blank ? 'Pusta kartka' : PICTURES[SCHEMES[lv.scheme].pic].name);
 
   /* ---------- dopasowanie sceny do ekranu ---------- */
   let fitters = [];
@@ -121,7 +226,6 @@
   /* ---------- pełny ekran (standard + prefiksy WebKit/Mozilla/MS) ---------- */
   const docEl = document.documentElement;
   const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement || null;
-  const fsSupported = () => !!(docEl.requestFullscreen || docEl.webkitRequestFullscreen || docEl.webkitEnterFullscreen || docEl.mozRequestFullScreen || docEl.msRequestFullscreen);
   const standalone = () => (window.matchMedia && matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) || navigator.standalone === true;
   function fsEnter() {
     const f = docEl.requestFullscreen || docEl.webkitRequestFullscreen || docEl.mozRequestFullScreen || docEl.msRequestFullscreen;
@@ -142,7 +246,7 @@
       // Safari na iPadzie wychodzi z pełnego ekranu przy każdym przeciągnięciu w dół i pokazuje komunikaty.
       notice('Na iPadzie najlepiej działa gra dodana do ekranu początkowego: w Safari stuknij Udostępnij, potem "Do ekranu początkowego". Wtedy zawsze jest pełny ekran, bez komunikatów.', [
         { label: 'Rozumiem', primary: true },
-        { label: 'Włącz mimo to', action: () => { settings.iosFsOk = true; save('leon-ustawienia', settings); fsEnter().catch(() => {}); } }
+        { label: 'Włącz mimo to', action: () => { settings.iosFsOk = true; saveSettings(); fsEnter().catch(() => {}); } }
       ]);
       return;
     }
@@ -158,75 +262,124 @@
   }));
 
   /* okienko z komunikatem lub pytaniem (bez systemowych alertów) */
-  function notice(text, buttons) {
-    const o = el(`<div class="overlay"><div class="win"><div class="dialog-text"></div><div class="win-btns"></div></div></div>`);
+  function notice(text, buttons, extra) {
+    const o = el(`<div class="overlay"><div class="win"><div class="dialog-extra"></div><div class="dialog-text"></div><div class="win-btns"></div></div></div>`);
     o.querySelector('.dialog-text').textContent = text;
+    if (extra) o.querySelector('.dialog-extra').append(extra);
     (buttons || [{ label: 'OK', primary: true }]).forEach((bt) => {
       const b = el(`<button class="${bt.primary ? 'primary' : ''}"></button>`); b.textContent = bt.label;
       b.onclick = () => { o.remove(); if (bt.action) bt.action(); };
       o.querySelector('.win-btns').append(b);
     });
     document.body.append(o);
+    return o;
   }
+
+  /* ---------- galeria obrazków (tylko na tym urządzeniu, IndexedDB) ---------- */
+  const gallery = (() => {
+    let dbp = null;
+    const db = () => dbp || (dbp = new Promise((res, rej) => {
+      const r = indexedDB.open('leon-galeria', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('obrazki', { keyPath: 'id', autoIncrement: true });
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    }));
+    const run = (mode, fn) => db().then((d) => new Promise((res, rej) => {
+      const t = d.transaction('obrazki', mode), req = fn(t.objectStore('obrazki'));
+      t.oncomplete = () => res(req && req.result); t.onerror = () => rej(t.error);
+    }));
+    return {
+      add: (img, name) => run('readwrite', (s) => s.add({ img, name, date: Date.now() })),
+      all: () => run('readonly', (s) => s.getAll()).then((a) => (a || []).reverse()),
+      del: (id) => run('readwrite', (s) => s.delete(id)),
+      clear: () => run('readwrite', (s) => s.clear())
+    };
+  })();
 
   /* ---------- ekrany ---------- */
   let cleanup = null;
   function show(node, theme) {
     if (cleanup) { cleanup(); cleanup = null; }
+    document.querySelectorAll('body > .overlay').forEach((o) => o.remove());
     fitters = [];
     app.className = theme ? 'theme-' + theme : '';
     app.replaceChildren(node);
   }
+  const modeOn = (m) => !settings.modesOff.includes(m.id);
+  const levelOn = (modeId, lv) => !(modeId === 'count' && lv.big && settings.maxNum < 20);
+  const visible = (modeId) => LEVELS[modeId].map((lv, i) => i).filter((i) => levelOn(modeId, LEVELS[modeId][i]));
 
   function showMenu() {
     const s = el(`<div class="screen menu">
-      <h1>Cześć, Leon!</h1><div class="sub">W co dziś gramy?</div>
+      <h1 id="hello">Cześć, Leon!</h1><div class="sub">W co dziś gramy?</div>
       <div class="modes"></div>
-      <div class="menu-foot"><button class="pill-btn" id="voice"></button><button class="pill-btn" id="reset">Zacznij od nowa</button></div>
-      <div class="credits">Stworzone z miłości do Synka przez Rafał Kieliszewski i AI<br><small>Część obrazków: Twemoji, © Twitter, Inc. i współtwórcy, licencja CC BY 4.0</small></div></div>`);
-    const icons = { mosaic: IC.grid, tap: IC.tap, paint: IC.brush, free: IC.palette };
-    MODES.forEach((m) => {
-      const lv = LEVELS[m.id], got = lv.reduce((a, l) => a + (progress[l.id] || 0), 0);
+      <div class="menu-foot"><button class="pill-btn" id="gal">${IC.gallery}<span>Moje obrazki</span></button><button class="pill-btn" id="voice"></button></div>
+      <div class="credits">Stworzone z miłości do Synka przez Rafał Kieliszewski i AI<br><small>Część obrazków: Twemoji, © Twitter, Inc. i współtwórcy, licencja CC BY 4.0 · Dla rodzica: przytrzymaj napis „Cześć, Leon!” przez 3 sekundy</small></div></div>`);
+    const icons = { mosaic: IC.grid, tap: IC.tap, paint: IC.brush, free: IC.palette, trace: IC.road, listen: IC.ear, count: IC.count };
+    MODES.filter(modeOn).forEach((m) => {
+      const ids = visible(m.id), got = ids.reduce((a, i) => a + (progress[LEVELS[m.id][i].id] || 0), 0);
       const b = el(`<button class="mode-card"><span class="mode-icon" style="background:${m.color};color:#fff">${icons[m.id]}</span>
         <span><span class="mode-name">${m.name}</span><br><span class="mode-desc">${m.desc}</span>
-        ${m.id === 'free' ? '' : `<br><span class="mode-stars">Gwiazdki: ${got} / ${lv.length * 3}</span>`}</span></button>`);
+        ${m.id === 'free' ? '' : `<br><span class="mode-stars">Gwiazdki: ${got} / ${ids.length * 3}</span>`}</span></button>`);
       b.onclick = () => { sfx.pick(); showLevels(m.id); };
       s.querySelector('.modes').append(b);
     });
     const vb = s.querySelector('#voice');
     const lab = () => { vb.textContent = 'Lektor: ' + (settings.voice ? 'włączony' : 'wyłączony'); };
-    vb.onclick = () => { settings.voice = !settings.voice; save('leon-ustawienia', settings); lab(); if (settings.voice) speak('Cześć, Leon!'); };
+    vb.onclick = () => { settings.voice = !settings.voice; saveSettings(); lab(); if (settings.voice) speak('Cześć, Leon!'); };
     lab();
+    s.querySelector('#gal').onclick = () => { sfx.pick(); showGallery(); };
     const fb = fsButton('icon-btn menu-fs'); fb.setAttribute('data-fs', ''); s.append(fb);
-    s.querySelector('#reset').onclick = () => {
-      sfx.pick();
-      notice('Usunąć wszystkie zdobyte gwiazdki i zacząć od nowa? Tego nie da się cofnąć.', [
-        { label: 'Nie', primary: true },
-        { label: 'Tak, wyczyść', action: () => { Object.keys(progress).forEach((k) => delete progress[k]); save('leon-postepy', progress); showMenu(); notice('Gotowe! Postępy zostały wyczyszczone.'); } }
-      ]);
-    };
+    // ukryty panel rodzica: przytrzymanie napisu przez 3 sekundy
+    const h = s.querySelector('#hello'); let t = null;
+    const stop = () => { clearTimeout(t); t = null; h.classList.remove('holding'); };
+    h.addEventListener('pointerdown', (e) => { e.preventDefault(); stop(); h.classList.add('holding'); t = setTimeout(() => { stop(); sfx.pick(); showParent(); }, 3000); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => h.addEventListener(ev, stop));
     show(s);
   }
 
   function bar(title, onBack, extra) {
-    const b = el(`<div class="bar"><div class="bar-left"><button class="icon-btn" aria-label="Wróć">${IC.back}</button><h1>${title}</h1></div><div class="bar-right">${extra || ''}</div></div>`);
+    const b = el(`<div class="bar"><div class="bar-left"><button class="icon-btn" aria-label="Wróć">${IC.back}</button><h1></h1></div><div class="bar-right">${extra || ''}</div></div>`);
+    b.querySelector('h1').textContent = title;
     b.querySelector('button').onclick = () => { sfx.pick(); onBack(); };
     const fb = fsButton('icon-btn'); fb.setAttribute('data-fs', ''); b.querySelector('.bar-right').append(fb);
     return b;
   }
 
+  /* miniatury na liście poziomów */
+  function traceThumb(lv) {
+    return `<svg viewBox="0 0 1000 600" class="trace-thumb"><g fill="none" stroke="#8d939c" stroke-width="${lv.w}" stroke-linecap="round" stroke-linejoin="round">${lv.paths.map((d) => `<path d="${d}"/>`).join('')}</g></svg>`;
+  }
+  const COUNT_THUMB = { park: '🚗', parade: '🔴🔵', feed: '🍃' };
+  function thumbFor(modeId, lv) {
+    if (lv.mosaic) return `<div style="width:${Math.round(Math.min(130, 112 * lv.mosaic.rows[0].length / lv.mosaic.rows.length))}px">${miniGrid(lv.mosaic, lv.mirror)}</div>`;
+    if (lv.blank) return '<div style="width:150px;height:100px;border:4px dashed #2b2b2b;border-radius:14px"></div>';
+    if (modeId === 'trace') return traceThumb(lv);
+    if (modeId === 'count') return `<div class="count-thumb">${COUNT_THUMB[lv.board]}</div>`;
+    if (modeId === 'listen' && lv.kind === 'sound') return `<div class="sound-thumb">${pictureSVG(SCHEMES[lv.rounds[0].cards[0]])}${pictureSVG(SCHEMES[lv.rounds[0].cards[2]])}</div>`;
+    return pictureSVG(SCHEMES[lv.scheme]);
+  }
+  function tagFor(modeId, lv) {
+    if (lv.mosaic) return lv.mirror ? 'lustro' : lv.mosaic.numbers ? 'po numerach' : 'według wzoru';
+    if (lv.memory) return 'z pamięci';
+    if (lv.precise) return 'precyzja';
+    if (modeId === 'paint') return 'magiczna krawędź';
+    if (modeId === 'trace') return lv.dino ? 'śladami dinozaura' : 'autem';
+    if (modeId === 'listen') return { say: lv.per === 2 ? 'dwa polecenia' : 'słuchaj', sound: 'głoski', mix: 'mieszanie farb' }[lv.kind];
+    return '';
+  }
   function showLevels(modeId) {
     const mode = MODES.find((m) => m.id === modeId);
     const s = el('<div class="screen" style="--bg:#f6e7c8;--bar:#f6e7c8;--bar-ink:#2b2b2b;--ink:#2b2b2b"></div>');
     s.append(bar(mode.name, showMenu));
     const list = el('<div class="levels"></div>');
     const topicOf = (lv) => lv.topic || (lv.memory ? 'Z pamięci' : lv.precise ? 'Precyzja' : 'Na początek');
-    const many = new Set(LEVELS[modeId].map(topicOf)).size > 1; let lastTopic = null;
-    LEVELS[modeId].forEach((lv, i) => {
-      if (many && topicOf(lv) !== lastTopic) { lastTopic = topicOf(lv); list.append(el(`<h2 class="topic">${lastTopic}</h2>`)); }
-      const thumb = lv.mosaic ? `<div style="width:${Math.round(Math.min(130, 112 * lv.mosaic.rows[0].length / lv.mosaic.rows.length))}px">${miniGrid(lv.mosaic)}</div>` : lv.blank ? '<div style="width:150px;height:100px;border:4px dashed #2b2b2b;border-radius:14px"></div>' : pictureSVG(SCHEMES[lv.scheme]);
-      const tag = lv.mosaic ? (lv.mosaic.numbers ? 'po numerach' : 'według wzoru') : lv.memory ? 'z pamięci' : lv.precise ? 'precyzja' : modeId === 'paint' ? 'magiczna krawędź' : '';
-      const c = el(`<button class="level-card"><div class="thumb">${thumb}</div><div class="level-name">${levelName(lv)}</div><div class="level-tag">${tag}</div>${modeId === 'free' ? '' : starsHTML(progress[lv.id] || 0)}</button>`);
+    const ids = visible(modeId);
+    const many = new Set(ids.map((i) => topicOf(LEVELS[modeId][i]))).size > 1; let lastTopic = null;
+    ids.forEach((i) => {
+      const lv = LEVELS[modeId][i];
+      if (many && topicOf(lv) !== lastTopic) { lastTopic = topicOf(lv); const h = el('<h2 class="topic"></h2>'); h.textContent = lastTopic; list.append(h); }
+      const c = el(`<button class="level-card"><div class="thumb">${thumbFor(modeId, lv)}</div><div class="level-name"></div><div class="level-tag">${tagFor(modeId, lv)}</div>${modeId === 'free' ? '' : starsHTML(progress[lv.id] || 0)}</button>`);
+      c.querySelector('.level-name').textContent = levelName(lv);
       c.onclick = () => { sfx.pick(); play(modeId, i); };
       list.append(c);
     });
@@ -237,29 +390,53 @@
   /* ---------- wspólna rama gry ---------- */
   function frame(modeId, lv, badge) {
     const s = el(`<div class="screen"></div>`);
-    s.append(bar(levelName(lv), () => showLevels(modeId), `<span class="badge">${badge}</span><span class="progress"></span>`));
+    s.append(bar(levelName(lv), () => showLevels(modeId), `<button class="icon-btn ear" aria-label="Powtórz polecenie">${IC.ear}</button><span class="badge">${badge}</span><span class="progress"></span>`));
     const main = el(`<div class="game-main"><div class="side"></div><div class="stage-wrap"><div class="prompt"></div><div class="stage"></div></div><div class="tray"></div></div>`);
     s.append(main);
     show(s, lv.theme);
     const q = (c) => s.querySelector(c);
-    return {
-      side: q('.side'), stage: q('.stage'), tray: q('.tray'),
-      say: (t) => { q('.prompt').textContent = t; }, setProgress: (t) => { q('.progress').textContent = t; },
-      shake: () => { const st = q('.stage'); st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake'); }
+    let lastSpoken = '';
+    const f = {
+      side: q('.side'), stage: q('.stage'), tray: q('.tray'), screen: s,
+      say: (t) => { q('.prompt').textContent = t; },
+      setProgress: (t) => { q('.progress').textContent = t; },
+      shake: () => { const st = q('.stage'); st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake'); },
+      /* polecenie: pokazane i powiedziane; przycisk z uchem je powtarza */
+      instruct: (text, spoken) => { q('.prompt').textContent = text; lastSpoken = spoken || text; speak(lastSpoken); },
+      repeat: (slow) => speak(lastSpoken, { force: true, rate: slow ? 0.78 : 0.9 }),
+      get lastSpoken() { return lastSpoken; }
     };
+    q('.ear').onclick = () => { sfx.pick(); f.repeat(); };
+    return f;
   }
+  /* paleta farb; wybór farby mówi jej nazwę */
   function palette(tray, keys, numbers, onPick) {
     let sel = 0; const btns = [];
     if (keys.length > 7) tray.classList.add('many');
     keys.forEach((k, i) => {
-      const b = el(`<button class="color" aria-label="${cname(k)}" style="background:${hex(k)};color:${inkFor(hex(k))}">${numbers ? i + 1 : ''}</button>`);
-      b.onclick = () => { sel = i; btns.forEach((x, j) => x.classList.toggle('sel', j === i)); sfx.pick(); if (onPick) onPick(k); };
+      const b = el(`<button class="color" aria-label="${colorName(k)}" style="color:${inkFor(hex(k))}">${numbers ? i + 1 : ''}</button>`);
+      paintBg(b, k, keys, 24);
+      b.onclick = () => {
+        sel = i; btns.forEach((x, j) => x.classList.toggle('sel', j === i)); sfx.pick();
+        speak(numbers ? `${NUM_WORDS[i + 1]}, ${colorName(k)}` : colorName(k));
+        if (onPick) onPick(k);
+      };
       btns.push(b); tray.append(b);
     });
     btns[0].classList.add('sel');
-    return { get key() { return keys[sel]; }, get index() { return sel; }, clear: () => btns.forEach((x) => x.classList.remove('sel')), mark: () => btns.forEach((x, j) => x.classList.toggle('sel', j === sel)) };
+    return {
+      keys, get key() { return keys[sel]; }, get index() { return sel; },
+      clear: () => btns.forEach((x) => x.classList.remove('sel')), mark: () => btns.forEach((x, j) => x.classList.toggle('sel', j === sel)),
+      hint: (k) => { const b = btns[keys.indexOf(k)]; if (!b) return; b.classList.remove('hint'); void b.offsetWidth; b.classList.add('hint'); setTimeout(() => b.classList.remove('hint'), 3200); }
+    };
   }
-  const starsFor = (mistakes) => mistakes <= 1 ? 3 : mistakes <= 4 ? 2 : 1;
+  /* Stopniowa podpowiedź: 2. pomyłka w tym samym miejscu = migająca farba, 3. = lektor podaje kolor. */
+  function scaffold(counts, where, correctKey, pal, f, voiceText) {
+    counts[where] = (counts[where] || 0) + 1; const n = counts[where];
+    if (n === 2) { pal.hint(correctKey); f.say('Podpowiedź: zobacz, która farba mruga.'); }
+    else if (n >= 3) { pal.hint(correctKey); const t = voiceText || `Tu pasuje kolor ${colorName(correctKey)}.`; f.say(t); speak(t); }
+    return n;
+  }
 
   function confetti() {
     const cols = ['#e63b2e', '#ffd23f', '#43a047', '#2f6fe0', '#ff8c1a', '#8e44ad'];
@@ -268,47 +445,101 @@
       document.body.append(c); setTimeout(() => c.remove(), 4200);
     }
   }
-  function finish(modeId, idx, stars, text) {
-    const lv = LEVELS[modeId][idx];
+  /* Koniec poziomu. Ukończenie = 2 gwiazdki, premia trybu = trzecia. Błędy nie odbierają gwiazdek.
+     o: { kind, bonus, mistakes, text, say, free, extraBtn } */
+  function praiseFor(o) {
+    if (o.bonus) return pick(PRAISE[o.kind] || PRAISE.careful);
+    if ((o.mistakes || 0) >= 3) return pick(PRAISE.persist);
+    return pick(PRAISE.win);
+  }
+  function finish(modeId, idx, o) {
+    o = o || {};
+    const lv = LEVELS[modeId][idx], stars = o.free ? 0 : o.bonus ? 3 : 2;
     if (stars) { progress[lv.id] = Math.max(progress[lv.id] || 0, stars); save('leon-postepy', progress); }
-    sfx.win(); confetti(); speak(text || 'Brawo, Leon!');
-    const hasNext = idx + 1 < LEVELS[modeId].length;
-    const o = el(`<div class="overlay"><div class="win"><h2>${text || 'Brawo, Leon!'}</h2>${stars ? starsHTML(stars) : ''}
-      <div class="win-btns">${hasNext ? '<button class="primary" data-a="next">Dalej</button>' : ''}<button data-a="again">Jeszcze raz</button><button data-a="menu">Menu</button></div></div></div>`);
-    o.addEventListener('click', (e) => {
-      const a = e.target.getAttribute && e.target.getAttribute('data-a'); if (!a) return;
-      o.remove();
-      if (a === 'next') play(modeId, idx + 1); else if (a === 'again') play(modeId, idx); else showLevels(modeId);
-    });
-    document.body.append(o);
-    const prev = cleanup; cleanup = () => { o.remove(); if (prev) prev(); };
+    touchSession(); sess.levels++; sess.stars += stars; save('leon-sesja', sess); noteDay(1, stars, 0);
+    const text = o.text || praiseFor(o), bt = o.free ? '' : (BONUS[o.kind] || BONUS.careful)[o.bonus ? 0 : 1];
+    const sleepy = sleepyNow();
+    sfx.win(); confetti();
+    const vis = visible(modeId), next = vis.find((i) => i > idx);
+    const o2 = el(`<div class="overlay"><div class="win"><h2></h2>${stars ? starsHTML(stars) : ''}<div class="bonus-line"></div><div class="sleepy"></div>
+      <div class="win-btns"></div></div></div>`);
+    o2.querySelector('h2').textContent = text;
+    o2.querySelector('.bonus-line').textContent = bt;
+    const btns = o2.querySelector('.win-btns');
+    const add = (label, primary, fn) => { const b = el(`<button class="${primary ? 'primary' : ''}"></button>`); b.textContent = label; b.onclick = () => { o2.remove(); fn(); }; btns.append(b); };
+    if (sleepy) {
+      sess.nudged = Date.now(); save('leon-sesja', sess);
+      o2.querySelector('.sleepy').innerHTML = `<div class="sleepy-box">${pictureSVG(SCHEMES.stego1, { cls: 'sleepy-dino', skip: ['egg', 'eggspots'] })}<span>Dinozaur ziewa... Czas na przerwę! Pokaż tacie, co dziś zrobiłeś.</span></div>`;
+      add('Pokaż tacie', true, showSummary);
+      add('Menu', false, showMenu);
+      speak(`${o.say || text} Dinozaur ziewa. Czas na przerwę! Pokaż tacie, co dziś zrobiłeś.`);
+    } else {
+      if (o.extraBtn) add(o.extraBtn[0], false, o.extraBtn[1]);
+      if (next !== undefined) add('Dalej', true, () => play(modeId, next));
+      add('Jeszcze raz', false, () => play(modeId, idx));
+      add('Menu', false, () => showLevels(modeId));
+      speak(o.say || text);
+    }
+    document.body.append(o2);
+    const prev = cleanup; cleanup = () => { o2.remove(); if (prev) prev(); };
+  }
+  /* podsumowanie dnia dla rodzica */
+  function showSummary() {
+    const d = dayStats();
+    const pl = (n, a, b, c) => n === 1 ? a : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? b : c;
+    const s = el(`<div class="screen summary"><div class="summary-box">${pictureSVG(SCHEMES.stego1, { cls: 'sleepy-dino', skip: ['egg', 'eggspots'] })}
+      <h1>Dziś Leon zrobił:</h1>
+      <div class="sum-row"><span class="big-num">${d.levels}</span> ${pl(d.levels, 'ukończony poziom', 'ukończone poziomy', 'ukończonych poziomów')}</div>
+      <div class="sum-row"><span class="big-num">${d.stars}</span> ${pl(d.stars, 'gwiazdka', 'gwiazdki', 'gwiazdek')}</div>
+      <div class="sum-row"><span class="big-num">${d.pictures}</span> ${pl(d.pictures, 'obrazek', 'obrazki', 'obrazków')} w galerii</div>
+      <div class="win-btns"><button class="primary" id="g">Moje obrazki</button><button id="m">Menu</button></div></div></div>`);
+    s.querySelector('#g').onclick = () => { sfx.pick(); showGallery(); };
+    s.querySelector('#m').onclick = () => { sfx.pick(); showMenu(); };
+    show(s);
+    speak(`Dziś ukończyłeś ${d.levels} ${pl(d.levels, 'poziom', 'poziomy', 'poziomów')} i zdobyłeś ${d.stars} ${pl(d.stars, 'gwiazdkę', 'gwiazdki', 'gwiazdek')}. Brawo, Leon! Opowiesz tacie, co było najfajniejsze?`);
   }
 
+  const PLAYERS = {};
   function play(modeId, idx) {
-    const lv = LEVELS[modeId][idx];
-    ({ mosaic: playMosaic, tap: playTap, paint: playPaint, free: playFree })[modeId](lv, idx);
+    touchSession();
+    PLAYERS[modeId](LEVELS[modeId][idx], idx);
   }
 
   /* ---------- TRYB 1: mozaika ---------- */
   function playMosaic(lv, idx) {
     const m = lv.mosaic, cols = m.rows[0].length, rows = m.rows.length, target = m.rows.join('').split('').map(Number);
-    const f = frame('mosaic', lv, m.numbers ? 'Po numerach' : 'Według wzoru');
-    f.side.append(el(`<div class="panel"><div class="panel-title">Wzór</div>${miniGrid(m)}</div>`));
-    f.side.append(el(`<div class="panel"><div class="note">${m.numbers ? 'Numer na kafelku to numer farby.' : 'Stukaj w kafelki albo przeciągaj po nich palcem.'}</div></div>`));
-    const pal = palette(f.tray, m.colors, m.numbers);
-    const grid = el(`<div class="grid" style="grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr)"></div>`);
-    const tiles = target.map((t, i) => { const d = el(`<div class="tile" data-i="${i}">${m.numbers ? t + 1 : ''}</div>`); grid.append(d); return d; });
+    const numbers = m.numbers && !lv.mirror, half = Math.ceil(cols / 2);
+    const preset = (i) => lv.mirror && i % cols < half; // w "lustrze" lewa połowa (i środek) jest gotowa
+    const f = frame('mosaic', lv, lv.mirror ? 'Lustro' : numbers ? 'Po numerach' : 'Według wzoru');
+    f.side.append(el(`<div class="panel"><div class="panel-title">${lv.mirror ? 'Połowa wzoru' : 'Wzór'}</div>${miniGrid(m, lv.mirror)}</div>`));
+    f.side.append(el(`<div class="panel"><div class="note">${lv.mirror ? 'Pomaluj prawą stronę tak, jak w lustrze.' : numbers ? 'Numer na kafelku to numer farby. Stuknij kafelek, a usłyszysz numer.' : 'Stukaj w kafelki albo przeciągaj po nich palcem.'}</div></div>`));
+    const pal = palette(f.tray, m.colors, numbers);
+    const grid = el(`<div class="grid${lv.mirror ? ' mirror' : ''}" style="grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr)"></div>`);
+    if (lv.mirror) grid.style.setProperty('--frac', String((cols / 2) / cols));
+    const tiles = target.map((t, i) => {
+      const d = el(`<div class="tile" data-i="${i}">${numbers ? t + 1 : ''}</div>`);
+      if (preset(i)) { d.classList.add('done', 'preset'); paintBg(d, m.colors[t], m.colors, 18); }
+      grid.append(d); return d;
+    });
     f.stage.append(grid); fit(grid, cols / rows);
+    const total = target.filter((t, i) => !preset(i)).length, tries = {};
     let done = 0, mistakes = 0, dragging = false, finished = false;
-    const upd = () => f.setProgress(done + ' / ' + target.length);
-    f.say('Ułóż mozaikę tak jak na wzorze!'); upd(); speak('Ułóż mozaikę tak jak na wzorze.');
+    const upd = () => f.setProgress(done + ' / ' + total);
+    upd();
+    f.instruct(lv.mirror ? 'Dokończ drugą połowę, jak w lustrze!' : 'Ułóż mozaikę tak jak na wzorze!',
+      lv.mirror ? 'Dokończ drugą połowę obrazka. Ma wyglądać jak w lustrze.' : 'Ułóż mozaikę tak jak na wzorze.');
     function paint(i, strict) {
       const t = tiles[i]; if (!t || t.classList.contains('done') || finished) return;
+      if (strict && numbers) speak(NUM_WORDS[target[i] + 1]);
       if (pal.index === target[i]) {
-        t.classList.add('done'); t.style.background = hex(m.colors[target[i]]); t.textContent = ''; done++; upd();
-        tone(500 + (done % 8) * 40, 0.06, 'sine', 0, 0.08); f.say('Świetnie!');
-        if (done === target.length) { finished = true; setTimeout(() => finish('mosaic', idx, starsFor(mistakes)), 350); }
-      } else if (strict) { mistakes++; sfx.bad(); f.shake(); f.say('Tu pasuje inny kolor. Zerknij na wzór!'); }
+        t.classList.add('done'); paintBg(t, m.colors[target[i]], m.colors, 18); t.textContent = ''; done++; upd();
+        tone(500 + (done % 8) * 40, 0.06, 'sine', 0, 0.08); if (done % 5 === 0) f.say(pick(PRAISE.small));
+        if (done === total) { finished = true; setTimeout(() => finish('mosaic', idx, { kind: 'careful', bonus: mistakes <= 2, mistakes }), 350); }
+      } else if (strict) {
+        mistakes++; sfx.bad(); f.shake(); f.say(lv.mirror ? 'Tu pasuje inny kolor. Spójrz na kafelek po drugiej stronie!' : 'Tu pasuje inny kolor. Zerknij na wzór!');
+        const key = m.colors[target[i]];
+        scaffold(tries, i, key, pal, f, numbers ? `Ten kafelek ma numer ${NUM_WORDS[target[i] + 1]}. To kolor ${colorName(key)}.` : null);
+      }
     }
     const at = (e) => { const n = document.elementFromPoint(e.clientX, e.clientY); return n && n.dataset && n.dataset.i !== undefined ? +n.dataset.i : -1; };
     let activeId = null;
@@ -329,35 +560,46 @@
     f.side.append(prev, left);
     const pal = palette(f.tray, sc.colors);
     const auto = new Set(analyze(pic).parts.filter((p) => p.auto).map((p) => p.k)), total = pic.parts.length - auto.size;
-    f.stage.innerHTML = pictureSVG(sc, { blank: true, ink: ink, sw: 7, auto: auto });
+    f.stage.innerHTML = pictureSVG(sc, { blank: true, ink: ink, sw: 7, auto: auto, sym: sc.colors });
     const svg = f.stage.firstElementChild;
-    const filled = new Set(); let mistakes = 0, peeks = 2, hidden = false, timer = null, finished = false;
+    const filled = new Set(), tries = {}; let mistakes = 0, peeks = 0, hidden = false, timer = null, finished = false;
+    const memSec = settings.memSec || 15;
     const upd = () => { left.querySelector('.big-num').textContent = total - filled.size; f.setProgress(filled.size + ' / ' + total); };
-    function showPreview() {
+    function showPreview(again) {
       hidden = false; clearTimeout(timer);
-      pv.innerHTML = pictureSVG(sc, { cls: 'preview' });
+      pv.innerHTML = pictureSVG(sc, { cls: 'preview', sym: sc.colors });
       if (lv.memory) {
+        const secs = again ? Math.max(5, Math.round(memSec / 2)) : memSec;
+        const t = el(`<div class="timebar"><i style="animation-duration:${secs}s"></i></div>`); pv.append(t);
         const b = el('<button class="wide-btn" style="margin-top:8px;width:100%">Zapamiętałem!</button>'); b.onclick = hidePreview; pv.append(b);
-        f.say('Zapamiętaj kolory!'); timer = setTimeout(hidePreview, 12000);
+        f.say('Zapamiętaj kolory!'); timer = setTimeout(hidePreview, secs * 1000);
       }
     }
     function hidePreview() {
       hidden = true; clearTimeout(timer);
       pv.innerHTML = '<div class="note">Wzór schowany. Pamiętasz kolory?</div>';
-      const b = el(`<button class="wide-btn" style="margin-top:8px;width:100%">${peeks > 0 ? 'Podejrzyj (' + peeks + ')' : 'Bez podglądania!'}</button>`);
-      b.onclick = () => { if (peeks > 0) { peeks--; showPreview(); } };
+      const b = el('<button class="wide-btn" style="margin-top:8px;width:100%">Podejrzyj</button>');
+      b.onclick = () => { peeks++; sfx.pick(); showPreview(true); };
       pv.append(b); f.say('Pomaluj z pamięci!');
     }
     showPreview(); upd();
-    if (!lv.memory) { f.say('Pomaluj tak jak na wzorze!'); speak('Pomaluj obrazek tak jak na wzorze.'); } else speak('Zapamiętaj kolory, a potem pomaluj z pamięci.');
+    if (!lv.memory) f.instruct('Pomaluj tak jak na wzorze!', 'Pomaluj obrazek tak jak na wzorze.');
+    else f.instruct('Zapamiętaj kolory!', `Zapamiętaj kolory. Powiedz je na głos, wtedy łatwiej zapamiętać. Masz ${memSec} sekund.`);
     svg.addEventListener('pointerdown', (e) => {
       const p = e.target.closest && e.target.closest('.part'); if (!p || finished) return;
       if (lv.memory && !hidden) hidePreview();
       const k = p.dataset.k; if (filled.has(k)) return;
       if (sc.map[k] === pal.key) {
-        filled.add(k); p.setAttribute('fill', hex(pal.key)); sfx.ok(); upd(); f.say('Świetnie!');
-        if (filled.size === total) { finished = true; setTimeout(() => finish('tap', idx, Math.max(1, starsFor(mistakes) - (lv.memory ? 2 - peeks : 0))), 400); }
-      } else { mistakes++; sfx.bad(); f.shake(); f.say(lv.memory ? 'Nie ten kolor. Pomyśl jeszcze!' : 'Ups, porównaj ze wzorem!'); }
+        filled.add(k); p.setAttribute('fill', svgFill(svg, pal.key, sc.colors)); sfx.ok(); upd(); f.say(pick(PRAISE.small));
+        if (filled.size === total) {
+          finished = true;
+          if (lv.memory) { settings.memSec = peeks === 0 ? Math.max(8, memSec - 2) : Math.min(20, memSec + 2); saveSettings(); }
+          setTimeout(() => finish('tap', idx, lv.memory ? { kind: 'memory', bonus: peeks === 0, mistakes } : { kind: 'careful', bonus: mistakes <= 2, mistakes }), 400);
+        }
+      } else {
+        mistakes++; sfx.bad(); f.shake(); f.say(lv.memory ? 'Nie ten kolor. Pomyśl jeszcze!' : 'Ups, porównaj ze wzorem!');
+        scaffold(tries, k, sc.map[k], pal, f);
+      }
     });
     cleanup = () => clearTimeout(timer);
   }
@@ -367,41 +609,60 @@
   const SIZES = [14, 28, 48];
   function sizeTools(onChange) {
     const box = el('<div class="tools"></div>'); let cur = 1; const btns = [];
+    const set = (i) => { cur = i; btns.forEach((x, j) => x.classList.toggle('on', j === i)); onChange(SIZES[i]); };
     SIZES.forEach((w, i) => {
       const b = el(`<button class="tool${i === 1 ? ' on' : ''}" aria-label="Pędzel ${['cienki', 'średni', 'gruby'][i]}"><span class="dot" style="width:${10 + i * 11}px;height:${10 + i * 11}px"></span></button>`);
-      b.onclick = () => { cur = i; btns.forEach((x, j) => x.classList.toggle('on', j === i)); sfx.pick(); onChange(SIZES[i]); };
+      b.onclick = () => { sfx.pick(); set(i); };
       btns.push(b); box.append(b);
     });
-    return { node: box, clear: () => btns.forEach((x) => x.classList.remove('on')), mark: () => btns.forEach((x, j) => x.classList.toggle('on', j === cur)) };
+    return {
+      node: box, get index() { return cur; }, set,
+      clear: () => btns.forEach((x) => x.classList.remove('on')), mark: () => btns.forEach((x, j) => x.classList.toggle('on', j === cur)),
+      pulse: (i) => { const b = btns[i]; b.classList.remove('hint'); void b.offsetWidth; b.classList.add('hint'); setTimeout(() => b.classList.remove('hint'), 3200); }
+    };
+  }
+
+  /* jak trzymać rysik: pokazywane przy pierwszym malowaniu palcem i w panelu rodzica */
+  function showGrip(onClose) {
+    const pic = el(`<svg class="grip" viewBox="0 0 320 200" aria-hidden="true">
+      <rect x="40" y="88" width="250" height="26" rx="13" transform="rotate(-28 160 100)" fill="#ffd23f" stroke="#2b2b2b" stroke-width="5"/>
+      <path d="M58 160 L36 182 L66 172 Z" fill="#2b2b2b"/>
+      <ellipse cx="108" cy="132" rx="26" ry="18" fill="#f6c9a8" stroke="#2b2b2b" stroke-width="5"/>
+      <ellipse cx="138" cy="100" rx="26" ry="18" fill="#f6c9a8" stroke="#2b2b2b" stroke-width="5"/>
+      <ellipse cx="96" cy="96" rx="22" ry="16" fill="#f6c9a8" stroke="#2b2b2b" stroke-width="5"/>
+      <text x="14" y="34" font-size="24" font-weight="800" fill="#2b2b2b">3 palce,</text>
+      <text x="14" y="60" font-size="18" fill="#2b2b2b">jak kredka</text></svg>`);
+    notice('Rysik trzymaj jak kredkę: kciukiem, palcem wskazującym i środkowym. Malujesz palcem? Użyj palca wskazującego.', [{ label: 'Rozumiem', primary: true, action: onClose }], pic);
+    speak('Rysik trzymaj jak kredkę: kciukiem, palcem wskazującym i środkowym. A jeśli malujesz palcem, użyj palca wskazującego.');
   }
 
   /* ---------- TRYB 3: malowanie palcem w liniach ---------- */
   function playPaint(lv, idx) {
-    const sc = SCHEMES[lv.scheme], pic = PICTURES[sc.pic], [vw, vh] = pic.vb, ink = getInk(lv.theme), S = 2, NEED = 0.9;
+    const sc = SCHEMES[lv.scheme], pic = PICTURES[sc.pic], [vw, vh] = pic.vb, ink = getInk(lv.theme), S = 2;
     const f = frame('paint', lv, lv.precise ? 'Precyzja' : 'Magiczna krawędź');
-    f.side.append(el(`<div class="panel"><div class="panel-title">Wzór</div>${pictureSVG(sc, { cls: 'preview' })}</div>`));
+    f.side.append(el(`<div class="panel"><div class="panel-title">Wzór</div>${pictureSVG(sc, { cls: 'preview', sym: sc.colors })}</div>`));
     let brush = SIZES[1];
-    const tools = el('<div class="panel"><div class="panel-title">Pędzel</div></div>'); tools.append(sizeTools((w) => { brush = w; }).node); f.side.append(tools);
+    const tools = el('<div class="panel"><div class="panel-title">Pędzel</div></div>'); const sizes = sizeTools((w) => { brush = w; }); tools.append(sizes.node); f.side.append(tools);
     const slipBox = el('<div class="panel"><div class="note">Wyjechania za linię</div><div class="big-num">0</div></div>'); if (lv.precise) f.side.append(slipBox);
     const pal = palette(f.tray, sc.colors);
     const cv = el(`<canvas class="paintcv" width="${vw * S}" height="${vh * S}" aria-label="Obrazek do malowania"></canvas>`);
     f.stage.append(cv); fit(cv, vw / vh);
     const ctx = cv.getContext('2d'), hit = document.createElement('canvas').getContext('2d');
     const an = analyze(pic), parts = an.parts, LW = an.LW, LH = an.LH, lctx = an.g;
+    const [layer, lg] = (() => { const c = document.createElement('canvas'); c.width = vw * S; c.height = vh * S; const g = c.getContext('2d'); g.setTransform(S, 0, 0, S, 0, 0); g.lineCap = 'round'; g.lineJoin = 'round'; return [c, g]; })();
+    const [tmp, tg] = (() => { const c = document.createElement('canvas'); c.width = vw * S; c.height = vh * S; const g = c.getContext('2d'); g.setTransform(S, 0, 0, S, 0, 0); g.lineCap = 'round'; g.lineJoin = 'round'; return [c, g]; })();
+    const lines = outlineCanvas(pic, ink, S);
     parts.forEach((p, i) => {
-      p.key = sc.map[p.k]; p.color = hex(p.key); p.done = p.auto; p.ratio = 0;
+      p.key = sc.map[p.k]; p.color = hex(p.key); p.fill = canvasFill(ctx, p.key, sc.colors); p.done = p.auto; p.ratio = 0;
       p.above = parts.filter((q, j) => j > i && q.box[0] < p.box[2] && q.box[2] > p.box[0] && q.box[1] < p.box[3] && q.box[3] > p.box[1]);
     });
     const todo = parts.filter((p) => !p.auto);
     window.__leonParts = { parts, LW: an.LW, colors: sc.colors }; // podgląd dla testów automatycznych
-    // jedna wspólna warstwa farby i mała warstwa robocza (oszczędza pamięć iPada)
-    const mk = () => { const c = document.createElement('canvas'); c.width = vw * S; c.height = vh * S; const g = c.getContext('2d'); g.setTransform(S, 0, 0, S, 0, 0); g.lineCap = 'round'; g.lineJoin = 'round'; return [c, g]; };
-    const [layer, lg] = mk(), [tmp, tg] = mk(), lines = outlineCanvas(pic, ink, S);
     function strokeSeg(p, x0, y0, x1, y1) {
       const pad = brush / 2 + 3, bx = Math.max(0, Math.floor(Math.min(x0, x1) - pad)), by = Math.max(0, Math.floor(Math.min(y0, y1) - pad));
       const bw = Math.min(vw, Math.ceil(Math.max(x0, x1) + pad)) - bx, bh = Math.min(vh, Math.ceil(Math.max(y0, y1) + pad)) - by; if (bw <= 0 || bh <= 0) return;
       tg.clearRect(0, 0, vw, vh);
-      tg.save(); tg.clip(p.path, p.rule); tg.strokeStyle = p.color; tg.lineWidth = brush; tg.beginPath(); tg.moveTo(x0, y0); tg.lineTo(x1, y1); tg.stroke(); tg.restore();
+      tg.save(); tg.clip(p.path, p.rule); tg.strokeStyle = p.fill; tg.lineWidth = brush; tg.beginPath(); tg.moveTo(x0, y0); tg.lineTo(x1, y1); tg.stroke(); tg.restore();
       tg.globalCompositeOperation = 'destination-out'; p.above.forEach((a) => tg.fill(a.path, a.rule)); tg.globalCompositeOperation = 'source-over';
       lg.drawImage(tmp, bx * S, by * S, bw * S, bh * S, bx, by, bw, bh);
     }
@@ -413,7 +674,7 @@
     }
     function draw() {
       ctx.setTransform(S, 0, 0, S, 0, 0); ctx.clearRect(0, 0, vw, vh);
-      parts.forEach((p) => { ctx.fillStyle = p.done ? p.color : '#ffffff'; ctx.fill(p.path, p.rule); });
+      parts.forEach((p) => { ctx.fillStyle = p.done ? p.fill : '#ffffff'; ctx.fill(p.path, p.rule); });
       ctx.drawImage(layer, 0, 0, vw, vh); ctx.drawImage(lines, 0, 0, vw, vh);
     }
     const pt = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * vw, (e.clientY - r.top) / r.height * vh]; };
@@ -425,42 +686,63 @@
       for (let i = parts.length - 1; i >= 0; i--) if (hit.isPointInPath(parts[i].path, x, y, parts[i].rule)) return parts[i];
       return null;
     };
-    let cur = null, last = null, mistakes = 0, slips = 0, lastCheck = 0, finished = false;
+    let cur = null, last = null, mistakes = 0, slips = 0, streak = 0, outside = false, lastCheck = 0, finished = false;
+    const tries = {};
     const upd = () => { const tot = todo.reduce((a, p) => a + (p.done ? 1 : Math.min(p.ratio / p.need, 1)), 0); f.setProgress(Math.round(tot / todo.length * 100) + '%'); };
     function check(p, force) {
       const now = Date.now(); if (!force && now - lastCheck < 140) return; lastCheck = now;
       p.ratio = coverage(p);
-      if (p.ratio >= p.need) {
-        p.done = true; cur = null; sfx.ok(); f.say('Super, zamalowane!');
-        if (todo.every((x) => x.done) && !finished) { finished = true; setTimeout(() => finish('paint', idx, starsFor(mistakes + Math.floor(slips / 2))), 450); }
+      if (p.ratio >= p.need && !p.done) {
+        p.done = true; cur = null; streak = 0; sfx.ok(); f.say('Super, zamalowane!');
+        if (todo.every((x) => x.done) && !finished) {
+          finished = true;
+          setTimeout(() => finish('paint', idx, lv.precise ? { kind: 'precise', bonus: slips <= 2, mistakes: mistakes + slips } : { kind: 'careful', bonus: mistakes <= 2, mistakes }), 450);
+        }
       }
       upd();
     }
-    f.say(lv.precise ? 'Maluj powoli i trzymaj się w liniach!' : 'Zamaluj palcem każdą część obrazka!'); upd(); draw();
-    speak(lv.precise ? 'Maluj powoli i nie wyjeżdżaj za linie.' : 'Zamaluj palcem każdą część, tak jak na wzorze.');
+    upd(); draw();
+    f.instruct(lv.precise ? 'Maluj powoli i trzymaj się w liniach!' : 'Zamaluj palcem każdą część obrazka!',
+      (lv.precise ? 'Maluj powoli i nie wyjeżdżaj za linie.' : 'Zamaluj palcem każdą część, tak jak na wzorze.') + ' Maluj od lewej do prawej, z góry na dół.');
+    // podpowiedź kierunku na największej części: od lewej do prawej, z góry na dół
+    const showDirection = () => {
+      const big = todo.slice().sort((a, b) => b.area - a.area)[0]; if (!big || !cv.clientWidth) return;
+      const sx = cv.clientWidth / vw, sy = cv.clientHeight / vh, ox = cv.offsetLeft, oy = cv.offsetTop;
+      const [x0, y0, x1, y1] = big.box, w = (x1 - x0) * sx, h = (y1 - y0) * sy;
+      const n = Math.max(2, Math.min(4, Math.round(h / 45))), dd = Array.from({ length: n }, (v, i) => { const y = 10 + i * (80 / (n - 1)); return `${i ? 'L' : 'M'}8 ${y} L92 ${y}`; }).join(' ');
+      const hint = el(`<svg class="dir-hint" viewBox="0 0 100 100" preserveAspectRatio="none" style="left:${ox + x0 * sx}px;top:${oy + y0 * sy}px;width:${w}px;height:${h}px"><path d="${dd}" pathLength="100"/></svg>`);
+      f.stage.append(hint); setTimeout(() => hint.remove(), 5200);
+    };
+    const go = () => setTimeout(showDirection, 120);
+    if (!settings.gripShown) { settings.gripShown = true; saveSettings(); showGrip(go); } else go();
     let rafId = 0, activeId = null;
     const drawSoon = () => { if (!rafId) rafId = requestAnimationFrame(() => { rafId = 0; draw(); }); };
     cv.addEventListener('pointerdown', (e) => {
       e.preventDefault(); if (finished || activeId !== null) return; // drugi palec lub dłoń są ignorowane
       const [x, y] = pt(e), p = partAt(x, y); if (!p || p.done) return;
-      if (p.key !== pal.key) { mistakes++; sfx.bad(); f.shake(); f.say('Inny kolor! Zerknij na wzór.'); return; }
+      if (p.key !== pal.key) { mistakes++; sfx.bad(); f.shake(); f.say('Inny kolor! Zerknij na wzór.'); scaffold(tries, p.k, p.key, pal, f); return; }
       try { cv.setPointerCapture(e.pointerId); } catch (x2) { /* nic */ }
-      activeId = e.pointerId; cur = p; last = [x, y]; strokeSeg(p, x, y, x + 0.1, y); drawSoon();
+      activeId = e.pointerId; cur = p; last = [x, y]; outside = false; strokeSeg(p, x, y, x + 0.1, y); drawSoon();
     });
     cv.addEventListener('pointermove', (e) => {
       if (!cur || e.pointerId !== activeId) return; const p = cur;
       const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
       for (const ev of (evs.length ? evs : [e])) {
         const [x, y] = pt(ev);
-        if (lv.precise && partAt(x, y) !== p) {
-          cur = null; slips++; slipBox.querySelector('.big-num').textContent = slips; sfx.bad(); f.shake(); f.say('Ups, wyjechałeś za linię! Zacznij od środka.');
-          check(p, true); drawSoon(); return;
+        if (lv.precise) {
+          // Ruch nie jest przerywany: farba i tak nie wyjdzie za linię, liczymy tylko wyjechanie.
+          const out = partAt(x, y) !== p;
+          if (out && !outside) {
+            slips++; streak++; slipBox.querySelector('.big-num').textContent = slips; sfx.soft(); f.say('Ups, za linią. Wróć do środka!');
+            if (streak >= 3) { streak = 0; if (sizes.index < 2) { sizes.pulse(2); f.say('Weź grubszy pędzel, będzie łatwiej!'); speak('Może weźmiesz grubszy pędzel? Będzie łatwiej.'); } }
+          }
+          outside = out;
         }
         strokeSeg(p, last[0], last[1], x, y); last = [x, y];
       }
       check(p, false); drawSoon();
     });
-    const end = (e) => { if (e.pointerId !== activeId) return; activeId = null; if (cur) { const p = cur; cur = null; check(p, true); drawSoon(); } };
+    const end = (e) => { if (e.pointerId !== activeId) return; activeId = null; outside = false; if (cur) { const p = cur; cur = null; check(p, true); drawSoon(); } };
     cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); cv.addEventListener('lostpointercapture', end);
   }
 
@@ -474,12 +756,12 @@
     const row = el(`<div class="tools"><button class="tool" data-t="eraser" aria-label="Gumka">${IC.eraser}</button><button class="tool" data-t="undo" aria-label="Cofnij">${IC.undo}</button><button class="tool" data-t="clear" aria-label="Wyczyść">${IC.trash}</button></div>`);
     tp.append(row);
     const sp = el(`<div class="panel"><div class="panel-title">Pieczątki</div><div class="tools"><button class="tool" data-t="star" aria-label="Gwiazdka">${IC.star}</button><button class="tool" data-t="paw" aria-label="Łapa dinozaura">${IC.paw}</button><button class="tool" data-t="heart" aria-label="Serce">${IC.heart}</button></div></div>`);
-    const doneBtn = el('<button class="wide-btn">Gotowe!</button>');
+    const doneBtn = el('<button class="wide-btn">Gotowe! Zapisz</button>');
     f.side.append(tp, sp, doneBtn);
     const pal = palette(f.tray, FREE_COLORS, false, () => { if (tool === 'eraser') setTool('brush'); });
     const paper = el(`<div class="paper"><canvas class="paint" width="${vw * S}" height="${vh * S}" aria-label="Płótno"></canvas><canvas class="lines" width="${vw * S}" height="${vh * S}"></canvas></div>`);
     f.stage.append(paper); fit(paper, vw / vh);
-    const cv = paper.querySelector('.paint'), g = cv.getContext('2d', { willReadFrequently: true }), lg = paper.querySelector('.lines').getContext('2d');
+    const cv = paper.querySelector('.paint'), g = cv.getContext('2d', { willReadFrequently: true }), lcv = paper.querySelector('.lines'), lg = lcv.getContext('2d');
     lg.drawImage(outlineCanvas(pic, ink, S), 0, 0);
     g.setTransform(S, 0, 0, S, 0, 0); g.lineCap = 'round'; g.lineJoin = 'round';
     const hist = [];
@@ -502,10 +784,10 @@
       else { g.ellipse(x, y + r * 0.3, r * 0.65, r * 0.55, 0, 0, 7); g.fill(); [[-0.7, -0.4], [0, -0.8], [0.7, -0.4]].forEach((o) => { g.beginPath(); g.arc(x + o[0] * r, y + o[1] * r, r * 0.28, 0, 7); g.fill(); }); }
     }
     const pt = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * vw, (e.clientY - r.top) / r.height * vh]; };
-    let last = null, activeId = null;
+    let last = null, activeId = null, touched = false;
     cv.addEventListener('pointerdown', (e) => {
       e.preventDefault(); if (activeId !== null) return; // drugi palec lub dłoń są ignorowane
-      const [x, y] = pt(e); snap();
+      const [x, y] = pt(e); snap(); touched = true;
       if (tool === 'star' || tool === 'paw' || tool === 'heart') { stamp(tool, x, y, hex(pal.key)); sfx.ok(); return; }
       try { cv.setPointerCapture(e.pointerId); } catch (x2) { /* nic */ }
       g.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over';
@@ -521,14 +803,112 @@
     });
     const end = (e) => { if (e.pointerId !== activeId) return; activeId = null; last = null; };
     cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); cv.addEventListener('lostpointercapture', end);
-    doneBtn.onclick = () => finish('free', idx, 0, 'Piękny obrazek, Leon!');
-    f.setProgress('Zabawa'); setTool('brush'); speak('Maluj, jak chcesz!');
+    // Gotowe: obrazek trafia do galerii "Moje obrazki" (tylko na tym iPadzie)
+    doneBtn.onclick = () => {
+      const out = document.createElement('canvas'); out.width = vw; out.height = vh; const o = out.getContext('2d');
+      o.fillStyle = '#ffffff'; o.fillRect(0, 0, vw, vh); o.drawImage(cv, 0, 0, vw, vh); o.drawImage(lcv, 0, 0, vw, vh);
+      const img = out.toDataURL('image/jpeg', 0.82);
+      const end2 = (saved) => finish('free', idx, {
+        free: true, text: 'Piękny obrazek, Leon!',
+        say: saved ? 'Piękny obrazek, Leon! Zapisałem go w Twoich obrazkach. Opowiesz tacie, co namalowałeś?' : 'Piękny obrazek, Leon! Opowiesz tacie, co namalowałeś?',
+        extraBtn: saved ? ['Moje obrazki', showGallery] : null
+      });
+      if (!touched) { end2(false); return; }
+      gallery.add(img, levelName(lv)).then(() => { noteDay(0, 0, 1); end2(true); }).catch(() => end2(false));
+    };
+    f.setProgress('Zabawa'); setTool('brush'); f.instruct('Maluj, jak chcesz!');
   }
+
+  /* ---------- Moje obrazki ---------- */
+  function showGallery() {
+    const s = el('<div class="screen" style="--bg:#f6e7c8;--bar:#f6e7c8;--bar-ink:#2b2b2b;--ink:#2b2b2b"></div>');
+    s.append(bar('Moje obrazki', showMenu));
+    const list = el('<div class="levels gallery"></div>'); s.append(list);
+    show(s);
+    gallery.all().then((items) => {
+      if (!items.length) { list.append(el('<div class="empty-note">Tu pojawią się Twoje obrazki. Namaluj coś w „Wolnym malowaniu” i stuknij „Gotowe!”.</div>')); return; }
+      items.forEach((it) => {
+        const c = el(`<button class="level-card pic-card"><img alt=""><div class="level-tag"></div></button>`);
+        c.querySelector('img').src = it.img;
+        c.querySelector('.level-tag').textContent = new Date(it.date).toLocaleDateString('pl-PL', { day: 'numeric', month: 'long' });
+        c.onclick = () => {
+          sfx.pick();
+          const big = el('<img class="pic-big" alt="">'); big.src = it.img;
+          notice(it.name || 'Mój obrazek', [{ label: 'Zamknij', primary: true }, { label: 'Usuń', action: () => notice('Usunąć ten obrazek?', [{ label: 'Nie', primary: true }, { label: 'Tak, usuń', action: () => gallery.del(it.id).then(showGallery) }]) }], big);
+          speak('Opowiedz, co tu namalowałeś!');
+        };
+        list.append(c);
+      });
+    }).catch(() => list.append(el('<div class="empty-note">Galeria nie działa w tej przeglądarce.</div>')));
+  }
+
+  /* ---------- panel rodzica ---------- */
+  function showParent() {
+    const s = el('<div class="screen" style="--bg:#f2f4f8;--bar:#f2f4f8;--bar-ink:#1f2733;--ink:#1f2733"></div>');
+    s.append(bar('Panel rodzica', showMenu));
+    const box = el('<div class="scroll parent"></div>'); s.append(box);
+    const d = dayStats(), mins = sess ? Math.round((sess.last - sess.start) / 60e3) : 0;
+    const sec = (title) => { const x = el('<section class="psec"><h2></h2></section>'); x.querySelector('h2').textContent = title; box.append(x); return x; };
+    const choice = (parent, label, opts, get, set) => {
+      const r = el('<div class="prow"><div class="plabel"></div><div class="pbtns"></div></div>'); r.querySelector('.plabel').textContent = label;
+      opts.forEach(([v, t]) => { const b = el('<button class="pill-btn"></button>'); b.textContent = t; b.classList.toggle('on', get() === v); b.onclick = () => { sfx.pick(); set(v); saveSettings(); r.querySelectorAll('button').forEach((x, i) => x.classList.toggle('on', opts[i][0] === v)); }; r.querySelector('.pbtns').append(b); });
+      parent.append(r);
+    };
+    const s1 = sec('Dzisiaj');
+    s1.append(el(`<div class="prow"><div>Ukończone poziomy: <b>${d.levels}</b> · gwiazdki: <b>${d.stars}</b> · obrazki: <b>${d.pictures}</b> · obecna sesja: <b>${mins} min</b></div></div>`));
+    const s2 = sec('Postępy w trybach');
+    const tbl = el('<table class="ptable"><tr><th>Tryb</th><th>Ukończone poziomy</th><th>Gwiazdki</th></tr></table>');
+    MODES.filter((m) => m.id !== 'free').forEach((m) => {
+      const ids = visible(m.id), doneN = ids.filter((i) => progress[LEVELS[m.id][i].id]).length, st = ids.reduce((a, i) => a + (progress[LEVELS[m.id][i].id] || 0), 0);
+      const tr = el(`<tr><td></td><td>${doneN} / ${ids.length}</td><td>${st} / ${ids.length * 3}</td></tr>`); tr.firstChild.textContent = m.name; tbl.append(tr);
+    });
+    s2.append(tbl);
+    const s3 = sec('Ustawienia zabawy');
+    choice(s3, 'Długość zabawy (potem dinozaur proponuje przerwę)', [[0, 'Bez limitu'], [15, '15 min'], [20, '20 min'], [30, '30 min']], () => settings.sessionMin, (v) => { settings.sessionMin = v; });
+    choice(s3, 'Kolory ze znakami (pomoc przy słabszym rozróżnianiu barw)', [[false, 'Wyłączone'], [true, 'Włączone']], () => settings.symbols, (v) => { settings.symbols = v; });
+    choice(s3, 'Liczby w trybie „Rytmy i liczenie”', [[10, 'Do 10'], [20, 'Do 20']], () => settings.maxNum, (v) => { settings.maxNum = v; });
+    const s4 = sec('Widoczne tryby');
+    const mr = el('<div class="pbtns wrap"></div>'); s4.append(mr);
+    MODES.forEach((m) => {
+      const b = el('<button class="pill-btn"></button>'); b.textContent = m.name;
+      const upd = () => b.classList.toggle('on', modeOn(m)); upd();
+      b.onclick = () => {
+        sfx.pick();
+        if (modeOn(m)) { if (MODES.filter(modeOn).length > 1) settings.modesOff.push(m.id); } else settings.modesOff = settings.modesOff.filter((x) => x !== m.id);
+        saveSettings(); upd();
+      };
+      mr.append(b);
+    });
+    const s5 = sec('Inne');
+    const other = el('<div class="pbtns wrap"></div>'); s5.append(other);
+    const btn = (t, fn) => { const b = el('<button class="pill-btn"></button>'); b.textContent = t; b.onclick = () => { sfx.pick(); fn(); }; other.append(b); };
+    btn('Pokaż, jak trzymać rysik', () => showGrip());
+    btn('Podsumowanie dnia', showSummary);
+    btn('Wyczyść gwiazdki', () => notice('Usunąć wszystkie zdobyte gwiazdki i zacząć od nowa? Tego nie da się cofnąć.', [
+      { label: 'Nie', primary: true },
+      { label: 'Tak, wyczyść', action: () => { Object.keys(progress).forEach((k) => delete progress[k]); save('leon-postepy', progress); notice('Gotowe! Postępy zostały wyczyszczone.'); } }
+    ]));
+    btn('Usuń wszystkie obrazki', () => notice('Usunąć wszystkie obrazki z galerii? Tego nie da się cofnąć.', [
+      { label: 'Nie', primary: true },
+      { label: 'Tak, usuń', action: () => gallery.clear().then(() => notice('Galeria jest pusta.')).catch(() => {}) }
+    ]));
+    box.append(el('<p class="pnote">Wszystko zapisuje się tylko na tym urządzeniu. Gra nie wysyła żadnych danych.</p>'));
+    show(s, 'czysty');
+  }
+
+  /* ---------- wspólne narzędzia dla trybów w osobnych plikach ---------- */
+  window.Leon = {
+    el, hex, inkFor, pick, shuffle, colorName, speak, speakList, voiceOn, sfx, tone, IC, frame, palette, scaffold, finish, fit,
+    settings, pictureSVG, svgFill, paintBg, analyze, getInk, starsHTML,
+    register: (id, fn) => { PLAYERS[id] = fn; },
+    play, showMenu, showLevels // także dla testów automatycznych
+  };
+  Object.assign(PLAYERS, { mosaic: playMosaic, tap: playTap, paint: playPaint, free: playFree });
 
   /* ---------- ochrona przed gestami przeglądarki na tablecie ---------- */
   // Blokujemy przewijanie, "odbijanie" strony, przeciąganie w dół (odświeżanie / wyjście z pełnego ekranu),
-  // powiększanie dwoma palcami i podwójnym stuknięciem. Wyjątek: przewijana lista poziomów.
-  const scrollableAt = (t) => t && t.closest && t.closest('.levels');
+  // powiększanie dwoma palcami i podwójnym stuknięciem. Wyjątek: przewijane listy.
+  const scrollableAt = (t) => t && t.closest && t.closest('.levels, .scroll');
   document.addEventListener('touchmove', (e) => {
     const box = scrollableAt(e.target);
     if (!box || e.touches.length > 1 || box.scrollHeight <= box.clientHeight) e.preventDefault();
@@ -541,10 +921,11 @@
   let lastTouchEnd = 0;
   document.addEventListener('touchend', (e) => { const now = Date.now(); if (now - lastTouchEnd < 350 && !(e.target.closest && e.target.closest('button'))) e.preventDefault(); lastTouchEnd = now; }, { passive: false });
   ['gesturestart', 'gesturechange', 'gestureend', 'dblclick', 'contextmenu', 'selectstart', 'dragstart'].forEach((ev) => document.addEventListener(ev, (e) => e.preventDefault(), { passive: false }));
-  // Na ekranie gry przyciski w zasobniku nadal muszą działać mimo preventDefault na touchstart:
+  // Na ekranie gry przyciski w zasobniku i na scenie nadal muszą działać mimo preventDefault na touchstart:
   document.addEventListener('touchend', (e) => {
-    const b = e.target.closest && e.target.closest('.tray button');
+    const b = e.target.closest && e.target.closest('.tray button, .stage button');
     if (b && e.changedTouches.length === 1) { e.preventDefault(); b.click(); }
   }, { passive: false });
-  showMenu();
+  // Menu startuje, gdy załadują się też tryby z osobnych plików.
+  document.addEventListener('DOMContentLoaded', showMenu);
 })();

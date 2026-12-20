@@ -1,6 +1,6 @@
 // Offline cache. Zmień numer wersji po każdej aktualizacji plików gry.
-const VERSION = 'leon-v6';
-const FILES = ['./', 'index.html', 'css/style.css', 'js/data.js', 'js/pictures-twemoji.js', 'js/app.js', 'manifest.webmanifest',
+const VERSION = 'leon-v7';
+const FILES = ['./', 'index.html', 'css/style.css', 'js/data.js', 'js/pictures-twemoji.js', 'js/app.js', 'js/tryby-nowe.js', 'manifest.webmanifest',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
