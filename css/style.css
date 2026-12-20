@@ -267,3 +267,20 @@ button { touch-action: manipulation; }
   .mode-name { font-size: 3.6vw; } .mode-desc { font-size: 2.4vw; } .mode-stars { font-size: 2.4vw; }
   .cards { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(3, minmax(0, 1fr)); }
 }
+
+/* ===================== naturalniejsze mechaniki ===================== */
+/* farba, której już nie trzeba */
+.color.used { opacity: .38; filter: saturate(.6); }
+.color.used.sel { opacity: .7; }
+/* "nie" na jednym elemencie (część obrazka, wybór w paradzie) */
+.nope { animation: nope .4s ease-in-out; transform-box: fill-box; transform-origin: center; }
+@keyframes nope { 20% { transform: rotate(-4deg) scale(.97); } 45% { transform: rotate(4deg) scale(.97); } 70% { transform: rotate(-2deg); } }
+/* kafelek mozaiki "wskakuje" po pomalowaniu */
+.tile.pop { animation: tilepop .25s ease-out; }
+@keyframes tilepop { 40% { transform: scale(1.12); } }
+/* parking: auto przeciągane palcem */
+.drag-ghost { position: fixed; left: 0; top: 0; z-index: 40; pointer-events: none; filter: drop-shadow(0 8px 6px rgba(0,0,0,.35)); }
+.car-btn.lifted { opacity: .25; }
+/* dżungla: plakietka trybu widoczna na zielonym pasku */
+.theme-dzungla .badge { background: #ffd23f; color: #17321f; }
+@media (prefers-reduced-motion: reduce) { .nope, .tile.pop { animation: none; } }

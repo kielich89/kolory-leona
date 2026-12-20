@@ -27,6 +27,17 @@ The game is a plain web app (PWA) that is added to the iPad home screen from Saf
 6. **Słuchaj i maluj** (`listen`): no pattern, the voice says what to paint. Kinds: `say` (one or `per: 2` instructions, optional custom `say` text for position words), `sound` (cards with pictures, find words starting like a reference word; `WORDS` in `data.js`), `mix` (mix two base paints in a cup, `MIX` table).
 7. **Rytmy i liczenie** (`count`): boards `park` (count or sort cars by size / colour), `parade` (continue a pattern AB, ABC, AAB, ABB) and `feed` (more / less / equal leaves). Levels with `big: true` (numbers above 10) are hidden unless the parent sets "do 20".
 
+### Natural-feel mechanics (Dec 2026, keep these)
+
+- Mosaic drag checks the points between pointer events, so a fast swipe never skips tiles.
+- Tap mode: paint spreads from the tapped spot (`pour()`); a wrong tap wobbles only that part (`nudge()`).
+- Paint mode: one stroke can continue into another unfinished part of the same colour, and keeps painting after a part completes (in "precyzja" only once the current part is done). Paint still never crosses a line.
+- Paints that are no longer needed anywhere fade (`pal.used()`), but stay tappable.
+- Free painting: smoothed strokes; Apple Pencil pressure changes the width.
+- Trace: the car catches up with a fast finger that is still on the road; lifting the finger just before the finish counts as finished.
+- Parade: a wrong pick replays only the last two repeats, and tapping again interrupts the replay.
+- Parking: cars can be dragged into and out of the lot, as well as tapped.
+
 ### Rules agreed after the development consilium (Dec 2026)
 
 - **Stars:** finishing a level always gives 2 stars; the 3rd is a mode bonus (`BONUS` in `data.js`). Mistakes never take stars away.
@@ -65,7 +76,7 @@ A picture is `{ name, vb: [w, h], decor: [[cx, cy, r]], parts: [{ k, d, rule?, f
 
 Run a local server in this folder (`python3 -m http.server 8000`) and open `http://localhost:8000`. Opening `index.html` directly from disk also works, but the service worker only registers over HTTPS.
 
-Before shipping, check every mode at iPad size: win screen appears in each mode, no console errors, and in paint mode each part can actually be completed. Headless Playwright scripts were used for this during development.
+Before shipping, check every mode at iPad size: win screen appears in each mode, no console errors, and in paint mode each part can actually be completed. `tools/test/playthrough.js` does this with Playwright (`--all` for every level, see `tools/test/README.md`).
 
 ## Hosting
 

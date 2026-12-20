@@ -52,7 +52,7 @@
         : `<g transform="scale(${k})"><rect x="-38" y="-23" width="76" height="46" rx="14" fill="${c}" stroke="#1f2733" stroke-width="5"/><rect x="8" y="-17" width="16" height="34" rx="5" fill="#bfe6ff" stroke="#1f2733" stroke-width="3"/><rect x="-28" y="-17" width="12" height="34" rx="4" fill="#bfe6ff" stroke="#1f2733" stroke-width="3"/></g>`;
     }
     paintMover();
-    let si = 0, i = 0, active = null, off = false, stops = 0, strays = 0, done = false;
+    let si = 0, i = 0, active = null, off = false, stops = 0, strays = 0, done = false, lastXY = null;
     const totalLen = pts.reduce((a, arr) => a + arr[arr.length - 1].l, 0);
     function place() {
       const arr = pts[si], p = arr[i];
@@ -68,12 +68,17 @@
       n > 1 ? `Prowadź ${who} po śladzie, w stronę strzałek. Ta trasa ma ${n === 2 ? 'dwie kreski' : n + ' kresek'}. Zacznij od zielonej kropki z numerem jeden.` : `Prowadź ${who} palcem po drodze, w stronę strzałek, aż do mety.`);
     const pt = (e) => { const m = svg.getScreenCTM().inverse(), p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m); return [p.x, p.y]; };
     const dist = (p, x, y) => Math.hypot(p.x - x, p.y - y);
+    // Auto jedzie za palcem. Gdy palec jest szybszy, ale wciąż na drodze, auto go dogania (bez kary).
+    // "Poza drogą" jest tylko wtedy, gdy palec naprawdę zjechał z drogi.
     function advance(x, y) {
-      const arr = pts[si], look = Math.ceil(W * 1.6 / STEP); let best = i, bd = 1e9;
-      for (let j = i; j <= Math.min(arr.length - 1, i + look); j++) { const d = dist(arr[j], x, y); if (d < bd) { bd = d; best = j; } }
-      if (bd < W * 0.75) { i = Math.max(i, best); if (off) { off = false; f.say(pick(PRAISE.small)); } }
-      else if (!off && dist(arr[i], x, y) > W * 1.1) { off = true; strays++; sfx.soft(); f.say(`Wróć na drogę, tam gdzie ${whoN}!`); pulse(pbox); }
+      const arr = pts[si], look = Math.ceil(W * 2.2 / STEP), far = Math.ceil(W * 9 / STEP); let best = i, bd = 1e9;
+      for (let j = Math.max(0, i - look); j <= Math.min(arr.length - 1, i + far); j++) { const d = dist(arr[j], x, y); if (d < bd) { bd = d; best = j; } }
+      if (bd < W * 0.75) {
+        if (best > i) i = Math.min(best, i + look); // duży skok: auto dogania palec po kawałku
+        if (off) { off = false; f.say(pick(PRAISE.small)); }
+      } else if (!off && bd > W * 1.05) { off = true; strays++; sfx.soft(); f.say(`Wróć na drogę, tam gdzie ${whoN}!`); pulse(pbox); }
     }
+    const nearEnd = () => { const arr = pts[si]; return arr[arr.length - 1].l - arr[i].l < W * 0.6; };
     function strokeDone() {
       trails[si].removeAttribute('stroke-dasharray'); active = null; sfx.ok(); si++;
       if (si === n) {
@@ -86,9 +91,16 @@
       i = 0; trails[si].setAttribute('stroke', hex(pal.key)); place();
       f.instruct(`Teraz kreska numer ${si + 1}.`, `Świetnie! Teraz kreska numer ${si + 1}. Zacznij od zielonej kropki.`);
     }
+    // gdy palec stoi przed autem, auto samo do niego dojeżdża
+    const chase = setInterval(() => {
+      if (!svg.isConnected || done) { clearInterval(chase); return; }
+      if (active === null || !lastXY) return;
+      const before = i; advance(lastXY[0], lastXY[1]);
+      if (i !== before) { place(); if (nearEnd()) strokeDone(); }
+    }, 60);
     svg.addEventListener('pointerdown', (e) => {
       e.preventDefault(); if (done || active !== null) return;
-      const [x, y] = pt(e);
+      const [x, y] = pt(e); lastXY = null;
       if (dist(pts[si][i], x, y) < W * 0.95) {
         active = e.pointerId; off = false; try { svg.setPointerCapture(e.pointerId); } catch (x2) { /* nic */ }
         if (i === 0) trails[si].setAttribute('stroke', hex(pal.key));
@@ -97,12 +109,16 @@
     svg.addEventListener('pointermove', (e) => {
       if (e.pointerId !== active) return;
       const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+      lastXY = pt(e);
       for (const ev of (evs.length ? evs : [e])) { const [x, y] = pt(ev); advance(x, y); }
       place();
-      if (i >= pts[si].length - 2) strokeDone();
+      if (nearEnd()) strokeDone();
     });
     const up = (e) => {
-      if (e.pointerId !== active) return; active = null;
+      if (e.pointerId !== active) return;
+      if (lastXY) { for (let r = 0; r < 6; r++) advance(lastXY[0], lastXY[1]); place(); } // auto dojeżdża tam, gdzie był palec
+      if (nearEnd()) { strokeDone(); return; } // puszczenie tuż przed metą też się liczy
+      active = null;
       if (!done && i > 0) { stops++; f.say(`Dokończ trasę. Zacznij tam, gdzie stoi ${whoN}.`); pulse(pbox); }
     };
     svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
@@ -162,11 +178,11 @@
       const p = e.target.closest && e.target.closest('.part'); if (!p || finished) return;
       const k = p.dataset.k; if (filled.has(k)) return;
       const t = pending.find((x) => x.p === k);
-      if (!t) { mistakes++; sfx.bad(); f.shake(); f.say('Posłuchaj jeszcze raz, co pomalować.'); setTimeout(() => f.repeat(true), 300); return; }
+      if (!t) { mistakes++; sfx.bad(); L.nudge(p); f.say('Posłuchaj jeszcze raz, co pomalować.'); setTimeout(() => f.repeat(true), 300); return; }
       const key = isMix ? mixed : pal.key;
       if (!key) { sfx.soft(); f.say('Najpierw zmieszaj dwie farby w kubku.'); speak('Najpierw zmieszaj dwie farby w kubku.'); return; }
       if (key === t.c) {
-        filled.add(k); p.setAttribute('fill', L.svgFill(svg, key, keys)); sfx.ok(); f.say(pick(PRAISE.small));
+        filled.add(k); L.pour(svg, p, L.svgFill(svg, key, keys), e); sfx.ok(); f.say(pick(PRAISE.small));
         pending = pending.filter((x) => x !== t); if (isMix) emptyCup();
         f.setProgress(`${filled.size} / ${tasks.length}`);
         if (!pending.length) {
@@ -176,7 +192,7 @@
         }
         return;
       }
-      mistakes++; sfx.bad(); f.shake();
+      mistakes++; sfx.bad(); L.nudge(p);
       if (isMix) {
         tries[k] = (tries[k] || 0) + 1;
         const need = Object.keys(MIX).find((x) => MIX[x] === t.c).split('+');
@@ -292,14 +308,49 @@
       if (cars.length > 12) board.classList.add('dense');
       for (let j = 0; j < slots; j++) lot.append(el('<div class="slot"></div>'));
       const parkedList = () => [...lot.querySelectorAll('.car-btn')];
+      const unpark = (b) => { roadA.append(b); sfx.pick(); f.say('Wyjechało z parkingu.'); };
+      const park = (b, slot) => {
+        const free = slot && !slot.firstChild ? slot : [...lot.children].find((s) => !s.firstChild);
+        if (!free) { sfx.soft(); f.say('Parking jest pełny.'); return; }
+        free.append(b); sfx.pick(); const k = parkedList().length; speak(NUM_WORDS[k]); f.say(`${k}`);
+      };
+      const inLot = (b) => b.parentElement.classList.contains('slot');
       shuffle(cars).forEach((car) => {
         const b = el(`<button class="car-btn ${car.big ? 'big' : 'small'}">${carSVG(car.c)}</button>`); b._car = car;
-        b.onclick = () => {
-          if (busy) return;
-          if (b.parentElement.classList.contains('slot')) { roadA.append(b); sfx.pick(); f.say('Wyjechało z parkingu.'); return; }
-          const free = [...lot.children].find((s) => !s.firstChild); if (!free) { sfx.soft(); f.say('Parking jest pełny.'); return; }
-          free.append(b); sfx.pick(); const k = parkedList().length; speak(NUM_WORDS[k]); f.say(`${k}`);
+        // stuknięcie: auto wjeżdża albo wyjeżdża
+        b.onclick = () => { if (busy || Date.now() - (b._dragEnd || 0) < 450) return; inLot(b) ? unpark(b) : park(b); };
+        // przeciągnięcie palcem: auto jedzie za palcem i staje tam, gdzie je puścisz
+        let drag = null;
+        b.addEventListener('pointerdown', (e) => {
+          if (busy || drag) return;
+          drag = { id: e.pointerId, x: e.clientX, y: e.clientY, ghost: null };
+          try { b.setPointerCapture(e.pointerId); } catch (x) { /* nic */ }
+        });
+        b.addEventListener('pointermove', (e) => {
+          if (!drag || e.pointerId !== drag.id) return;
+          if (!drag.ghost) {
+            if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 12) return;
+            const r = b.getBoundingClientRect();
+            drag.ghost = b.cloneNode(true); drag.ghost.className += ' drag-ghost';
+            Object.assign(drag.ghost.style, { width: r.width + 'px', height: r.height + 'px' });
+            drag.dx = r.left + r.width / 2 - e.clientX; drag.dy = r.top + r.height / 2 - e.clientY;
+            document.body.append(drag.ghost); b.classList.add('lifted');
+          }
+          const g = drag.ghost, w = g.offsetWidth, h = g.offsetHeight;
+          g.style.transform = `translate(${e.clientX + drag.dx - w / 2}px, ${e.clientY + drag.dy - h / 2}px) scale(1.08)`;
+        });
+        const drop = (e) => {
+          if (!drag || e.pointerId !== drag.id) return;
+          const d = drag; drag = null;
+          if (!d.ghost) return; // to było zwykłe stuknięcie
+          d.ghost.remove(); b.classList.remove('lifted'); b._dragEnd = Date.now();
+          if (e.type === 'pointercancel' || busy) return;
+          const under = document.elementFromPoint(e.clientX, e.clientY), slot = under && under.closest('.slot'), toLot = under && under.closest('.lot'), toRoad = under && under.closest('.road-area');
+          if (toLot && !inLot(b)) park(b, slot);
+          else if (toLot && slot && !slot.firstChild) { slot.append(b); sfx.pick(); } // przestawienie na inne miejsce
+          else if (toRoad && inLot(b)) unpark(b);
         };
+        b.addEventListener('pointerup', drop); b.addEventListener('pointercancel', drop);
         roadA.append(b);
       });
       f.stage.append(board);
@@ -332,18 +383,22 @@
       const board = el('<div class="parade"><div class="row"></div><div class="choices"></div></div>');
       const row = board.querySelector('.row');
       const cells = seq.map((ch, j) => { const d = el(`<div class="cell${j >= shown ? ' gap' : ''}">${j < shown ? icon(item[ch]) : '?'}</div>`); row.append(d); return d; });
-      let pos = shown;
+      let pos = shown, stopReplay = null;
       shuffle(opts).forEach((o) => {
         const b = el(`<button class="choice">${icon(o)}</button>`);
         b.onclick = () => {
+          // stuknięcie w trakcie przypominania przerywa je: dziecko nie czeka bezczynnie
+          if (stopReplay) { stopReplay(); stopReplay = null; busy = false; }
           if (busy || pos >= seq.length) return;
           if (same(o, item[seq[pos]])) {
             cells[pos].classList.remove('gap'); cells[pos].innerHTML = icon(o); sfx.ok(); pos++;
             if (pos === seq.length) roundWon(); else f.say('A co dalej?');
             return;
           }
-          miss(); pulse(b); busy = true; f.say('Posłuchaj, jak idzie parada.');
-          speakList(seq.slice(0, pos).map((ch) => name(item[ch])), (j) => pulse(cells[j]), () => { busy = false; f.say('Co teraz?'); speak('Co teraz?'); });
+          // przypominamy tylko ostatnie dwa powtórzenia wzoru, nie całą paradę
+          miss(); L.nudge(b); busy = true; f.say('Posłuchaj, jak idzie parada.');
+          const from = Math.max(0, pos - unit.length * 2);
+          stopReplay = speakList(seq.slice(from, pos).map((ch) => name(item[ch])), (j) => pulse(cells[from + j]), () => { stopReplay = null; busy = false; f.say('Co teraz?'); speak('Co teraz?'); });
         };
         board.querySelector('.choices').append(b);
       });

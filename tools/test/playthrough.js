@@ -1,0 +1,216 @@
+/* Automatyczne przejście poziomów w Playwright (tylko dla rozwoju, gra tego nie ładuje).
+   Uruchom serwer w katalogu gry: python3 -m http.server 8000
+   Potem: node tools/test/playthrough.js [tryb ...] [--all] [--size=1180x820]
+   Każdy poziom ma się skończyć ekranem wygranej, bez błędów w konsoli. */
+const { chromium } = require('playwright');
+const URL = process.env.LEON_URL || 'http://localhost:8000/';
+const args = process.argv.slice(2);
+const ALL = args.includes('--all');
+const sizeArg = (args.find((a) => a.startsWith('--size=')) || '--size=1180x820').slice(7).split('x').map(Number);
+const only = args.filter((a) => !a.startsWith('--'));
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function tapAt(p, x, y) { await p.touchscreen.tap(x, y); }
+async function tapSel(p, sel, i = 0) {
+  const box = await p.locator(sel).nth(i).boundingBox();
+  if (!box) throw new Error('brak elementu ' + sel + ' #' + i);
+  await tapAt(p, box.x + box.width / 2, box.y + box.height / 2);
+}
+const pickColor = (p, i) => tapSel(p, '.tray .color', i);
+const won = (p) => p.locator('.overlay .win h2').count().then((n) => n > 0);
+
+/* punkt, w którym dany element jest naprawdę na wierzchu */
+async function visiblePoint(p, sel) {
+  return p.evaluate((sel) => {
+    const n = document.querySelector(sel); const r = n.getBoundingClientRect();
+    for (let s = 12; s <= 60; s += 12) for (let a = 0; a < s; a++) for (let b = 0; b < s; b++) {
+      const x = r.left + (a + 0.5) * r.width / s, y = r.top + (b + 0.5) * r.height / s;
+      if (document.elementFromPoint(x, y) === n) return [x, y];
+    }
+    return null;
+  }, sel);
+}
+
+const PLAY = {
+  async mosaic(p, i) {
+    const m = await p.evaluate((i) => { const lv = LEVELS.mosaic[i]; return { rows: lv.mosaic.rows, mirror: !!lv.mirror }; }, i);
+    const cols = m.rows[0].length, half = Math.ceil(cols / 2), t = m.rows.join('').split('').map(Number);
+    // pierwszy wiersz przeciągnięciem myszką (test przeciągania), reszta stuknięciami
+    const byColor = {};
+    t.forEach((c, j) => { if (!(m.mirror && j % cols < half)) (byColor[c] = byColor[c] || []).push(j); });
+    // szybkie przeciągnięcie przez cały pierwszy wiersz (tylko 2 zdarzenia ruchu): pasujące kafelki muszą się pomalować
+    const rowStart = m.mirror ? half : 0, c0 = t[rowStart];
+    await pickColor(p, c0);
+    const a = await p.locator(`.tile[data-i="${rowStart}"]`).boundingBox(), z = await p.locator(`.tile[data-i="${cols - 1}"]`).boundingBox();
+    await p.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await p.mouse.down();
+    await p.mouse.move(z.x + z.width / 2, z.y + z.height / 2, { steps: 2 }); await p.mouse.up();
+    const need = t.slice(rowStart, cols).filter((c) => c === c0).length;
+    const got = await p.evaluate(([s, e]) => [...document.querySelectorAll('.tile')].slice(s, e).filter((x) => x.classList.contains('done')).length, [rowStart, cols]);
+    if (got !== need) throw new Error(`przeciąganie pomalowało ${got} z ${need} kafelków`);
+    for (const c of Object.keys(byColor)) {
+      await pickColor(p, +c);
+      for (const j of byColor[c]) {
+        if (await won(p)) return;
+        if (await p.locator(`.tile[data-i="${j}"].done`).count()) continue;
+        await tapSel(p, `.tile[data-i="${j}"]`);
+      }
+    }
+  },
+  async tap(p, i) {
+    const info = await p.evaluate((i) => { const sc = SCHEMES[LEVELS.tap[i].scheme]; return { map: sc.map, colors: sc.colors }; }, i);
+    if (await p.locator('.wide-btn', { hasText: 'Zapamiętałem' }).count()) await tapSel(p, '.wide-btn');
+    const ks = await p.$$eval('.stage .part', (a) => a.map((x) => x.dataset.k));
+    for (const k of ks) {
+      await pickColor(p, info.colors.indexOf(info.map[k]));
+      const pt = await visiblePoint(p, `.stage .part[data-k="${k}"]`); if (!pt) throw new Error('niewidoczna część ' + k);
+      await tapAt(p, pt[0], pt[1]);
+    }
+  },
+  async paint(p) {
+    await tapSel(p, '.tools .tool', 2); // gruby pędzel
+    const parts = await p.evaluate(() => { const L = window.__leonParts; return L.parts.map((q, n) => ({ n, auto: q.auto, ci: L.colors.indexOf(q.key) })); });
+    for (const q of parts.filter((x) => !x.auto)) {
+      await pickColor(p, q.ci);
+      const segs = await p.evaluate((n) => {
+        const L = window.__leonParts, q = L.parts[n], cv = document.querySelector('canvas.paintcv'), r = cv.getBoundingClientRect();
+        const LH = q.mask.length / L.LW, sx = r.width / L.LW, sy = r.height / LH, out = [];
+        for (let y = 0; y < LH; y += 2) { let x0 = -1, x1 = -1; for (let x = 0; x < L.LW; x++) if (q.mask[y * L.LW + x]) { if (x0 < 0) x0 = x; x1 = x; }
+          if (x0 >= 0) out.push([r.left + (x0 + 0.5) * sx, r.left + (x1 + 0.5) * sx, r.top + (y + 0.5) * sy]); }
+        return out;
+      }, q.n);
+      // ruch zygzakiem w jednym pociągnięciu, potem drugie przejście
+      for (let pass = 0; pass < 2; pass++) {
+        if (await p.evaluate((n) => window.__leonParts.parts[n].done, q.n)) break;
+        await p.mouse.move(segs[0][0], segs[0][2]); await p.mouse.down();
+        for (const [a, b, y] of segs) { await p.mouse.move(a, y, { steps: 2 }); await p.mouse.move(b, y, { steps: 6 }); }
+        await p.mouse.up(); await wait(60);
+      }
+    }
+  },
+  async free(p) {
+    const r = await p.locator('canvas.paint').boundingBox();
+    await p.mouse.move(r.x + 40, r.y + 40); await p.mouse.down(); await p.mouse.move(r.x + r.width - 40, r.y + r.height - 40, { steps: 20 }); await p.mouse.up();
+    await tapSel(p, '.wide-btn');
+  },
+  async trace(p) {
+    const n = await p.locator('.trails path').count();
+    for (let s = 0; s < n; s++) {
+      const pts = await p.evaluate((s) => {
+        const path = document.querySelectorAll('.trails path')[s], svg = path.ownerSVGElement, m = svg.getScreenCTM(), tot = path.getTotalLength(), a = [];
+        for (let l = 0; l <= tot; l += 12) { const q = path.getPointAtLength(l), d = new DOMPoint(q.x, q.y).matrixTransform(m); a.push([d.x, d.y]); }
+        const e = path.getPointAtLength(tot), d = new DOMPoint(e.x, e.y).matrixTransform(m); a.push([d.x, d.y]); return a;
+      }, s);
+      await p.mouse.move(pts[0][0], pts[0][1]); await p.mouse.down();
+      for (const q of pts) await p.mouse.move(q[0], q[1]);
+      await p.mouse.up(); await wait(50);
+    }
+  },
+  async listen(p, i) {
+    const lv = await p.evaluate((i) => LEVELS.listen[i], i);
+    if (lv.kind === 'sound') {
+      const words = await p.evaluate(() => WORDS);
+      for (const r of lv.rounds) {
+        await wait(200);
+        await pickColor(p, lv.palette.indexOf(r.c));
+        for (const id of r.cards.filter((c) => words[c][1] === r.s)) await tapSel(p, `.card[aria-label="${words[id][0]}"]`);
+        await wait(1600);
+      }
+      return;
+    }
+    const tasks = await p.evaluate((i) => { const lv = LEVELS.listen[i], base = SCHEMES[lv.scheme], pic = PICTURES[base.pic];
+      const autoK = new Set(Leon.analyze(pic).parts.filter((q) => q.auto).map((q) => q.k));
+      return lv.tasks.filter((t) => !autoK.has(t.p) && pic.parts.some((q) => q.k === t.p)); }, i);
+    for (const t of tasks) {
+      await wait(800);
+      if (lv.kind === 'mix') {
+        const pair = await p.evaluate((c) => Object.keys(MIX).find((x) => MIX[x] === c).split('+'), t.c);
+        for (const c of pair) await pickColor(p, ['red', 'yellow', 'blue', 'white', 'black'].indexOf(c));
+      } else await pickColor(p, lv.palette.indexOf(t.c));
+      const pt = await visiblePoint(p, `.stage .part[data-k="${t.p}"]`); if (!pt) throw new Error('niewidoczna część ' + t.p);
+      await tapAt(p, pt[0], pt[1]);
+    }
+  },
+  async count(p, i) {
+    const lv = await p.evaluate((i) => LEVELS.count[i], i);
+    for (let round = 0; round < (lv.board === 'parade' ? 4 : 3); round++) {
+      await wait(300);
+      if (lv.board === 'park') {
+        const txt = await p.locator('.prompt').textContent();
+        const want = await p.evaluate((txt) => {
+          const cars = [...document.querySelectorAll('.road-area .car-btn')];
+          const colOf = (b) => b.querySelector('path').getAttribute('fill').toLowerCase();
+          const m = txt.match(/Zaparkuj (\d+) /);
+          const colWord = Object.keys(C_AUTA).find((c) => C_AUTA[c].some((w) => txt.includes(' ' + w + ' ')));
+          const ok = (b) => (!colWord || colOf(b) === C[colWord][0].toLowerCase()) && (m || (txt.includes('duże') ? b.classList.contains('big') : b.classList.contains('small')));
+          const idx = cars.map((b, j) => ok(b) ? j : -1).filter((j) => j >= 0);
+          return m ? idx.slice(0, +m[1]) : idx;
+        }, txt);
+        // auta zaparkowane po kolei: indeksy w .road-area się przesuwają
+        // pierwsze auto przeciągnięte palcem na parking, resztę stuknięciami
+        for (let k = want.length - 1; k >= 0; k--) {
+          if (k === want.length - 1) {
+            const c = await p.locator('.road-area .car-btn').nth(want[k]).boundingBox(), l = await p.locator('.lot').boundingBox();
+            await p.mouse.move(c.x + c.width / 2, c.y + c.height / 2); await p.mouse.down();
+            await p.mouse.move(l.x + l.width / 2, l.y + l.height / 2, { steps: 12 }); await p.mouse.up(); await wait(100);
+          } else await tapSel(p, '.road-area .car-btn', want[k]);
+        }
+        await tapSel(p, '.big-ok');
+      } else if (lv.board === 'parade') {
+        for (let g = 0; g < 2; g++) {
+          const n = await p.locator('.choice').count();
+          for (let c = 0; c < n; c++) {
+            const gaps = await p.locator('.cell.gap').count();
+            await tapSel(p, '.choice', c); await wait(150);
+            if ((await p.locator('.cell.gap').count()) < gaps) break;
+            await wait(300); // następne stuknięcie przerywa przypominanie parady
+          }
+        }
+      } else {
+        const txt = await p.locator('.prompt').textContent();
+        const cnt = await p.$$eval('.dcol', (a) => a.map((d) => d.querySelectorAll('.leaf-btn').length));
+        if (txt.includes('tyle samo')) {
+          const lo = cnt[0] < cnt[1] ? 0 : 1;
+          for (let k = 0; k < Math.abs(cnt[0] - cnt[1]); k++) await tapSel(p, '.dino-btn', lo);
+          await tapSel(p, '.big-ok');
+        } else {
+          const more = txt.includes('więcej');
+          await tapSel(p, '.dino-btn', (cnt[0] > cnt[1]) === more ? 0 : 1);
+        }
+      }
+      await wait(1500);
+    }
+  }
+};
+
+(async () => {
+  const b = await chromium.launch();
+  const ctx = await b.newContext({ viewport: { width: sizeArg[0], height: sizeArg[1] }, hasTouch: true });
+  const p = await ctx.newPage();
+  const errs = [];
+  p.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
+  p.on('console', (m) => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
+  await p.goto(URL);
+  await p.evaluate(() => { localStorage.clear(); localStorage.setItem('leon-ustawienia', JSON.stringify({ voice: false, gripShown: true, sessionMin: 0, maxNum: 20 })); });
+  await p.reload(); await wait(300);
+  const modes = only.length ? only : await p.evaluate(() => MODES.map((m) => m.id));
+  let fails = 0, okN = 0;
+  for (const m of modes) {
+    const n = await p.evaluate((m) => LEVELS[m].length, m);
+    const list = ALL ? [...Array(n).keys()] : [...new Set([0, 1, Math.floor(n / 2), n - 1])];
+    for (const i of list) {
+      const before = errs.length, t0 = Date.now();
+      await p.evaluate(([m, i]) => Leon.play(m, i), [m, i]); await wait(250);
+      let note = '';
+      try { await PLAY[m](p, i); await p.waitForSelector('.overlay .win h2', { timeout: 6000 }); }
+      catch (e) { note = e.message.split('\n')[0]; }
+      const stars = await p.locator('.overlay .win .stars span[style*="ffb800"]').count();
+      const ok = !note && errs.length === before;
+      ok ? okN++ : fails++;
+      const name = await p.evaluate(([m, i]) => LEVELS[m][i].name || LEVELS[m][i].id, [m, i]);
+      console.log(`${ok ? 'OK  ' : 'FAIL'} ${m} #${i} ${name} gwiazdki=${stars} ${((Date.now() - t0) / 1000).toFixed(1)}s ${note} ${errs.slice(before).join(' | ')}`);
+      if (!ok) await p.screenshot({ path: `/tmp/leon-fail-${m}-${i}.png` });
+    }
+  }
+  console.log(`\nWynik: ${okN} OK, ${fails} błędów`);
+  await b.close(); process.exit(fails ? 1 : 0);
+})();

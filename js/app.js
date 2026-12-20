@@ -81,21 +81,26 @@
     try { speechSynthesis.cancel(); speechSynthesis.speak(utter(text, o.rate)); } catch (e) { /* brak lektora */ }
   }
   /* Liczenie na głos: każde słowo podświetla swój element. Bez lektora idzie to samym zegarem. */
+  /* Zwraca funkcję, która przerywa liczenie (np. gdy dziecko stuknie w trakcie). */
   function speakList(words, onEach, onDone) {
-    let ended = false; const done = () => { if (!ended) { ended = true; if (onDone) onDone(); } };
+    let ended = false; const timers = [], later = (fn, ms) => timers.push(setTimeout(fn, ms));
+    const done = () => { if (!ended) { ended = true; if (onDone) onDone(); } };
+    const each = (i) => { if (!ended && onEach) onEach(i); };
+    const cancel = () => { if (ended) return; ended = true; timers.forEach(clearTimeout); if (voiceOn()) try { speechSynthesis.cancel(); } catch (e) { /* nic */ } };
     if (!voiceOn()) {
-      words.forEach((w, i) => setTimeout(() => onEach && onEach(i), i * 650));
-      setTimeout(done, words.length * 650 + 200); return;
+      words.forEach((w, i) => later(() => each(i), i * 650));
+      later(done, words.length * 650 + 200); return cancel;
     }
     try {
       speechSynthesis.cancel();
       words.forEach((w, i) => {
-        const u = utter(w, 0.9); u.onstart = () => onEach && onEach(i);
-        if (i === words.length - 1) u.onend = () => setTimeout(done, 200);
+        const u = utter(w, 0.9); u.onstart = () => each(i);
+        if (i === words.length - 1) u.onend = () => later(done, 200);
         speechSynthesis.speak(u);
       });
-      setTimeout(done, words.length * 1300 + 800); // zabezpieczenie, gdy przeglądarka nie zgłosi końca
+      later(done, words.length * 1300 + 800); // zabezpieczenie, gdy przeglądarka nie zgłosi końca
     } catch (e) { done(); }
+    return cancel;
   }
 
   /* ---------- kolory ze znakami (dla dzieci, które słabiej rozróżniają barwy) ---------- */
@@ -174,6 +179,28 @@
   function svgFill(svg, key, keys) {
     const i = keys ? keys.indexOf(key) : -1, id = svg.getAttribute('data-sym');
     return id && i >= 0 ? `url(#${id}-${i})` : hex(key);
+  }
+  /* Farba "rozlewa się" od miejsca stuknięcia po całej części, zamiast pojawić się od razu.
+     Pod spodem jest biała kopia części, a sama część ma na chwilę przezroczyste wnętrze, więc kontur zostaje na wierzchu. */
+  let pourId = 0;
+  function pour(svg, part, fill, ev, done) {
+    const NS = 'http://www.w3.org/2000/svg', d = part.getAttribute('d'), rule = part.getAttribute('fill-rule') || 'nonzero';
+    const finish = () => { part.setAttribute('fill', fill); if (done) done(); };
+    let pt;
+    try { pt = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(svg.getScreenCTM().inverse()); } catch (e) { finish(); return; }
+    if (matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { finish(); return; }
+    const bb = part.getBBox(), R = Math.max(...[[bb.x, bb.y], [bb.x + bb.width, bb.y], [bb.x, bb.y + bb.height], [bb.x + bb.width, bb.y + bb.height]].map(([x, y]) => Math.hypot(x - pt.x, y - pt.y)));
+    const id = 'pour' + (++pourId), g = document.createElementNS(NS, 'g');
+    g.setAttribute('stroke', 'none'); g.setAttribute('pointer-events', 'none');
+    g.innerHTML = `<clipPath id="${id}"><path d="${d}" clip-rule="${rule}"/></clipPath><path d="${d}" fill-rule="${rule}" fill="#ffffff"/><circle cx="${pt.x}" cy="${pt.y}" r="0" fill="${fill}" clip-path="url(#${id})"/>`;
+    part.before(g); part.setAttribute('fill', 'transparent');
+    const c = g.querySelector('circle'), t0 = performance.now(), dur = Math.min(520, 260 + R * 0.6);
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      c.setAttribute('r', (R * e + 2).toFixed(1));
+      if (k < 1) requestAnimationFrame(step); else { finish(); g.remove(); }
+    };
+    requestAnimationFrame(step);
   }
   function miniGrid(m, hideRight) {
     const cols = m.rows[0].length, half = Math.ceil(cols / 2);
@@ -427,9 +454,13 @@
     return {
       keys, get key() { return keys[sel]; }, get index() { return sel; },
       clear: () => btns.forEach((x) => x.classList.remove('sel')), mark: () => btns.forEach((x, j) => x.classList.toggle('sel', j === sel)),
-      hint: (k) => { const b = btns[keys.indexOf(k)]; if (!b) return; b.classList.remove('hint'); void b.offsetWidth; b.classList.add('hint'); setTimeout(() => b.classList.remove('hint'), 3200); }
+      hint: (k) => { const b = btns[keys.indexOf(k)]; if (!b) return; b.classList.remove('hint'); void b.offsetWidth; b.classList.add('hint'); setTimeout(() => b.classList.remove('hint'), 3200); },
+      /* farba, której już nigdzie nie trzeba, przygasa (nadal działa) */
+      used: (k, on) => { const b = btns[keys.indexOf(k)]; if (b) b.classList.toggle('used', on !== false); }
     };
   }
+  /* delikatne "nie" na jednym elemencie zamiast trzęsienia całą sceną */
+  function nudge(node) { if (!node) return; node.classList.remove('nope'); void node.getBoundingClientRect(); node.classList.add('nope'); setTimeout(() => node.classList.remove('nope'), 450); }
   /* Stopniowa podpowiedź: 2. pomyłka w tym samym miejscu = migająca farba, 3. = lektor podaje kolor. */
   function scaffold(counts, where, correctKey, pal, f, voiceText) {
     counts[where] = (counts[where] || 0) + 1; const n = counts[where];
@@ -532,7 +563,8 @@
       const t = tiles[i]; if (!t || t.classList.contains('done') || finished) return;
       if (strict && numbers) speak(NUM_WORDS[target[i] + 1]);
       if (pal.index === target[i]) {
-        t.classList.add('done'); paintBg(t, m.colors[target[i]], m.colors, 18); t.textContent = ''; done++; upd();
+        t.classList.add('done', 'pop'); paintBg(t, m.colors[target[i]], m.colors, 18); t.textContent = ''; done++; upd();
+        if (!tiles.some((x, j) => target[j] === target[i] && !x.classList.contains('done'))) pal.used(m.colors[target[i]]);
         tone(500 + (done % 8) * 40, 0.06, 'sine', 0, 0.08); if (done % 5 === 0) f.say(pick(PRAISE.small));
         if (done === total) { finished = true; setTimeout(() => finish('mosaic', idx, { kind: 'careful', bonus: mistakes <= 2, mistakes }), 350); }
       } else if (strict) {
@@ -541,11 +573,20 @@
         scaffold(tries, i, key, pal, f, numbers ? `Ten kafelek ma numer ${NUM_WORDS[target[i] + 1]}. To kolor ${colorName(key)}.` : null);
       }
     }
-    const at = (e) => { const n = document.elementFromPoint(e.clientX, e.clientY); return n && n.dataset && n.dataset.i !== undefined ? +n.dataset.i : -1; };
-    let activeId = null;
-    grid.addEventListener('pointerdown', (e) => { e.preventDefault(); if (activeId !== null) return; activeId = e.pointerId; dragging = true; try { grid.releasePointerCapture(e.pointerId); } catch (x) { /* nic */ } const i = at(e); if (i >= 0) paint(i, true); });
-    grid.addEventListener('pointermove', (e) => { if (!dragging || e.pointerId !== activeId) return; const i = at(e); if (i >= 0) paint(i, false); });
-    const stop = (e) => { if (e && e.pointerId !== activeId) return; activeId = null; dragging = false; };
+    const atXY = (x, y) => { const n = document.elementFromPoint(x, y); return n && n.dataset && n.dataset.i !== undefined ? +n.dataset.i : -1; };
+    let activeId = null, lastXY = null;
+    grid.addEventListener('pointerdown', (e) => { e.preventDefault(); if (activeId !== null) return; activeId = e.pointerId; dragging = true; try { grid.releasePointerCapture(e.pointerId); } catch (x) { /* nic */ } lastXY = [e.clientX, e.clientY]; const i = atXY(e.clientX, e.clientY); if (i >= 0) paint(i, true); });
+    // Szybki ruch palcem nie przeskakuje kafelków: sprawdzamy też punkty pomiędzy kolejnymi zdarzeniami.
+    grid.addEventListener('pointermove', (e) => {
+      if (!dragging || e.pointerId !== activeId) return;
+      const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e], step = Math.max(6, (tiles[0].clientWidth || 40) / 3);
+      for (const ev of (evs.length ? evs : [e])) {
+        const [x0, y0] = lastXY || [ev.clientX, ev.clientY], x1 = ev.clientX, y1 = ev.clientY, n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / step));
+        for (let s = 1; s <= n; s++) { const i = atXY(x0 + (x1 - x0) * s / n, y0 + (y1 - y0) * s / n); if (i >= 0) paint(i, false); }
+        lastXY = [x1, y1];
+      }
+    });
+    const stop = (e) => { if (e && e.pointerId !== activeId) return; activeId = null; dragging = false; lastXY = null; };
     window.addEventListener('pointerup', stop); window.addEventListener('pointercancel', stop);
     cleanup = () => { window.removeEventListener('pointerup', stop); window.removeEventListener('pointercancel', stop); };
   }
@@ -590,14 +631,15 @@
       if (lv.memory && !hidden) hidePreview();
       const k = p.dataset.k; if (filled.has(k)) return;
       if (sc.map[k] === pal.key) {
-        filled.add(k); p.setAttribute('fill', svgFill(svg, pal.key, sc.colors)); sfx.ok(); upd(); f.say(pick(PRAISE.small));
+        filled.add(k); pour(svg, p, svgFill(svg, pal.key, sc.colors), e); sfx.ok(); upd(); f.say(pick(PRAISE.small));
+        if (!pic.parts.some((q) => !auto.has(q.k) && !filled.has(q.k) && sc.map[q.k] === sc.map[k])) pal.used(sc.map[k]);
         if (filled.size === total) {
           finished = true;
           if (lv.memory) { settings.memSec = peeks === 0 ? Math.max(8, memSec - 2) : Math.min(20, memSec + 2); saveSettings(); }
           setTimeout(() => finish('tap', idx, lv.memory ? { kind: 'memory', bonus: peeks === 0, mistakes } : { kind: 'careful', bonus: mistakes <= 2, mistakes }), 400);
         }
       } else {
-        mistakes++; sfx.bad(); f.shake(); f.say(lv.memory ? 'Nie ten kolor. Pomyśl jeszcze!' : 'Ups, porównaj ze wzorem!');
+        mistakes++; sfx.bad(); nudge(p); f.say(lv.memory ? 'Nie ten kolor. Pomyśl jeszcze!' : 'Ups, porównaj ze wzorem!');
         scaffold(tries, k, sc.map[k], pal, f);
       }
     });
@@ -693,7 +735,8 @@
       const now = Date.now(); if (!force && now - lastCheck < 140) return; lastCheck = now;
       p.ratio = coverage(p);
       if (p.ratio >= p.need && !p.done) {
-        p.done = true; cur = null; streak = 0; sfx.ok(); f.say('Super, zamalowane!');
+        p.done = true; if (cur === p) cur = null; streak = 0; sfx.ok(); f.say('Super, zamalowane!');
+        if (todo.every((x) => x.done || x.key !== p.key)) pal.used(p.key);
         if (todo.every((x) => x.done) && !finished) {
           finished = true;
           setTimeout(() => finish('paint', idx, lv.precise ? { kind: 'precise', bonus: slips <= 2, mistakes: mistakes + slips } : { kind: 'careful', bonus: mistakes <= 2, mistakes }), 450);
@@ -709,7 +752,8 @@
       const big = todo.slice().sort((a, b) => b.area - a.area)[0]; if (!big || !cv.clientWidth) return;
       const sx = cv.clientWidth / vw, sy = cv.clientHeight / vh, ox = cv.offsetLeft, oy = cv.offsetTop;
       const [x0, y0, x1, y1] = big.box, w = (x1 - x0) * sx, h = (y1 - y0) * sy;
-      const n = Math.max(2, Math.min(4, Math.round(h / 45))), dd = Array.from({ length: n }, (v, i) => { const y = 10 + i * (80 / (n - 1)); return `${i ? 'L' : 'M'}8 ${y} L92 ${y}`; }).join(' ');
+      // osobne kreski od lewej do prawej (bez ukośnych powrotów), rysowane po kolei
+      const n = Math.max(2, Math.min(4, Math.round(h / 45))), dd = Array.from({ length: n }, (v, i) => { const y = 10 + i * (80 / (n - 1)); return `M8 ${y} L92 ${y}`; }).join(' ');
       const hint = el(`<svg class="dir-hint" viewBox="0 0 100 100" preserveAspectRatio="none" style="left:${ox + x0 * sx}px;top:${oy + y0 * sy}px;width:${w}px;height:${h}px"><path d="${dd}" pathLength="100"/></svg>`);
       f.stage.append(hint); setTimeout(() => hint.remove(), 5200);
     };
@@ -717,18 +761,28 @@
     if (!settings.gripShown) { settings.gripShown = true; saveSettings(); showGrip(go); } else go();
     let rafId = 0, activeId = null;
     const drawSoon = () => { if (!rafId) rafId = requestAnimationFrame(() => { rafId = 0; draw(); }); };
+    // Jedno pociągnięcie może przejść przez kilka części w tym samym kolorze (np. oba koła),
+    // a po zamalowaniu części palec od razu maluje następną. W "precyzji" nowa część zaczyna się
+    // dopiero, gdy poprzednia jest skończona. Farba nigdy nie wychodzi za linię.
+    const canTake = (q) => q && !q.done && q.key === pal.key;
     cv.addEventListener('pointerdown', (e) => {
       e.preventDefault(); if (finished || activeId !== null) return; // drugi palec lub dłoń są ignorowane
-      const [x, y] = pt(e), p = partAt(x, y); if (!p || p.done) return;
-      if (p.key !== pal.key) { mistakes++; sfx.bad(); f.shake(); f.say('Inny kolor! Zerknij na wzór.'); scaffold(tries, p.k, p.key, pal, f); return; }
+      const [x, y] = pt(e), p = partAt(x, y);
+      if (p && !p.done && p.key !== pal.key) { mistakes++; sfx.bad(); f.shake(); f.say('Inny kolor! Zerknij na wzór.'); scaffold(tries, p.k, p.key, pal, f); return; }
       try { cv.setPointerCapture(e.pointerId); } catch (x2) { /* nic */ }
-      activeId = e.pointerId; cur = p; last = [x, y]; outside = false; strokeSeg(p, x, y, x + 0.1, y); drawSoon();
+      activeId = e.pointerId; cur = canTake(p) ? p : null; last = [x, y]; outside = false;
+      if (cur) { strokeSeg(cur, x, y, x + 0.1, y); drawSoon(); }
     });
     cv.addEventListener('pointermove', (e) => {
-      if (!cur || e.pointerId !== activeId) return; const p = cur;
+      if (e.pointerId !== activeId) return;
       const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
       for (const ev of (evs.length ? evs : [e])) {
         const [x, y] = pt(ev);
+        if (!cur || !lv.precise) {
+          const q = partAt(x, y);
+          if (q !== cur && canTake(q)) { if (cur) check(cur, true); cur = q; outside = false; last = [x, y]; }
+        }
+        const p = cur; if (!p) { last = [x, y]; continue; }
         if (lv.precise) {
           // Ruch nie jest przerywany: farba i tak nie wyjdzie za linię, liczymy tylko wyjechanie.
           const out = partAt(x, y) !== p;
@@ -740,7 +794,7 @@
         }
         strokeSeg(p, last[0], last[1], x, y); last = [x, y];
       }
-      check(p, false); drawSoon();
+      if (cur) check(cur, false); drawSoon();
     });
     const end = (e) => { if (e.pointerId !== activeId) return; activeId = null; outside = false; if (cur) { const p = cur; cur = null; check(p, true); drawSoon(); } };
     cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); cv.addEventListener('lostpointercapture', end);
@@ -784,24 +838,38 @@
       else { g.ellipse(x, y + r * 0.3, r * 0.65, r * 0.55, 0, 0, 7); g.fill(); [[-0.7, -0.4], [0, -0.8], [0.7, -0.4]].forEach((o) => { g.beginPath(); g.arc(x + o[0] * r, y + o[1] * r, r * 0.28, 0, 7); g.fill(); }); }
     }
     const pt = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * vw, (e.clientY - r.top) / r.height * vh]; };
-    let last = null, activeId = null, touched = false;
+    // Linia jest wygładzana (krzywe przez środki odcinków), a rysik Apple Pencil maluje grubiej przy mocniejszym nacisku.
+    let last = null, mid = null, activeId = null, touched = false, width = brush;
+    const widthFor = (ev) => {
+      const base = tool === 'eraser' ? brush * 1.6 : brush;
+      if (ev.pointerType !== 'pen' || !(ev.pressure > 0)) return base;
+      return width = width * 0.7 + base * (0.55 + ev.pressure * 0.9) * 0.3; // łagodne zmiany grubości
+    };
     cv.addEventListener('pointerdown', (e) => {
       e.preventDefault(); if (activeId !== null) return; // drugi palec lub dłoń są ignorowane
       const [x, y] = pt(e); snap(); touched = true;
       if (tool === 'star' || tool === 'paw' || tool === 'heart') { stamp(tool, x, y, hex(pal.key)); sfx.ok(); return; }
       try { cv.setPointerCapture(e.pointerId); } catch (x2) { /* nic */ }
       g.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over';
-      g.strokeStyle = hex(pal.key); g.lineWidth = tool === 'eraser' ? brush * 1.6 : brush;
-      g.beginPath(); g.moveTo(x, y); g.lineTo(x + 0.1, y); g.stroke(); last = [x, y]; activeId = e.pointerId;
+      width = tool === 'eraser' ? brush * 1.6 : brush;
+      g.strokeStyle = hex(pal.key); g.lineWidth = widthFor(e);
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + 0.1, y); g.stroke(); last = [x, y]; mid = [x, y]; activeId = e.pointerId;
     });
     cv.addEventListener('pointermove', (e) => {
       if (!last || e.pointerId !== activeId) return;
       const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
-      g.beginPath(); g.moveTo(last[0], last[1]);
-      for (const ev of (evs.length ? evs : [e])) { const [x, y] = pt(ev); g.lineTo(x, y); last = [x, y]; }
-      g.stroke();
+      for (const ev of (evs.length ? evs : [e])) {
+        const [x, y] = pt(ev); if (Math.hypot(x - last[0], y - last[1]) < 0.8) continue;
+        const m = [(last[0] + x) / 2, (last[1] + y) / 2];
+        g.lineWidth = widthFor(ev); g.beginPath(); g.moveTo(mid[0], mid[1]); g.quadraticCurveTo(last[0], last[1], m[0], m[1]); g.stroke();
+        mid = m; last = [x, y];
+      }
     });
-    const end = (e) => { if (e.pointerId !== activeId) return; activeId = null; last = null; };
+    const end = (e) => {
+      if (e.pointerId !== activeId) return; activeId = null;
+      if (last && mid) { g.beginPath(); g.moveTo(mid[0], mid[1]); g.lineTo(last[0], last[1]); g.stroke(); }
+      last = null; mid = null;
+    };
     cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); cv.addEventListener('lostpointercapture', end);
     // Gotowe: obrazek trafia do galerii "Moje obrazki" (tylko na tym iPadzie)
     doneBtn.onclick = () => {
@@ -898,7 +966,7 @@
 
   /* ---------- wspólne narzędzia dla trybów w osobnych plikach ---------- */
   window.Leon = {
-    el, hex, inkFor, pick, shuffle, colorName, speak, speakList, voiceOn, sfx, tone, IC, frame, palette, scaffold, finish, fit,
+    el, hex, inkFor, pick, shuffle, colorName, speak, speakList, voiceOn, sfx, tone, IC, frame, palette, scaffold, finish, fit, pour, nudge,
     settings, pictureSVG, svgFill, paintBg, analyze, getInk, starsHTML,
     register: (id, fn) => { PLAYERS[id] = fn; },
     play, showMenu, showLevels // także dla testów automatycznych
