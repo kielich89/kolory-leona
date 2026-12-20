@@ -129,7 +129,7 @@ const MOSAICS = [
 ];
 
 const LEVELS = {
-  mosaic: MOSAICS.map((m) => ({ id: m.id, name: m.name, theme: m.theme, mosaic: m })),
+  mosaic: MOSAICS.map((m) => ({ id: m.id, name: m.name, theme: m.theme, mosaic: m, topic: 'Według wzoru' })),
   tap: [
     { id: 't-stego1', scheme: 'stego1', theme: 'dzungla' },
     { id: 't-auto1', scheme: 'auto1', theme: 'dzungla' },
@@ -167,6 +167,174 @@ const MODES = [
   { id: 'mosaic', name: 'Mozaika', desc: 'Układaj kolorowe kafelki', color: '#ff8c1a' },
   { id: 'tap', name: 'Stuknij i pomaluj', desc: 'Jedno stuknięcie maluje całość', color: '#43a047' },
   { id: 'paint', name: 'Maluj palcem', desc: 'Zamaluj i nie wyjedź za linię', color: '#2f6fe0' },
-  { id: 'free', name: 'Wolne malowanie', desc: 'Maluj, jak chcesz', color: '#8e44ad' }
+  { id: 'free', name: 'Wolne malowanie', desc: 'Maluj, jak chcesz', color: '#8e44ad' },
+  { id: 'trace', name: 'Trasa po śladzie', desc: 'Prowadź auto po drodze', color: '#e63b2e' },
+  { id: 'listen', name: 'Słuchaj i maluj', desc: 'Maluj to, co usłyszysz', color: '#0f9fb0' },
+  { id: 'count', name: 'Rytmy i liczenie', desc: 'Licz, parkuj, układaj', color: '#c2185b' }
 ];
 const FREE_COLORS = ['red', 'orange', 'yellow', 'green', 'sky', 'blue', 'purple', 'pink', 'brown', 'black'];
+
+/* ===================== Rozwój przez zabawę (plan konsylium) ===================== */
+
+/* Mozaiki "lustro": połowa jest gotowa, Leon dokańcza drugą (symetria). */
+['m-buzka', 'm-serce', 'm-choinka', 'm-robot', 'm-rakieta', 'm-ufo', 'm-motyl'].forEach((id) => {
+  const m = MOSAICS.find((x) => x.id === id);
+  LEVELS.mosaic.push({ id: id + '-lustro', name: m.name, theme: m.theme, mosaic: m, mirror: true, topic: 'Lustro: dokończ drugą połowę' });
+});
+
+/* Formy kolorów w poleceniach lektora: "Pomaluj okna na niebiesko". */
+const C_NA = {
+  red: 'na czerwono', darkred: 'na ciemnoczerwono', orange: 'na pomarańczowo', yellow: 'na żółto', green: 'na zielono',
+  darkgreen: 'na ciemnozielono', sky: 'na jasnoniebiesko', blue: 'na niebiesko', navy: 'na granatowo', purple: 'na fioletowo',
+  pink: 'na różowo', brown: 'na brązowo', black: 'na czarno', grey: 'na szaro', white: 'na biało'
+};
+/* Przymiotniki przy liczeniu aut: [1–4 auta, 5+ aut]. */
+const C_AUTA = {
+  red: ['czerwone', 'czerwonych'], blue: ['niebieskie', 'niebieskich'], yellow: ['żółte', 'żółtych'], green: ['zielone', 'zielonych'],
+  orange: ['pomarańczowe', 'pomarańczowych'], purple: ['fioletowe', 'fioletowych']
+};
+const NUM_WORDS = ['zero', 'jeden', 'dwa', 'trzy', 'cztery', 'pięć', 'sześć', 'siedem', 'osiem', 'dziewięć', 'dziesięć',
+  'jedenaście', 'dwanaście', 'trzynaście', 'czternaście', 'piętnaście', 'szesnaście', 'siedemnaście', 'osiemnaście', 'dziewiętnaście', 'dwadzieścia'];
+
+/* Mieszanie farb: dwie farby w kubku dają nowy kolor. */
+const MIX = {
+  'red+yellow': 'orange', 'blue+yellow': 'green', 'blue+red': 'purple', 'red+white': 'pink', 'blue+white': 'sky',
+  'black+white': 'grey', 'black+red': 'darkred', 'black+blue': 'navy', 'black+yellow': 'darkgreen', 'white+yellow': 'yellow'
+};
+const MIX_BASE = ['red', 'yellow', 'blue', 'white', 'black'];
+
+/* Nazwy części własnych obrazków w bierniku ("Pomaluj karoserię..."). */
+const PART_NAMES = {
+  auto: { body: 'karoserię', stripe: 'pasek', windows: 'okna', light: 'lampę', wheels: 'opony', hubs: 'kołpaki' },
+  wyscigowka: { spoiler: 'spojler', body: 'karoserię', stripe: 'pasek', windows: 'okna', light: 'lampę', disc: 'kółko z numerem', wheels: 'opony', hubs: 'kołpaki' },
+  ciezarowka: { cargo: 'skrzynię', band: 'pas na skrzyni', cab: 'kabinę', window: 'okno', light: 'lampę', wheels: 'opony', hubs: 'kołpaki' },
+  stegozaur: { body: 'ciało stegozaura', belly: 'brzuch', plates: 'płytki na grzbiecie', spots: 'łaty', egg: 'jajko', eggspots: 'kropki na jajku' },
+  diplodok: { sun: 'słońce', tail: 'ogon', body: 'ciało diplodoka', belly: 'brzuch', spots: 'łaty' }
+};
+
+/* Pochwały opisujące wysiłek albo sposób, zawsze z imieniem. */
+const PRAISE = {
+  win: ['Brawo, Leon!', 'Świetna robota, Leon!', 'Udało się, Leon!', 'Wspaniale, Leon!'],
+  careful: ['Dokładnie patrzyłeś na wzór, Leon!', 'Starannie i uważnie, Leon!', 'Uważne oczy, Leon! Prawie bez pomyłek.'],
+  persist: ['Nie poddałeś się, Leon! Brawo!', 'Było trudno, a Ty dałeś radę, Leon!', 'Ćwiczysz i idzie Ci coraz lepiej, Leon!'],
+  memory: ['Masz świetną pamięć, Leon!', 'Zapamiętałeś wszystkie kolory, Leon!'],
+  precise: ['Pewna ręka, Leon! Prawie nie wyjeżdżałeś.', 'Malowałeś powoli i dokładnie, Leon!'],
+  trace: ['Równa jazda bez zatrzymywania, Leon!', 'Prowadziłeś pewnie i spokojnie, Leon!'],
+  listen: ['Uważnie słuchałeś, Leon!', 'Wszystko tak, jak mówiłem, Leon!'],
+  count: ['Dobrze policzone, Leon!', 'Ale z Ciebie matematyk, Leon!'],
+  small: ['Świetnie!', 'Tak jest!', 'Dobrze!', 'Super!', 'Pięknie!', 'O to chodziło!']
+};
+/* Trzecia gwiazdka (premia): [zdobyta, wskazówka na następny raz]. */
+const BONUS = {
+  careful: ['Gwiazdka premii za staranność!', 'Trzecia gwiazdka czeka, gdy będzie mniej pomyłek.'],
+  memory: ['Gwiazdka premii: bez podglądania!', 'Trzecia gwiazdka czeka za malowanie bez podglądania.'],
+  precise: ['Gwiazdka premii: prawie bez wyjeżdżania!', 'Trzecia gwiazdka czeka za malowanie bez wyjeżdżania za linię.'],
+  trace: ['Gwiazdka premii: jazda bez odrywania palca!', 'Trzecia gwiazdka czeka za jazdę bez odrywania palca.'],
+  listen: ['Gwiazdka premii za uważne słuchanie!', 'Trzecia gwiazdka czeka za słuchanie bez pomyłek.'],
+  count: ['Gwiazdka premii za dokładne liczenie!', 'Trzecia gwiazdka czeka za liczenie bez pomyłek.']
+};
+
+/* ---------- Trasa po śladzie: drogi w układzie 1000 × 600 ---------- */
+/* Przesuwa i skaluje ścieżkę zapisaną samymi współrzędnymi bezwzględnymi (M, L, Q, C). */
+const TPATH = (d, dx, dy, s) => d.replace(/(-?\d+(?:\.\d+)?)[ ,](-?\d+(?:\.\d+)?)/g, (m, x, y) => `${Math.round(+x * s + dx)} ${Math.round(+y * s + dy)}`);
+/* Cyfry i litery w polu 300 × 400, kierunek kreślenia jak w szkole. */
+const GLYPHS = {
+  '0': ['M165 10 C60 10 20 110 20 200 C20 300 70 390 150 390 C230 390 280 300 280 200 C280 110 240 10 165 10'],
+  '1': ['M70 110 L210 10 L210 390'],
+  '2': ['M30 100 C40 20 120 5 160 10 C250 20 280 100 240 170 C200 240 90 300 30 390 L280 390'],
+  '3': ['M40 60 C90 0 250 0 250 95 C250 160 190 190 130 190 C230 190 280 240 280 290 C280 370 200 392 150 392 C100 392 50 375 30 350'],
+  '4': ['M190 10 L20 270 L280 270', 'M210 150 L210 390'],
+  '5': ['M60 10 L40 190 C120 140 270 150 270 270 C270 360 200 392 140 392 C90 392 50 375 30 350', 'M60 10 L260 10'],
+  '6': ['M240 40 C200 10 160 5 130 10 C50 25 25 140 25 240 C25 340 80 392 150 392 C230 392 275 340 275 285 C275 220 225 180 155 180 C90 180 35 220 28 270'],
+  '7': ['M30 15 L270 15 L110 390'],
+  '8': ['M240 70 C230 20 180 10 150 10 C90 10 55 45 55 95 C55 150 110 180 150 195 C200 212 255 245 255 305 C255 365 205 392 150 392 C95 392 45 365 45 305 C45 245 100 212 150 195 C190 180 245 150 245 95 C245 85 243 77 240 70'],
+  '9': ['M255 110 C250 40 200 10 150 10 C80 10 40 55 40 110 C40 170 85 205 145 205 C205 205 255 170 255 110 C255 250 230 330 120 392'],
+  L: ['M60 10 L60 390 L260 390'],
+  E: ['M250 10 L60 10 L60 390 L260 390', 'M60 200 L220 200'],
+  O: ['M160 10 C60 10 15 100 15 200 C15 300 70 390 150 390 C240 390 285 300 285 200 C285 100 250 10 160 10'],
+  N: ['M40 390 L40 10 L260 390 L260 10']
+};
+const glyph = (ch) => GLYPHS[ch].map((d) => TPATH(d, 350, 100, 1));
+const TRACES = [
+  { id: 'r-autostrada', name: 'Autostrada', topic: 'Proste linie', w: 120, paths: ['M100 300 L900 300'] },
+  { id: 'r-zjazd', name: 'Zjazd w dół', topic: 'Proste linie', w: 120, paths: ['M500 70 L500 530'], dino: true },
+  { id: 'r-zjezdzalnia', name: 'Zjeżdżalnia', topic: 'Proste linie', w: 110, paths: ['M150 100 L850 500'] },
+  { id: 'r-schody', name: 'Schody', topic: 'Proste linie', w: 100, paths: ['M100 520 L300 520 L300 400 L500 400 L500 280 L700 280 L700 160 L900 160'], dino: true },
+  { id: 'r-pagorki', name: 'Pagórki', topic: 'Łuki i fale', w: 100, paths: ['M60 440 Q210 120 360 440 Q510 120 660 440 Q810 120 960 440'] },
+  { id: 'r-rondo', name: 'Rondo', topic: 'Łuki i fale', w: 100, paths: ['M500 90 C385 90 290 185 290 300 C290 415 385 510 500 510 C615 510 710 415 710 300 C710 185 615 90 525 90'] },
+  { id: 'r-fale', name: 'Fale', topic: 'Łuki i fale', w: 90, paths: ['M60 300 C140 150 220 150 300 300 C380 450 460 450 540 300 C620 150 700 150 780 300 C860 450 920 430 950 380'], dino: true },
+  { id: 'r-petle', name: 'Pętle', topic: 'Łuki i fale', w: 80, paths: ['M60 420 C160 420 220 340 220 260 C220 170 130 170 130 260 C130 350 220 420 340 420 C440 420 500 340 500 260 C500 170 410 170 410 260 C410 350 500 420 620 420 C720 420 780 340 780 260 C780 170 690 170 690 260 C690 350 780 420 940 420'] },
+  { id: 'r-zygzak', name: 'Zygzak', topic: 'Szlaczki', w: 75, paths: ['M60 390 L160 210 L260 390 L360 210 L460 390 L560 210 L660 390 L760 210 L860 390 L940 250'] },
+  { id: 'r-falbanka', name: 'Falbanka', topic: 'Szlaczki', w: 75, paths: ['M60 210 C60 410 220 410 220 210 C220 410 380 410 380 210 C380 410 540 410 540 210 C540 410 700 410 700 210 C700 410 860 410 860 210'], dino: true },
+  { id: 'r-kopulki', name: 'Kopułki', topic: 'Szlaczki', w: 75, paths: ['M60 400 C60 190 220 190 220 400 C220 190 380 190 380 400 C380 190 540 190 540 400 C540 190 700 190 700 400 C700 190 860 190 860 400'] },
+  { id: 'r-slimaczki', name: 'Ślimaczki', topic: 'Szlaczki', w: 70, paths: ['M60 400 C130 400 190 340 190 280 C190 215 120 215 120 280 C120 350 180 400 260 400 C330 400 390 340 390 280 C390 215 320 215 320 280 C320 350 380 400 460 400 C530 400 590 340 590 280 C590 215 520 215 520 280 C520 350 580 400 660 400 C730 400 790 340 790 280 C790 215 720 215 720 280 C720 350 780 400 940 400'], dino: true }
+];
+'0123456789'.split('').forEach((ch, i) => TRACES.push({ id: 'r-cyfra-' + ch, name: 'Cyfra ' + ch, topic: 'Cyfry', w: 68, paths: glyph(ch), dino: i % 2 === 1 }));
+'LEON'.split('').forEach((ch, i) => TRACES.push({ id: 'r-litera-' + ch, name: 'Litera ' + ch, topic: 'Litery imienia', w: 68, paths: glyph(ch), dino: i % 2 === 1 }));
+TRACES.push({ id: 'r-leon', name: 'LEON', topic: 'Litery imienia', w: 56, name2: 'Napisałeś swoje imię!',
+  paths: [].concat(...'LEON'.split('').map((ch, i) => GLYPHS[ch].map((d) => TPATH(d, 110 + i * 220, 170, 0.62)))) });
+LEVELS.trace = TRACES.map((t) => Object.assign({ theme: 'czysty' }, t));
+
+/* ---------- Słuchaj i maluj ---------- */
+/* Słowa do zabawy w pierwszą głoskę: obrazek Twemoji → [słowo, głoska]. */
+const WORDS = {
+  'tw-1f418': ['słoń', 's'], 'tw-1f989': ['sowa', 's'], 'tw-1f31e': ['słońce', 's'], 'tw-1f6a2': ['statek', 's'], 'tw-2708': ['samolot', 's'], 'tw-1f409': ['smok', 's'],
+  'tw-1f382': ['tort', 't'], 'tw-1f69c': ['traktor', 't'], 'tw-1f308': ['tęcza', 't'], 'tw-1f353': ['truskawka', 't'],
+  'tw-1f431': ['kotek', 'k'], 'tw-1f980': ['krab', 'k'], 'tw-1f451': ['korona', 'k'], 'tw-1f40a': ['krokodyl', 'k'],
+  'tw-1f981': ['lew', 'l'], 'tw-1f98a': ['lis', 'l'], 'tw-1f366': ['lody', 'l'], 'tw-1f682': ['lokomotywa', 'l'],
+  'tw-1f988': ['rekin', 'r'], 'tw-1f420': ['rybka', 'r'], 'tw-1f680': ['rakieta', 'r'], 'tw-1f916': ['robot', 'r'],
+  'tw-1f436': ['piesek', 'p'], 'tw-1f427': ['pingwin', 'p'], 'tw-1f369': ['pączek', 'p'], 'tw-1f334': ['palma', 'p'],
+  'tw-1f98b': ['motyl', 'm'], 'tw-1f438': ['żaba', 'ż'], 'tw-1f422': ['żółw', 'ż']
+};
+const LISTEN = [
+  { id: 's-auto', name: 'Auto', topic: 'Jedno polecenie', kind: 'say', scheme: 'auto1', palette: ['red', 'yellow', 'sky', 'black', 'green', 'blue'],
+    tasks: [{ p: 'body', c: 'green' }, { p: 'windows', c: 'sky' }, { p: 'wheels', c: 'black' }, { p: 'stripe', c: 'yellow' }, { p: 'hubs', c: 'red' }] },
+  { id: 's-stego', name: 'Stegozaur', topic: 'Jedno polecenie', kind: 'say', scheme: 'stego1', palette: ['green', 'yellow', 'orange', 'blue', 'purple', 'red'],
+    tasks: [{ p: 'body', c: 'blue' }, { p: 'plates', c: 'red' }, { p: 'belly', c: 'yellow' }, { p: 'egg', c: 'green' }, { p: 'spots', c: 'purple' }] },
+  { id: 's-truck', name: 'Ciężarówka', topic: 'Dwa polecenia naraz', kind: 'say', per: 2, scheme: 'truck1', palette: ['blue', 'yellow', 'red', 'sky', 'black', 'green', 'orange'],
+    tasks: [{ p: 'cargo', c: 'orange' }, { p: 'cab', c: 'blue' }, { p: 'band', c: 'yellow' }, { p: 'window', c: 'sky' }, { p: 'wheels', c: 'black' }, { p: 'hubs', c: 'red' }] },
+  { id: 's-diplo', name: 'Diplodok', topic: 'Dwa polecenia naraz', kind: 'say', per: 2, scheme: 'diplo1', palette: ['yellow', 'green', 'red', 'orange', 'brown', 'purple'],
+    tasks: [{ p: 'sun', c: 'yellow' }, { p: 'body', c: 'purple' }, { p: 'tail', c: 'green' }, { p: 'belly', c: 'orange' }] },
+  { id: 's-truck-gdzie', name: 'Ciężarówka', topic: 'Gdzie to jest?', kind: 'say', scheme: 'truck1', palette: ['blue', 'yellow', 'red', 'sky', 'black', 'green'],
+    tasks: [{ p: 'wheels', c: 'black', say: 'Pomaluj na czarno to, co jest pod ciężarówką.' },
+      { p: 'cargo', c: 'green', say: 'Pomaluj na zielono to, co jest za kabiną, z tyłu ciężarówki.' },
+      { p: 'cab', c: 'red', say: 'Pomaluj na czerwono to, co jest z przodu ciężarówki.' },
+      { p: 'band', c: 'yellow', say: 'Pomaluj na żółto pas, który jest na środku skrzyni.' },
+      { p: 'window', c: 'sky', say: 'Pomaluj na jasnoniebiesko to, co jest w kabinie, nad kołem.' }] },
+  { id: 's-diplo-gdzie', name: 'Diplodok', topic: 'Gdzie to jest?', kind: 'say', scheme: 'diplo1', palette: ['yellow', 'green', 'blue', 'orange', 'brown', 'red'],
+    tasks: [{ p: 'sun', c: 'yellow', say: 'Pomaluj na żółto to, co świeci na niebie, nad ogonem.' },
+      { p: 'tail', c: 'brown', say: 'Pomaluj na brązowo to, co jest z tyłu dinozaura.' },
+      { p: 'belly', c: 'orange', say: 'Pomaluj na pomarańczowo to, co jest na dole, między nogami.' },
+      { p: 'body', c: 'green', say: 'Pomaluj na zielono to, co zostało: szyję, głowę i nogi.' }] },
+  { id: 's-gloska-1', name: 'Pierwsza głoska', topic: 'Głoski', kind: 'sound', palette: ['green', 'yellow', 'blue', 'red'],
+    rounds: [
+      { s: 't', ref: 'tata', c: 'green', cards: ['tw-1f382', 'tw-1f98a', 'tw-1f69c', 'tw-1f989', 'tw-1f308', 'tw-1f420'] },
+      { s: 'l', ref: 'lampa', c: 'yellow', cards: ['tw-1f981', 'tw-1f431', 'tw-1f366', 'tw-1f916', 'tw-1f418', 'tw-1f98a'] },
+      { s: 'r', ref: 'rower', c: 'blue', cards: ['tw-1f988', 'tw-1f98b', 'tw-1f680', 'tw-1f382', 'tw-1f916', 'tw-1f438'] }] },
+  { id: 's-gloska-2', name: 'Pierwsza głoska', topic: 'Głoski', kind: 'sound', palette: ['blue', 'red', 'orange', 'green'],
+    rounds: [
+      { s: 's', ref: 'sok', c: 'blue', cards: ['tw-1f418', 'tw-1f989', 'tw-1f98a', 'tw-1f980', 'tw-1f6a2', 'tw-1f369'] },
+      { s: 'k', ref: 'kura', c: 'red', cards: ['tw-1f980', 'tw-1f451', 'tw-1f981', 'tw-1f436', 'tw-1f431', 'tw-1f382'] },
+      { s: 'p', ref: 'pomidor', c: 'orange', cards: ['tw-1f436', 'tw-1f427', 'tw-1f366', 'tw-1f420', 'tw-1f334', 'tw-1f916'] }] },
+  { id: 's-mix-stego', name: 'Stegozaur', topic: 'Mieszanie farb', kind: 'mix', scheme: 'stego1',
+    tasks: [{ p: 'body', c: 'green' }, { p: 'plates', c: 'orange' }, { p: 'belly', c: 'pink' }, { p: 'egg', c: 'sky' }] },
+  { id: 's-mix-auto', name: 'Auto', topic: 'Mieszanie farb', kind: 'mix', scheme: 'auto1',
+    tasks: [{ p: 'body', c: 'purple' }, { p: 'windows', c: 'sky' }, { p: 'stripe', c: 'orange' }, { p: 'wheels', c: 'grey' }] }
+];
+LEVELS.listen = LISTEN.map((l) => Object.assign({ theme: 'dzungla' }, l));
+
+/* ---------- Rytmy i liczenie ---------- */
+const COUNT_COLORS = ['red', 'blue', 'yellow', 'green'];
+LEVELS.count = [
+  { id: 'l-park5', name: 'Parking do 5', topic: 'Liczę do 10', board: 'park', max: 5 },
+  { id: 'l-parada-ab', name: 'Parada: dwa kolory', topic: 'Liczę do 10', board: 'parade', units: ['AB'] },
+  { id: 'l-liscie5', name: 'Liście do 5', topic: 'Liczę do 10', board: 'feed', max: 5 },
+  { id: 'l-park10', name: 'Parking do 10', topic: 'Liczę do 10', board: 'park', max: 10 },
+  { id: 'l-parada-abc', name: 'Parada: trzy kolory', topic: 'Liczę do 10', board: 'parade', units: ['ABC', 'AAB', 'ABB'] },
+  { id: 'l-liscie10', name: 'Liście do 10', topic: 'Liczę do 10', board: 'feed', max: 10 },
+  { id: 'l-duze-male', name: 'Duże i małe', topic: 'Sortowanie', board: 'park', sort: 'size' },
+  { id: 'l-dwie-cechy', name: 'Dwie cechy', topic: 'Sortowanie', board: 'park', sort: 'two' },
+  { id: 'l-parada-dino', name: 'Parada: auta i dinozaury', topic: 'Sortowanie', board: 'parade', units: ['AB', 'ABC', 'AAB'], kinds: true },
+  { id: 'l-liscie20', name: 'Liście do 20', topic: 'Liczę do 20', board: 'feed', max: 20, big: true },
+  { id: 'l-park20', name: 'Parking do 15', topic: 'Liczę do 20', board: 'park', max: 15, big: true }
+].map((l) => Object.assign({ theme: 'warsztat' }, l));

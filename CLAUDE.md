@@ -19,20 +19,33 @@ The game is a plain web app (PWA) that is added to the iPad home screen from Saf
 
 ## Game modes (decided with Rafał)
 
-1. **Mozaika** (`mosaic`): paint a tile grid to match a small pattern. Variants: tap single tiles, drag a finger over many tiles, and "po numerach" (each tile shows the paint number).
-2. **Stuknij i pomaluj** (`tap`): one tap fills a whole part of the picture with the selected colour. Jungle look, no spoken hints in normal levels, a "zostało" counter. Add-on "z pamięci": the pattern hides after 12 s (or on "Zapamiętałem!"), 2 peeks allowed and each costs a star.
-3. **Maluj palcem** (`paint`): fill each part with a finger or stylus; paint never leaves the part ("magiczna krawędź"). "Precyzja" levels stop the stroke and count a slip when the finger leaves the part. A part completes itself only after real pixel coverage of **90 %** (60 % for small parts). Rafał said the earlier auto-complete was too fast, so do not lower these thresholds without asking.
-4. **Wolne malowanie** (`free`): free painting with 3 brush sizes, eraser, undo, clear and stamps (star, dino paw, heart). Includes a blank sheet.
+1. **Mozaika** (`mosaic`): paint a tile grid to match a small pattern. Variants: tap single tiles, drag a finger over many tiles, "po numerach" (each tile shows the paint number, the voice reads it on tap) and "lustro" (`mirror: true`, the left half is given, Leon paints the mirrored right half).
+2. **Stuknij i pomaluj** (`tap`): one tap fills a whole part of the picture with the selected colour. Jungle look, a "zostało" counter. Add-on "z pamięci": the pattern hides after `settings.memSec` seconds (starts at 15, −2 after a level without peeking, +2 after peeking, range 8–20) or on "Zapamiętałem!". Peeking is unlimited and free; the bonus star is for no peeking.
+3. **Maluj palcem** (`paint`): fill each part with a finger or stylus; paint never leaves the part ("magiczna krawędź"). "Precyzja" levels count a slip each time the finger leaves the part but do not stop the stroke; after 3 slips in a row the game suggests the thick brush. A part completes itself only after real pixel coverage of **90 %** (60 % for small parts). Rafał said the earlier auto-complete was too fast, so do not lower these thresholds without asking. A grip picture is shown on first use; a direction hint (left to right, top to bottom) is drawn over the largest part.
+4. **Wolne malowanie** (`free`): free painting with 3 brush sizes, eraser, undo, clear and stamps (star, dino paw, heart). Includes a blank sheet. "Gotowe! Zapisz" stores the picture in the on-device gallery "Moje obrazki" (IndexedDB `leon-galeria`).
+5. **Trasa po śladzie** (`trace`, `js/tryby-nowe.js`): drag a car (or dino paw) along a road from the green dot to the finish. Off-road only pauses the car; lifting the finger mid-stroke costs the bonus star. Paths are in a 1000 × 600 box; digits and letters use school stroke order (`GLYPHS` in `data.js`, absolute M/L/Q/C only).
+6. **Słuchaj i maluj** (`listen`): no pattern, the voice says what to paint. Kinds: `say` (one or `per: 2` instructions, optional custom `say` text for position words), `sound` (cards with pictures, find words starting like a reference word; `WORDS` in `data.js`), `mix` (mix two base paints in a cup, `MIX` table).
+7. **Rytmy i liczenie** (`count`): boards `park` (count or sort cars by size / colour), `parade` (continue a pattern AB, ABC, AAB, ABB) and `feed` (more / less / equal leaves). Levels with `big: true` (numbers above 10) are hidden unless the parent sets "do 20".
+
+### Rules agreed after the development consilium (Dec 2026)
+
+- **Stars:** finishing a level always gives 2 stars; the 3rd is a mode bonus (`BONUS` in `data.js`). Mistakes never take stars away.
+- **Scaffolding:** the 2nd mistake on the same spot makes the right paint pulse, the 3rd makes the voice say the colour (`scaffold()` in `app.js`). This is the only spoken hint in normal tap levels.
+- **Praise** describes effort or strategy and always uses Leon's name (`PRAISE` in `data.js`).
+- **Voice:** every game screen has the yellow ear button that repeats the instruction (`f.instruct()` sets it). Picking a paint says its colour name (`colorName()` also names `#hex` colours).
+- **Colour symbols:** optional patterns on paints (parent panel) so the game works with weaker colour vision. Patterns are per palette index (`SYM` in `app.js`).
+- **Parent panel:** hold "Cześć, Leon!" in the menu for 3 s. Session length (default 20 min, then the sleepy dino suggests a break and a day summary), symbols, number range, visible modes, grip picture, reset.
 
 Difficulty idea agreed earlier (for adding levels): easy ≈ 5 parts / 4 colours, medium 6–8 parts / 6 colours, hard 8–10 parts incl. small ones and similar shades, then "z pamięci", then "mistrz" (spoken description + colour mixing, not built yet).
 
 ## Code map
 
-- `index.html`: shell, PWA meta tags, loads the scripts in order: `data.js`, `pictures-twemoji.js`, `app.js`.
+- `index.html`: shell, PWA meta tags, loads the scripts in order: `data.js`, `pictures-twemoji.js`, `app.js`, `tryby-nowe.js`. The menu starts on `DOMContentLoaded`, after all scripts.
 - `css/style.css`: all styles. Four visual themes via CSS variables: `theme-warsztat` (workshop, beige), `theme-dzungla` (jungle, green), `theme-czysty` (clean, light), `theme-wyscig` (race track, dark).
-- `js/data.js`: colours `C`, hand-drawn `PICTURES` (car, race car, truck, stegosaurus, diplodocus), colour `SCHEMES`, `MOSAICS`, `LEVELS` per mode, `MODES`, `FREE_COLORS`.
+- `js/data.js`: colours `C`, hand-drawn `PICTURES` (car, race car, truck, stegosaurus, diplodocus), colour `SCHEMES`, `MOSAICS`, `LEVELS` per mode, `MODES`, `FREE_COLORS`, and the data for the newer modes: `PRAISE`, `BONUS`, `C_NA`, `C_AUTA`, `NUM_WORDS`, `MIX`, `PART_NAMES`, `GLYPHS`/`TRACES`, `WORDS`/`LISTEN`, count levels.
 - `js/pictures-twemoji.js`: **generated, do not edit by hand.** 55 Twemoji pictures in 11 topics converted to colourable parts, plus the code that appends them to `LEVELS` with a `topic`.
-- `js/app.js`: everything else: screens (menu, level list, game), the four modes, sound (Web Audio), Polish voice (`speechSynthesis`, `pl-PL`), stars in `localStorage` (`leon-postepy`, `leon-ustawienia`), confetti.
+- `js/app.js`: screens (menu, level list, game, gallery, parent panel, day summary), the first four modes, sound (Web Audio), Polish voice (`speechSynthesis`, `pl-PL`), stars and settings in `localStorage` (`leon-postepy`, `leon-ustawienia`, `leon-sesja`, `leon-dzis`), confetti. It exposes `window.Leon` (helpers + `register(modeId, fn)`, `play`, `showMenu`) for other mode files and for tests.
+- `js/tryby-nowe.js`: the modes `trace`, `listen`, `count`, registered through `Leon.register`.
 - `sw.js`, `manifest.webmanifest`, `icons/`: offline cache and home-screen icon.
 - `tools/` (if present): the converter that produced `pictures-twemoji.js`.
 

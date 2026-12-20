@@ -1,0 +1,406 @@
+/* Kolory Leona: trzy tryby rozwojowe (plan konsylium).
+   Trasa po śladzie (grafomotoryka), Słuchaj i maluj (mowa, słuchanie, głoski), Rytmy i liczenie (matematyka). */
+(() => {
+  'use strict';
+  const L = window.Leon;
+  const { el, hex, pick, shuffle, speak, speakList, sfx } = L;
+  const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const pulse = (node) => { node.classList.remove('pulse'); void node.getBoundingClientRect(); node.classList.add('pulse'); setTimeout(() => node.classList.remove('pulse'), 1600); };
+
+  /* ======================= TRASA PO ŚLADZIE ======================= */
+  const TRAIL_COLORS = ['red', 'orange', 'yellow', 'green', 'blue', 'purple'];
+  const STEP = 5;
+  function playTrace(lv, idx) {
+    const W = lv.w, n = lv.paths.length, dino = !!lv.dino, k = W / 100;
+    const who = dino ? 'dinozaura' : 'auto', whoN = dino ? 'dinozaur' : 'auto';
+    const f = L.frame('trace', lv, dino ? 'Śladami dinozaura' : 'Trasa');
+    const info = el(`<div class="panel"><div class="panel-title">${n > 1 ? 'Kreska' : 'Trasa'}</div><div class="big-num">1 / ${n}</div><div class="note">Prowadź palcem ${who} od zielonej kropki do mety. Nie odrywaj palca!</div></div>`);
+    f.side.append(info);
+    const pal = L.palette(f.tray, TRAIL_COLORS, false, () => { if (i === 0) trails[si].setAttribute('stroke', hex(pal.key)); paintMover(); });
+    const road = dino
+      ? lv.paths.map((d) => `<path d="${d}" stroke="#f1deb0" stroke-width="${W}"/>`).join('')
+      : lv.paths.map((d) => `<path d="${d}" stroke="#8d939c" stroke-width="${W}"/>`).join('') + lv.paths.map((d) => `<path d="${d}" stroke="#ffffff" stroke-width="4" stroke-dasharray="18 22"/>`).join('');
+    f.stage.innerHTML = `<svg class="trace" viewBox="0 0 1000 600" role="img" aria-label="Trasa">
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round">${road}</g><g class="prints"></g><g class="arrows"></g>
+      <g class="trails" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".88">${lv.paths.map((d) => `<path d="${d}" stroke="${hex(pal.key)}" stroke-width="${Math.round(W * 0.42)}" stroke-dasharray="0 100000"/>`).join('')}</g>
+      <g class="marks"></g><g class="mover"><g class="pulse-box"><g class="mv-in"></g></g></g></svg>`;
+    const svg = f.stage.firstElementChild, trails = [...svg.querySelectorAll('.trails path')], mover = svg.querySelector('.mover'), mvIn = svg.querySelector('.mv-in'), pbox = svg.querySelector('.pulse-box');
+    // punkty co kilka jednostek wzdłuż każdej kreski
+    const pts = trails.map((p) => { const tot = p.getTotalLength(), a = []; for (let l = 0; l <= tot; l += STEP) { const q = p.getPointAtLength(l); a.push({ x: q.x, y: q.y, l }); } const e = p.getPointAtLength(tot); a.push({ x: e.x, y: e.y, l: tot }); return a; });
+    const angleAt = (arr, j) => { const a = arr[Math.max(0, j - 3)], b = arr[Math.min(arr.length - 1, j + 3)]; return Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI; };
+    let arrows = '', prints = '', marks = '';
+    pts.forEach((arr, s) => {
+      const tot = arr[arr.length - 1].l;
+      for (let l = 70; l < tot - 40; l += 130) { const j = Math.round(l / STEP), p = arr[j]; arrows += `<path d="M-9 -11 L7 0 L-9 11" transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${angleAt(arr, j).toFixed(1)}) scale(${Math.max(0.7, k)})" fill="none" stroke="${dino ? '#c9a96a' : '#ffffff'}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`; }
+      if (dino) for (let l = 30, side = 1; l < tot; l += 46, side = -side) {
+        const j = Math.round(l / STEP), p = arr[j], a = angleAt(arr, j) * Math.PI / 180, ox = -Math.sin(a) * W * 0.18 * side, oy = Math.cos(a) * W * 0.18 * side;
+        prints += `<g transform="translate(${(p.x + ox).toFixed(1)} ${(p.y + oy).toFixed(1)}) rotate(${(a * 180 / Math.PI + 90).toFixed(1)}) scale(${k * 0.9})" fill="#d7bd84"><ellipse cx="0" cy="4" rx="7" ry="6"/><circle cx="-7" cy="-5" r="3"/><circle cx="0" cy="-8" r="3"/><circle cx="7" cy="-5" r="3"/></g>`;
+      }
+      const st = arr[0];
+      marks += `<g class="start" data-s="${s}" transform="translate(${st.x} ${st.y})"><circle r="${W * 0.36}" fill="#43a047" stroke="#ffffff" stroke-width="5"/>${n > 1 ? `<text y="${W * 0.13}" text-anchor="middle" font-size="${W * 0.38}" font-weight="900" fill="#ffffff">${s + 1}</text>` : ''}</g>`;
+    });
+    const end = pts[n - 1][pts[n - 1].length - 1];
+    marks += `<g class="finish" transform="translate(${end.x} ${end.y}) scale(${Math.max(0.6, k)})">${dino
+      ? '<ellipse rx="26" ry="34" fill="#fff7e0" stroke="#2b2b2b" stroke-width="5"/><circle cx="-8" cy="-8" r="5" fill="#8bc34a"/><circle cx="9" cy="10" r="6" fill="#8bc34a"/>'
+      : '<rect x="-22" y="-34" width="44" height="64" rx="8" fill="#e63b2e" stroke="#2b2b2b" stroke-width="5"/><rect x="-13" y="-24" width="26" height="18" rx="3" fill="#ffffff"/><path d="M22 -14 h10 v34" stroke="#2b2b2b" stroke-width="5" fill="none"/>'}</g>`;
+    svg.querySelector('.arrows').innerHTML = arrows; svg.querySelector('.prints').innerHTML = prints; svg.querySelector('.marks').innerHTML = marks;
+    function paintMover() {
+      const c = hex(pal.key);
+      mvIn.innerHTML = dino
+        ? `<g transform="rotate(90) scale(${k * 2.2})" fill="${c}" stroke="#1f2733" stroke-width="2"><ellipse cx="0" cy="4" rx="7" ry="6"/><circle cx="-7" cy="-5" r="3"/><circle cx="0" cy="-8" r="3"/><circle cx="7" cy="-5" r="3"/></g>`
+        : `<g transform="scale(${k})"><rect x="-38" y="-23" width="76" height="46" rx="14" fill="${c}" stroke="#1f2733" stroke-width="5"/><rect x="8" y="-17" width="16" height="34" rx="5" fill="#bfe6ff" stroke="#1f2733" stroke-width="3"/><rect x="-28" y="-17" width="12" height="34" rx="4" fill="#bfe6ff" stroke="#1f2733" stroke-width="3"/></g>`;
+    }
+    paintMover();
+    let si = 0, i = 0, active = null, off = false, stops = 0, strays = 0, done = false;
+    const totalLen = pts.reduce((a, arr) => a + arr[arr.length - 1].l, 0);
+    function place() {
+      const arr = pts[si], p = arr[i];
+      mover.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${angleAt(arr, i).toFixed(1)})`);
+      trails[si].setAttribute('stroke-dasharray', `${p.l.toFixed(1)} 100000`);
+      const doneLen = pts.slice(0, si).reduce((a, x) => a + x[x.length - 1].l, 0) + p.l;
+      f.setProgress(Math.round(doneLen / totalLen * 100) + '%');
+      svg.querySelectorAll('.start').forEach((m) => m.classList.toggle('current', +m.dataset.s === si));
+      info.querySelector('.big-num').textContent = `${Math.min(si + 1, n)} / ${n}`;
+    }
+    place();
+    f.instruct(n > 1 ? `Prowadź ${who} po śladzie. Zacznij od kropki z numerem 1.` : `Prowadź ${who} po drodze, aż do mety!`,
+      n > 1 ? `Prowadź ${who} po śladzie, w stronę strzałek. Ta trasa ma ${n === 2 ? 'dwie kreski' : n + ' kresek'}. Zacznij od zielonej kropki z numerem jeden.` : `Prowadź ${who} palcem po drodze, w stronę strzałek, aż do mety.`);
+    const pt = (e) => { const m = svg.getScreenCTM().inverse(), p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m); return [p.x, p.y]; };
+    const dist = (p, x, y) => Math.hypot(p.x - x, p.y - y);
+    function advance(x, y) {
+      const arr = pts[si], look = Math.ceil(W * 1.6 / STEP); let best = i, bd = 1e9;
+      for (let j = i; j <= Math.min(arr.length - 1, i + look); j++) { const d = dist(arr[j], x, y); if (d < bd) { bd = d; best = j; } }
+      if (bd < W * 0.75) { i = Math.max(i, best); if (off) { off = false; f.say(pick(PRAISE.small)); } }
+      else if (!off && dist(arr[i], x, y) > W * 1.1) { off = true; strays++; sfx.soft(); f.say(`Wróć na drogę, tam gdzie ${whoN}!`); pulse(pbox); }
+    }
+    function strokeDone() {
+      trails[si].removeAttribute('stroke-dasharray'); active = null; sfx.ok(); si++;
+      if (si === n) {
+        done = true; f.setProgress('100%');
+        const t = lv.name2 || (dino ? 'Dinozaur znalazł jajo!' : 'Auto zatankowane!');
+        f.say(t);
+        setTimeout(() => L.finish('trace', idx, { kind: 'trace', bonus: stops === 0, mistakes: stops + Math.floor(strays / 3), text: t + ' Brawo, Leon!' }), 700);
+        return;
+      }
+      i = 0; trails[si].setAttribute('stroke', hex(pal.key)); place();
+      f.instruct(`Teraz kreska numer ${si + 1}.`, `Świetnie! Teraz kreska numer ${si + 1}. Zacznij od zielonej kropki.`);
+    }
+    svg.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); if (done || active !== null) return;
+      const [x, y] = pt(e);
+      if (dist(pts[si][i], x, y) < W * 0.95) {
+        active = e.pointerId; off = false; try { svg.setPointerCapture(e.pointerId); } catch (x2) { /* nic */ }
+        if (i === 0) trails[si].setAttribute('stroke', hex(pal.key));
+      } else { sfx.soft(); f.say(`Zacznij tam, gdzie stoi ${whoN}!`); pulse(pbox); }
+    });
+    svg.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== active) return;
+      const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+      for (const ev of (evs.length ? evs : [e])) { const [x, y] = pt(ev); advance(x, y); }
+      place();
+      if (i >= pts[si].length - 2) strokeDone();
+    });
+    const up = (e) => {
+      if (e.pointerId !== active) return; active = null;
+      if (!done && i > 0) { stops++; f.say(`Dokończ trasę. Zacznij tam, gdzie stoi ${whoN}.`); pulse(pbox); }
+    };
+    svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
+  }
+
+  /* ======================= SŁUCHAJ I MALUJ ======================= */
+  const partName = (pic, k) => (PART_NAMES[pic] && PART_NAMES[pic][k]) || 'tę część';
+  function playListen(lv, idx) {
+    if (lv.kind === 'sound') return playSound(lv, idx);
+    const base = SCHEMES[lv.scheme], pic = PICTURES[base.pic], isMix = lv.kind === 'mix';
+    const autoK = new Set(L.analyze(pic).parts.filter((p) => p.auto).map((p) => p.k));
+    const tasks = lv.tasks.filter((t) => !autoK.has(t.p) && pic.parts.some((p) => p.k === t.p));
+    const map = Object.assign({}, base.map); tasks.forEach((t) => { map[t.p] = t.c; });
+    const sc = { pic: base.pic, map }, taskK = new Set(tasks.map((t) => t.p));
+    const pre = new Set(pic.parts.map((p) => p.k).filter((k) => !taskK.has(k)));
+    const keys = isMix ? MIX_BASE : lv.palette;
+    const f = L.frame('listen', lv, isMix ? 'Mieszanie farb' : 'Słuchaj');
+    const earBig = el(`<button class="ear-big" aria-label="Powtórz polecenie">${L.IC.ear}<span>Powtórz</span></button>`);
+    earBig.onclick = () => { sfx.pick(); f.repeat(); };
+    f.side.append(el(`<div class="panel"><div class="panel-title">Bez wzoru</div><div class="note">${isMix ? 'Zmieszaj dwie farby w kubku, potem stuknij w obrazek.' : 'Posłuchaj, co pomalować. Ucho powtarza polecenie.'}</div></div>`), earBig);
+    let cup = null;
+    if (isMix) {
+      cup = el('<div class="panel cup"><div class="panel-title">Kubek</div><div class="cup-row"><span class="drop"></span><b>+</b><span class="drop"></span><b>=</b><span class="res"></span></div><button class="wide-btn">Wylej</button></div>');
+      f.side.append(cup);
+    }
+    const drops = []; let mixed = null;
+    const mixOf = (a, b) => a === b ? a : MIX[[a, b].sort().join('+')] || 'brown';
+    function renderCup() {
+      if (!cup) return;
+      const ds = cup.querySelectorAll('.drop');
+      ds.forEach((d, j) => { d.style.background = drops[j] ? hex(drops[j]) : ''; d.classList.toggle('full', !!drops[j]); });
+      const r = cup.querySelector('.res'); r.style.background = mixed ? hex(mixed) : ''; r.classList.toggle('full', !!mixed);
+    }
+    const emptyCup = () => { drops.length = 0; mixed = null; renderCup(); };
+    if (cup) cup.querySelector('.wide-btn').onclick = () => { sfx.pick(); emptyCup(); };
+    const pal = L.palette(f.tray, keys, false, (k) => {
+      if (!isMix) return;
+      if (drops.length === 2) emptyCup();
+      drops.push(k); if (drops.length === 2) { mixed = mixOf(drops[0], drops[1]); const mx = mixed; setTimeout(() => speak(`Wyszedł kolor ${C[mx][1]}!`), 500); }
+      renderCup();
+    });
+    renderCup();
+    f.stage.innerHTML = L.pictureSVG(sc, { blank: true, ink: L.getInk(lv.theme), sw: 7, auto: pre, sym: keys });
+    const svg = f.stage.firstElementChild;
+    const per = lv.per || 1, groups = []; for (let j = 0; j < tasks.length; j += per) groups.push(tasks.slice(j, j + per));
+    let gi = 0, pending = [], mistakes = 0, finished = false; const filled = new Set(), tries = {};
+    const sayTask = (t) => t.say || `Pomaluj ${partName(base.pic, t.p)} ${C_NA[t.c]}.`;
+    function startGroup() {
+      pending = groups[gi].slice();
+      f.setProgress(`${filled.size} / ${tasks.length}`);
+      if (isMix) { const t = pending[0]; f.instruct(`Zrób kolor ${C[t.c][1]} i pomaluj ${partName(base.pic, t.p)}.`); return; }
+      if (pending.length === 1) f.instruct(sayTask(pending[0]));
+      else { const [a, b] = pending; f.instruct(`Pomaluj ${partName(base.pic, a.p)} ${C_NA[a.c]}, a ${partName(base.pic, b.p)} ${C_NA[b.c]}.`); }
+    }
+    startGroup();
+    svg.addEventListener('pointerdown', (e) => {
+      const p = e.target.closest && e.target.closest('.part'); if (!p || finished) return;
+      const k = p.dataset.k; if (filled.has(k)) return;
+      const t = pending.find((x) => x.p === k);
+      if (!t) { mistakes++; sfx.bad(); f.shake(); f.say('Posłuchaj jeszcze raz, co pomalować.'); setTimeout(() => f.repeat(true), 300); return; }
+      const key = isMix ? mixed : pal.key;
+      if (!key) { sfx.soft(); f.say('Najpierw zmieszaj dwie farby w kubku.'); speak('Najpierw zmieszaj dwie farby w kubku.'); return; }
+      if (key === t.c) {
+        filled.add(k); p.setAttribute('fill', L.svgFill(svg, key, keys)); sfx.ok(); f.say(pick(PRAISE.small));
+        pending = pending.filter((x) => x !== t); if (isMix) emptyCup();
+        f.setProgress(`${filled.size} / ${tasks.length}`);
+        if (!pending.length) {
+          gi++;
+          if (gi === groups.length) { finished = true; setTimeout(() => L.finish('listen', idx, { kind: 'listen', bonus: mistakes <= 1, mistakes }), 450); }
+          else setTimeout(startGroup, 700);
+        }
+        return;
+      }
+      mistakes++; sfx.bad(); f.shake();
+      if (isMix) {
+        tries[k] = (tries[k] || 0) + 1;
+        const need = Object.keys(MIX).find((x) => MIX[x] === t.c).split('+');
+        const msg = tries[k] >= 2 ? `${cap(C[t.c][1])} to ${C[need[0]][1]} i ${C[need[1]][1]}.` : `Wyszedł ${C[key][1]}, a potrzebny jest ${C[t.c][1]}. Wylej i spróbuj jeszcze raz.`;
+        f.say(msg); speak(msg); if (tries[k] >= 2) { pal.hint(need[0]); setTimeout(() => pal.hint(need[1]), 400); }
+      } else if (L.scaffold(tries, k, t.c, pal, f, `${cap(partName(base.pic, k))} ${C_NA[t.c]}. Weź kolor ${C[t.c][1]}.`) < 2) { f.say('To nie ten kolor. Posłuchaj jeszcze raz.'); setTimeout(() => f.repeat(true), 300); }
+    });
+  }
+
+  /* pierwsza głoska: karty z obrazkami */
+  function playSound(lv, idx) {
+    const f = L.frame('listen', lv, 'Głoski');
+    const earBig = el(`<button class="ear-big" aria-label="Powtórz polecenie">${L.IC.ear}<span>Powtórz</span></button>`);
+    earBig.onclick = () => { sfx.pick(); f.repeat(); };
+    const roundBox = el(`<div class="panel"><div class="panel-title">Runda</div><div class="big-num">1 / ${lv.rounds.length}</div><div class="note">Stuknij obrazek, a usłyszysz jego nazwę.</div></div>`);
+    f.side.append(roundBox, earBig);
+    const pal = L.palette(f.tray, lv.palette);
+    const board = el('<div class="cards"></div>'); f.stage.append(board);
+    let ri = 0, mistakes = 0, busy = false; const tries = {};
+    function round() {
+      const r = lv.rounds[ri], hits = r.cards.filter((id) => WORDS[id][1] === r.s); let got = 0;
+      roundBox.querySelector('.big-num').textContent = `${ri + 1} / ${lv.rounds.length}`;
+      f.setProgress(`0 / ${hits.length}`);
+      board.innerHTML = '';
+      shuffle(r.cards).forEach((id) => {
+        const c = el(`<button class="card" aria-label="${WORDS[id][0]}">${L.pictureSVG(SCHEMES[id])}</button>`);
+        c.onclick = () => {
+          if (busy || c.classList.contains('done')) return;
+          const word = WORDS[id][0];
+          if (WORDS[id][1] !== r.s) {
+            mistakes++; sfx.bad(); pulse(c);
+            const t = `${cap(word)}. ${cap(word)} nie zaczyna się tak jak ${r.ref}.`; f.say(t); speak(t); return;
+          }
+          if (pal.key !== r.c) {
+            mistakes++; sfx.bad(); pulse(c);
+            const t = `${cap(word)} pasuje! Ale pomaluj ${C_NA[r.c]}.`; f.say(t); speak(t);
+            L.scaffold(tries, id, r.c, pal, { say: () => {} }, null); return;
+          }
+          c.classList.add('done'); L.paintBg(c, r.c, lv.palette, 30); sfx.ok(); got++;
+          f.setProgress(`${got} / ${hits.length}`); speak(`${cap(word)}. Tak jest!`); f.say(`${cap(word)}: tak jest!`);
+          if (got === hits.length) {
+            busy = true; ri++;
+            setTimeout(() => {
+              busy = false;
+              if (ri === lv.rounds.length) L.finish('listen', idx, { kind: 'listen', bonus: mistakes <= 1, mistakes });
+              else round();
+            }, 1500);
+          }
+        };
+        board.append(c);
+      });
+      f.instruct(`Znajdź obrazki, które zaczynają się jak „${r.ref}”. Pomaluj je ${C_NA[r.c]}.`,
+        `Znajdź obrazki, które zaczynają się tak samo, jak słowo: ${r.ref}. Pomaluj je ${C_NA[r.c]}.`);
+    }
+    round();
+  }
+
+  /* ======================= RYTMY I LICZENIE ======================= */
+  const carSVG = (c) => L.pictureSVG({ pic: 'auto', map: { body: c, stripe: 'white', windows: 'sky', light: 'yellow', wheels: 'black', hubs: 'grey' } }, { cls: 'car-svg', sw: 12, sym: COUNT_COLORS });
+  const dinoSVG = (c, kind) => kind === 'diplo'
+    ? L.pictureSVG({ pic: 'diplodok', map: { sun: 'yellow', tail: c, body: c, belly: 'yellow', spots: 'darkgreen' } }, { cls: 'dino-svg', skip: ['sun'], sym: COUNT_COLORS })
+    : L.pictureSVG({ pic: 'stegozaur', map: { body: c, belly: 'yellow', plates: 'orange', spots: 'darkgreen', egg: 'white', eggspots: 'white' } }, { cls: 'dino-svg', skip: ['egg', 'eggspots'], sym: COUNT_COLORS });
+  const LEAF = '<svg viewBox="0 0 40 40" class="leaf"><path d="M20 37 C5 27 5 10 20 3 C35 10 35 27 20 37Z" fill="#43a047" stroke="#1b5e20" stroke-width="3"/><path d="M20 34 V9" stroke="#1b5e20" stroke-width="2.5"/></svg>';
+  const plural = (n, one, few, many) => n === 1 ? one : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? few : many;
+  const autaWord = (n, c) => (c ? (plural(n, C_AUTA[c][0], C_AUTA[c][0], C_AUTA[c][1]) + ' ') : '') + plural(n, 'auto', 'auta', 'aut');
+  const numSay = (n) => n === 1 ? 'jedno' : NUM_WORDS[n];
+
+  function playCount(lv, idx) {
+    const ROUNDS = lv.board === 'parade' ? 4 : 3;
+    const f = L.frame('count', lv, { park: 'Parking', parade: 'Parada', feed: 'Karmienie' }[lv.board]);
+    const roundBox = el(`<div class="panel"><div class="panel-title">Runda</div><div class="big-num">1 / ${ROUNDS}</div></div>`);
+    const okBtn = el('<button class="wide-btn big-ok">Gotowe!</button>');
+    f.side.append(roundBox, okBtn);
+    let ri = 0, mistakes = 0, busy = false, onOk = null;
+    okBtn.onclick = () => { if (!busy && onOk) { sfx.pick(); onOk(); } };
+    const roundWon = () => {
+      sfx.ok(); busy = true; ri++; f.say(pick(PRAISE.small));
+      setTimeout(() => { busy = false; if (ri === ROUNDS) L.finish('count', idx, { kind: 'count', bonus: mistakes <= 1, mistakes }); else next(); }, 1300);
+    };
+    const miss = () => { mistakes++; sfx.bad(); };
+    function next() {
+      roundBox.querySelector('.big-num').textContent = `${ri + 1} / ${ROUNDS}`;
+      f.setProgress(`${ri} / ${ROUNDS}`);
+      f.stage.innerHTML = '';
+      ({ park: roundPark, parade: roundParade, feed: roundFeed })[lv.board]();
+    }
+
+    /* --- parking: liczenie i sortowanie --- */
+    function roundPark() {
+      okBtn.style.display = '';
+      const cars = []; let text, say, ok;
+      if (!lv.sort) {
+        const lo = lv.max <= 5 ? 1 : lv.max <= 10 ? 3 : 8, n = rnd(lo, lv.max), c = pick(COUNT_COLORS);
+        for (let j = 0; j < n + rnd(1, 3); j++) cars.push({ c, big: true });
+        for (let j = 0; j < rnd(2, 3); j++) cars.push({ c: pick(COUNT_COLORS.filter((x) => x !== c)), big: true });
+        text = `Zaparkuj ${n} ${autaWord(n, c)}.`; say = `Zaparkuj ${numSay(n)} ${autaWord(n, c)}.`;
+        ok = (parked) => parked.length === n && parked.every((x) => x.c === c);
+        var why = (parked) => { const bad = parked.filter((x) => x.c !== c); if (bad.length) return [bad, `To auto ma inny kolor. Potrzebne są ${C_AUTA[c][0]} auta.`]; return [[], parked.length < n ? `Zaparkowałeś ${parked.length}. Potrzeba ${n}. Dodaj jeszcze.` : `Zaparkowałeś ${parked.length}. Potrzeba tylko ${n}. Jedno wyprowadź.`]; };
+      } else {
+        const big = Math.random() < 0.5, c = pick(COUNT_COLORS), two = lv.sort === 'two';
+        const match = (x) => x.big === big && (!two || x.c === c);
+        const want = rnd(2, 4); for (let j = 0; j < want; j++) cars.push({ c: two ? c : pick(COUNT_COLORS), big });
+        for (let j = 0; j < rnd(2, 3); j++) cars.push({ c: two ? c : pick(COUNT_COLORS), big: !big });
+        if (two) for (let j = 0; j < rnd(1, 2); j++) cars.push({ c: pick(COUNT_COLORS.filter((x) => x !== c)), big });
+        const label = `${big ? 'duże' : 'małe'}${two ? ' ' + C_AUTA[c][0] : ''}`;
+        text = `Zaparkuj wszystkie ${label} auta.`; say = text;
+        ok = (parked) => parked.length === cars.filter(match).length && parked.every(match);
+        var why = (parked) => { const bad = parked.filter((x) => !match(x)); if (bad.length) return [bad, `To auto nie jest ${big ? 'duże' : 'małe'}${two ? ' i ' + C_AUTA[c][0] : ''}. Wyprowadź je.`]; return [[], `Na drodze zostało jeszcze auto, które pasuje.`]; };
+      }
+      const slots = Math.max(6, cars.length - 1);
+      const board = el(`<div class="park"><div class="road-area"></div><div class="lot" style="grid-template-columns:repeat(${Math.min(slots, slots > 12 ? 9 : 6)},1fr)"></div></div>`);
+      const roadA = board.querySelector('.road-area'), lot = board.querySelector('.lot');
+      if (cars.length > 12) board.classList.add('dense');
+      for (let j = 0; j < slots; j++) lot.append(el('<div class="slot"></div>'));
+      const parkedList = () => [...lot.querySelectorAll('.car-btn')];
+      shuffle(cars).forEach((car) => {
+        const b = el(`<button class="car-btn ${car.big ? 'big' : 'small'}">${carSVG(car.c)}</button>`); b._car = car;
+        b.onclick = () => {
+          if (busy) return;
+          if (b.parentElement.classList.contains('slot')) { roadA.append(b); sfx.pick(); f.say('Wyjechało z parkingu.'); return; }
+          const free = [...lot.children].find((s) => !s.firstChild); if (!free) { sfx.soft(); f.say('Parking jest pełny.'); return; }
+          free.append(b); sfx.pick(); const k = parkedList().length; speak(NUM_WORDS[k]); f.say(`${k}`);
+        };
+        roadA.append(b);
+      });
+      f.stage.append(board);
+      f.instruct(text + ' Potem stuknij „Gotowe!”.', say + ' Potem stuknij: gotowe.');
+      onOk = () => {
+        const btns = parkedList(), parked = btns.map((b) => b._car);
+        if (ok(parked)) { roundWon(); return; }
+        miss(); busy = true;
+        const [bad, msg] = why(parked);
+        const end = () => { busy = false; bad.forEach((x) => { const b = btns[parked.indexOf(x)]; if (b) pulse(b); }); f.say(msg); speak(msg); };
+        if (!btns.length) { end(); return; }
+        speakList(btns.map((b, j) => NUM_WORDS[j + 1]), (j) => pulse(btns[j]), end);
+      };
+    }
+
+    /* --- parada: rytmy --- */
+    function roundParade() {
+      okBtn.style.display = 'none'; onOk = null;
+      const unit = pick(lv.units), letters = [...new Set(unit.split(''))], cols = shuffle(COUNT_COLORS);
+      const kinds = shuffle(['car', 'dino']);
+      const item = {}; letters.forEach((ch, j) => { item[ch] = { c: cols[j], t: lv.kinds ? kinds[j % 2] : 'car' }; });
+      const reps = unit.length === 2 ? 4 : 3, seq = []; for (let r = 0; r < reps; r++) unit.split('').forEach((ch) => seq.push(ch));
+      const hide = 2, shown = seq.length - hide;
+      const same = (a, b) => a.c === b.c && a.t === b.t;
+      const opts = letters.map((ch) => item[ch]);
+      const extra = { c: cols[letters.length] || cols[0], t: lv.kinds ? kinds[1] : 'car' };
+      if (!opts.some((o) => same(o, extra))) opts.push(extra);
+      const icon = (it) => it.t === 'car' ? carSVG(it.c) : dinoSVG(it.c);
+      const name = (it) => it.t === 'car' ? (lv.kinds ? C_AUTA[it.c][0] + ' auto' : C[it.c][1]) : C[it.c][1] + ' dinozaur';
+      const board = el('<div class="parade"><div class="row"></div><div class="choices"></div></div>');
+      const row = board.querySelector('.row');
+      const cells = seq.map((ch, j) => { const d = el(`<div class="cell${j >= shown ? ' gap' : ''}">${j < shown ? icon(item[ch]) : '?'}</div>`); row.append(d); return d; });
+      let pos = shown;
+      shuffle(opts).forEach((o) => {
+        const b = el(`<button class="choice">${icon(o)}</button>`);
+        b.onclick = () => {
+          if (busy || pos >= seq.length) return;
+          if (same(o, item[seq[pos]])) {
+            cells[pos].classList.remove('gap'); cells[pos].innerHTML = icon(o); sfx.ok(); pos++;
+            if (pos === seq.length) roundWon(); else f.say('A co dalej?');
+            return;
+          }
+          miss(); pulse(b); busy = true; f.say('Posłuchaj, jak idzie parada.');
+          speakList(seq.slice(0, pos).map((ch) => name(item[ch])), (j) => pulse(cells[j]), () => { busy = false; f.say('Co teraz?'); speak('Co teraz?'); });
+        };
+        board.querySelector('.choices').append(b);
+      });
+      f.stage.append(board);
+      f.instruct('Kto jedzie dalej w paradzie? Ułóż dalszy ciąg!', 'Popatrz na paradę. Kto jedzie dalej? Wybierz na dole.');
+    }
+
+    /* --- karmienie dinozaurów: więcej, mniej, tyle samo --- */
+    function roundFeed() {
+      const lo = lv.max <= 5 ? 1 : lv.max <= 10 ? 2 : 8;
+      const q = ri === 0 ? 'more' : pick(['more', 'less', 'equal']);
+      let a = rnd(lo, lv.max), b = rnd(lo, lv.max); while (b === a) b = rnd(lo, lv.max);
+      const board = el(`<div class="feed"><div class="dcol"><button class="dino-btn">${dinoSVG('green')}</button><div class="leaves"></div></div><div class="dcol"><button class="dino-btn">${dinoSVG('orange', 'diplo')}</button><div class="leaves"></div></div></div>`);
+      const cols = [...board.querySelectorAll('.dcol')], cnt = [a, b];
+      const drawLeaves = (s) => {
+        const box = cols[s].querySelector('.leaves'); box.innerHTML = '';
+        for (let j = 0; j < cnt[s]; j++) {
+          const lf = el(`<button class="leaf-btn">${LEAF}</button>`);
+          lf.onclick = () => { if (busy || q !== 'equal' || cnt[s] <= 0) return; cnt[s]--; sfx.pick(); drawLeaves(s); speak(NUM_WORDS[cnt[s]]); };
+          box.append(lf);
+        }
+      };
+      drawLeaves(0); drawLeaves(1);
+      if (lv.max > 10) board.classList.add('dense');
+      const countBoth = (then) => {
+        busy = true;
+        const l0 = [...cols[0].querySelectorAll('.leaf-btn')], l1 = [...cols[1].querySelectorAll('.leaf-btn')];
+        const words = l0.map((x, j) => NUM_WORDS[j + 1]).concat(l1.map((x, j) => NUM_WORDS[j + 1]));
+        speakList(words, (j) => pulse(j < l0.length ? l0[j] : l1[j - l0.length]), () => { busy = false; then(); });
+      };
+      if (q === 'equal') {
+        okBtn.style.display = '';
+        f.instruct('Daj obu dinozaurom tyle samo liści!', 'Daj obu dinozaurom tyle samo liści. Stuknij dinozaura, żeby dać mu liść. Stuknij liść, żeby go zabrać. Potem stuknij: gotowe.');
+        cols.forEach((col, s) => { col.querySelector('.dino-btn').onclick = () => { if (busy || cnt[s] >= 20) return; cnt[s]++; sfx.pick(); drawLeaves(s); speak(NUM_WORDS[cnt[s]]); }; });
+        onOk = () => {
+          if (cnt[0] === cnt[1]) { roundWon(); return; }
+          miss(); countBoth(() => { const t = `Ten ma ${cnt[0]}, a ten ${cnt[1]}. Jeszcze nie tyle samo.`; f.say(t); speak(t); });
+        };
+      } else {
+        okBtn.style.display = 'none'; onOk = null;
+        const word = q === 'more' ? 'więcej' : 'mniej';
+        f.instruct(`Który dinozaur ma ${word} liści?`, `Który dinozaur ma ${word} liści? Stuknij go.`);
+        cols.forEach((col, s) => {
+          col.querySelector('.dino-btn').onclick = () => {
+            if (busy) return;
+            const right = q === 'more' ? (cnt[s] > cnt[1 - s]) : (cnt[s] < cnt[1 - s]);
+            if (right) { pulse(col.querySelector('.dino-btn')); roundWon(); return; }
+            miss(); countBoth(() => { const t = `Ten ma ${cnt[0]}, a ten ma ${cnt[1]}. Który ma ${word}?`; f.say(t); speak(t); });
+          };
+        });
+      }
+      f.stage.append(board);
+    }
+    next();
+  }
+
+  L.register('trace', playTrace);
+  L.register('listen', playListen);
+  L.register('count', playCount);
+})();
