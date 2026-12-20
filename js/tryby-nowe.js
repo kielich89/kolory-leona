@@ -11,11 +11,21 @@
   /* ======================= TRASA PO ŚLADZIE ======================= */
   const TRAIL_COLORS = ['red', 'orange', 'yellow', 'green', 'blue', 'purple'];
   const STEP = 5;
-  function playTrace(lv, idx) {
+  /* modeId: 'trace' (trasy), 'digits' (cyfry i liczby), 'letters' (litery i słowa) – ta sama mechanika śladu */
+  function playTrace(lv, idx, modeId) {
+    modeId = modeId || 'trace';
+    const write = modeId !== 'trace';
     const W = lv.w, n = lv.paths.length, dino = !!lv.dino, k = W / 100;
     const who = dino ? 'dinozaura' : 'auto', whoN = dino ? 'dinozaur' : 'auto';
-    const f = L.frame('trace', lv, dino ? 'Śladami dinozaura' : 'Trasa');
-    const info = el(`<div class="panel"><div class="panel-title">${n > 1 ? 'Kreska' : 'Trasa'}</div><div class="big-num">1 / ${n}</div><div class="note">Prowadź palcem ${who} od zielonej kropki do mety. Nie odrywaj palca!</div></div>`);
+    const f = L.frame(modeId, lv, write ? 'Piszę' : dino ? 'Śladami dinozaura' : 'Trasa');
+    const info = el(`<div class="panel"><div class="panel-title">${n > 1 || write ? 'Kreska' : 'Trasa'}</div><div class="big-num">1 / ${n}</div><div class="note">${write ? 'Pisz palcem od zielonej kropki, w stronę strzałek. Nie odrywaj palca w środku kreski!' : `Prowadź palcem ${who} od zielonej kropki do mety. Nie odrywaj palca!`}</div></div>`);
+    let picBox = null;
+    if (lv.pic) {
+      picBox = el(`<div class="panel write-pic"><div class="write-pics">${L.pictureSVG(SCHEMES[lv.pic])}</div><div class="write-word"></div></div>`);
+      const ww = picBox.querySelector('.write-word');
+      if (lv.label) { const b = document.createElement('b'); b.textContent = lv.word.charAt(0); ww.append(b, lv.word.slice(1)); } else ww.textContent = lv.word;
+      f.side.append(picBox);
+    }
     f.side.append(info);
     const pal = L.palette(f.tray, TRAIL_COLORS, false, () => { if (i === 0) trails[si].setAttribute('stroke', hex(pal.key)); paintMover(); });
     const road = dino
@@ -24,7 +34,7 @@
     f.stage.innerHTML = `<svg class="trace" viewBox="0 0 1000 600" role="img" aria-label="Trasa">
       <g fill="none" stroke-linecap="round" stroke-linejoin="round">${road}</g><g class="prints"></g><g class="arrows"></g>
       <g class="trails" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".88">${lv.paths.map((d) => `<path d="${d}" stroke="${hex(pal.key)}" stroke-width="${Math.round(W * 0.42)}" stroke-dasharray="0 100000"/>`).join('')}</g>
-      <g class="marks"></g><g class="mover"><g class="pulse-box"><g class="mv-in"></g></g></g></svg>`;
+      <g class="marks"></g><g class="demo"></g><g class="reveal"></g><g class="mover"><g class="pulse-box"><g class="mv-in"></g></g></g></svg>`;
     const svg = f.stage.firstElementChild, trails = [...svg.querySelectorAll('.trails path')], mover = svg.querySelector('.mover'), mvIn = svg.querySelector('.mv-in'), pbox = svg.querySelector('.pulse-box');
     // punkty co kilka jednostek wzdłuż każdej kreski
     const pts = trails.map((p) => { const tot = p.getTotalLength(), a = []; for (let l = 0; l <= tot; l += STEP) { const q = p.getPointAtLength(l); a.push({ x: q.x, y: q.y, l }); } const e = p.getPointAtLength(tot); a.push({ x: e.x, y: e.y, l: tot }); return a; });
@@ -64,8 +74,58 @@
       info.querySelector('.big-num').textContent = `${Math.min(si + 1, n)} / ${n}`;
     }
     place();
-    f.instruct(n > 1 ? `Prowadź ${who} po śladzie. Zacznij od kropki z numerem 1.` : `Prowadź ${who} po drodze, aż do mety!`,
+    if (write) {
+      const tail = n > 1 ? ' Zacznij od zielonej kropki z numerem jeden.' : ' Zacznij od zielonej kropki.';
+      f.instruct(lv.say, lv.say + (lv.demo ? ' Popatrz, jak się pisze.' : '') + tail);
+    } else f.instruct(n > 1 ? `Prowadź ${who} po śladzie. Zacznij od kropki z numerem 1.` : `Prowadź ${who} po drodze, aż do mety!`,
       n > 1 ? `Prowadź ${who} po śladzie, w stronę strzałek. Ta trasa ma ${n === 2 ? 'dwie kreski' : n + ' kresek'}. Zacznij od zielonej kropki z numerem jeden.` : `Prowadź ${who} palcem po drodze, w stronę strzałek, aż do mety.`);
+    // Pokaz: świecąca kropka sama pisze znak w szkolnej kolejności kresek. Dotknięcie przerywa pokaz.
+    let demoOn = false;
+    const demoG = svg.querySelector('.demo');
+    const stopDemo = () => { if (!demoOn) return; demoOn = false; demoG.style.transition = 'opacity .5s'; demoG.style.opacity = '0'; setTimeout(() => { demoG.innerHTML = ''; }, 550); };
+    if (lv.demo) {
+      demoOn = true;
+      demoG.innerHTML = lv.paths.map((d) => `<path d="${d}" fill="none" stroke="#ffd23f" stroke-width="${Math.round(W * 0.3)}" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="0 100000" opacity=".9" visibility="hidden"/>`).join('') + `<circle cx="${pts[0][0].x}" cy="${pts[0][0].y}" r="${Math.round(W * 0.28)}" fill="#ffb800" stroke="#ffffff" stroke-width="5"/>`;
+      const dps = [...demoG.querySelectorAll('path')], dot = demoG.querySelector('circle'), SPEED = 0.55; // jednostek na ms
+      let ds = 0, t0 = null;
+      const tick = (t) => {
+        if (!demoOn || !svg.isConnected) return;
+        if (t0 === null) t0 = t;
+        const arr = pts[ds], tot = arr[arr.length - 1].l, l = Math.min(tot, (t - t0) * SPEED);
+        const q = dps[ds].getPointAtLength(l); dot.setAttribute('cx', q.x.toFixed(1)); dot.setAttribute('cy', q.y.toFixed(1));
+        dps[ds].setAttribute('stroke-dasharray', `${l.toFixed(1)} 100000`); dps[ds].removeAttribute('visibility');
+        if (l >= tot) { ds++; t0 = t + 300; if (ds === n) { setTimeout(stopDemo, 500); return; } }
+        requestAnimationFrame(tick);
+      };
+      setTimeout(() => requestAnimationFrame(tick), 600);
+    }
+    // Po napisaniu: znaczenie. Cyfra → tyle aut; liczba > 10 → rząd dziesięciu i dokładane jedności; litera → słowa na tę głoskę; słowo → sylaby.
+    function outro(next) {
+      const wait = (ms) => setTimeout(next, ms);
+      if (lv.qty !== undefined) {
+        const q = lv.qty, rv = svg.querySelector('.reveal'), c = hex(pal.key);
+        svg.querySelector('g[fill="none"]').style.opacity = '.25'; svg.querySelector('.trails').style.opacity = '.3'; mover.style.display = 'none';
+        const carAt = (j) => { const row = j < 10 ? 0 : 1, col = j % 10, inRow = q <= 10 ? q : row === 0 ? 10 : q - 10, y = q <= 10 ? 300 : row === 0 ? 225 : 380;
+          const x = 500 + (col - (inRow - 1) / 2) * 92;
+          return `<g class="pop" transform="translate(${x} ${y})"><rect x="-38" y="-24" width="76" height="40" rx="12" fill="${c}" stroke="#1f2733" stroke-width="5"/><rect x="-26" y="-40" width="48" height="22" rx="8" fill="#bfe6ff" stroke="#1f2733" stroke-width="4"/><circle cx="-20" cy="18" r="11" fill="#1f2733"/><circle cx="20" cy="18" r="11" fill="#1f2733"/></g>`; };
+        if (q === 0) { const t = 'Zero. Pusty parking, nie ma ani jednego auta!'; f.say(t); speak(t); wait(2600); return; }
+        let start = 0;
+        if (q > 10) { rv.innerHTML = Array.from({ length: 10 }, (x, j) => carAt(j)).join(''); f.say('10'); speak('Dziesięć.'); start = 10; }
+        const words = []; for (let j = start + 1; j <= q; j++) words.push(NUM_WORDS[j]);
+        setTimeout(() => L.speakList(words, (j) => { rv.insertAdjacentHTML('beforeend', carAt(start + j)); f.say(String(start + j + 1)); sfx.pick(); },
+          () => { const t = q > 10 ? `${cap(NUM_WORDS[q])} to dziesięć i jeszcze ${NUM_WORDS[q - 10]}.` : `${cap(NUM_WORDS[q])} ${q < 5 && q > 1 ? 'auta' : q === 1 ? 'auto' : 'aut'}!`; f.say(t); speak(t); wait(1800); }), q > 10 ? 1100 : 300);
+        return;
+      }
+      if (lv.syl) { const t = lv.syl.join('... ') + '... ' + lv.word.toLowerCase() + '!'; f.say(lv.syl.join(' – ').toUpperCase() + '  →  ' + lv.word); speak(t, { rate: 0.75 }); wait(900 * lv.syl.length + 1500); return; }
+      if (lv.sound) {
+        const ids = Object.keys(WORDS).filter((id) => WORDS[id][1] === lv.sound && WORDS[id][0] !== lv.label && SCHEMES[id]).slice(0, 3);
+        if (picBox) picBox.querySelector('.write-pics').insertAdjacentHTML('beforeend', ids.map((id) => L.pictureSVG(SCHEMES[id])).join(''));
+        const t = `${cap(lv.label)}${ids.length ? ', ' + ids.map((id) => WORDS[id][0]).join(', ') : ''}. Zaczynają się tak samo!`;
+        f.say(t); speak(t); wait(1200 + t.length * 60); return;
+      }
+      if (lv.after) { f.say(lv.after); speak(lv.after); wait(1000 + lv.after.length * 60); return; }
+      next();
+    }
     const pt = (e) => { const m = svg.getScreenCTM().inverse(), p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m); return [p.x, p.y]; };
     const dist = (p, x, y) => Math.hypot(p.x - x, p.y - y);
     // Auto jedzie za palcem. Gdy palec jest szybszy, ale wciąż na drodze, auto go dogania (bez kary).
@@ -83,6 +143,11 @@
       trails[si].removeAttribute('stroke-dasharray'); active = null; sfx.ok(); si++;
       if (si === n) {
         done = true; f.setProgress('100%');
+        if (write) {
+          const t = lv.name2 || pick(['Pięknie napisane!', 'Ładnie napisane!', 'Wspaniale napisane!']);
+          setTimeout(() => outro(() => { if (svg.isConnected) L.finish(modeId, idx, { kind: 'write', bonus: stops === 0, mistakes: stops + Math.floor(strays / 3), text: t + ' Brawo, Leon!' }); }), 500);
+          return;
+        }
         const t = lv.name2 || (dino ? 'Dinozaur znalazł jajo!' : 'Auto zatankowane!');
         f.say(t);
         setTimeout(() => L.finish('trace', idx, { kind: 'trace', bonus: stops === 0, mistakes: stops + Math.floor(strays / 3), text: t + ' Brawo, Leon!' }), 700);
@@ -100,6 +165,7 @@
     }, 60);
     svg.addEventListener('pointerdown', (e) => {
       e.preventDefault(); if (done || !L.inputOk(e)) return;
+      stopDemo();
       if (active !== null) { if (e.pointerType === 'pen' && activeType !== 'pen') active = null; else return; } // rysik przejmuje od dłoni
       activeType = e.pointerType;
       const [x, y] = pt(e); lastXY = null;
@@ -458,6 +524,8 @@
   }
 
   L.register('trace', playTrace);
+  L.register('digits', (lv, idx) => playTrace(lv, idx, 'digits'));
+  L.register('letters', (lv, idx) => playTrace(lv, idx, 'letters'));
   L.register('listen', playListen);
   L.register('count', playCount);
 })();
