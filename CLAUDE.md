@@ -13,7 +13,8 @@ The game is a plain web app (PWA) that is added to the iPad home screen from Saf
 - **No build step, no frameworks, no npm dependencies at runtime.** Vanilla HTML, CSS and JavaScript only, so the folder can be opened or hosted as is.
 - **Works offline.** Every file the game needs must be listed in `sw.js` (`FILES`), and **`VERSION` in `sw.js` must be bumped on every change**, otherwise the iPad keeps the old cached version.
 - **Child-friendly UX:** touch targets at least 44 px (prefer 60+), no reading required to play (the Polish voice says the instructions), no punishment for mistakes (a gentle shake and a hint), praise uses Leon's name ("Brawo, Leon!"). No ads, links out, purchases or data collection.
-- **iPad first, landscape.** Test at 1180×820 (iPad Air) and 1024×768; the layout must also not break in portrait.
+- **iPad first, landscape, but every touch device works.** Test at 1180×820 (iPad Air) and 1024×768; also 1280×800 (Android 16:10), 1024×600 (7" tablet) and 800×1280 portrait. Phones (915×412, 412×915) must stay usable. Android, Windows and Chromebook install the PWA from Chrome/Edge (`beforeinstallprompt`, button in the parent panel only).
+- **Any pointer:** finger, stylus or mouse, through Pointer Events only. Use `inputOk(e)` on every drawing/tapping surface (mouse = left button only; touch is ignored for 1.5 s after a pen event = palm rejection) and let a pen take over a touch stroke. The pen's eraser end erases in free painting.
 - **Graphics licences:** only use images that are CC0, public domain or CC BY. Every external source must be credited in `README.md` (section "Źródła grafik") and, for CC BY, in the in-game footer.
 - Keep the footer text exactly: **"Stworzone z miłości do Synka przez Rafał Kieliszewski i AI"**.
 
@@ -26,6 +27,17 @@ The game is a plain web app (PWA) that is added to the iPad home screen from Saf
 5. **Trasa po śladzie** (`trace`, `js/tryby-nowe.js`): drag a car (or dino paw) along a road from the green dot to the finish. Off-road only pauses the car; lifting the finger mid-stroke costs the bonus star. Paths are in a 1000 × 600 box; digits and letters use school stroke order (`GLYPHS` in `data.js`, absolute M/L/Q/C only).
 6. **Słuchaj i maluj** (`listen`): no pattern, the voice says what to paint. Kinds: `say` (one or `per: 2` instructions, optional custom `say` text for position words), `sound` (cards with pictures, find words starting like a reference word; `WORDS` in `data.js`), `mix` (mix two base paints in a cup, `MIX` table).
 7. **Rytmy i liczenie** (`count`): boards `park` (count or sort cars by size / colour), `parade` (continue a pattern AB, ABC, AAB, ABB) and `feed` (more / less / equal leaves). Levels with `big: true` (numbers above 10) are hidden unless the parent sets "do 20".
+
+### Natural-feel mechanics (Dec 2026, keep these)
+
+- Mosaic drag checks the points between pointer events, so a fast swipe never skips tiles.
+- Tap mode: paint spreads from the tapped spot (`pour()`); a wrong tap wobbles only that part (`nudge()`).
+- Paint mode: one stroke can continue into another unfinished part of the same colour, and keeps painting after a part completes (in "precyzja" only once the current part is done). Paint still never crosses a line.
+- Paints that are no longer needed anywhere fade (`pal.used()`), but stay tappable.
+- Free painting: smoothed strokes; Apple Pencil pressure changes the width.
+- Trace: the car catches up with a fast finger that is still on the road; lifting the finger just before the finish counts as finished.
+- Parade: a wrong pick replays only the last two repeats, and tapping again interrupts the replay.
+- Parking: cars can be dragged into and out of the lot, as well as tapped.
 
 ### Rules agreed after the development consilium (Dec 2026)
 
@@ -65,7 +77,7 @@ A picture is `{ name, vb: [w, h], decor: [[cx, cy, r]], parts: [{ k, d, rule?, f
 
 Run a local server in this folder (`python3 -m http.server 8000`) and open `http://localhost:8000`. Opening `index.html` directly from disk also works, but the service worker only registers over HTTPS.
 
-Before shipping, check every mode at iPad size: win screen appears in each mode, no console errors, and in paint mode each part can actually be completed. Headless Playwright scripts were used for this during development.
+Before shipping, check every mode at iPad size: win screen appears in each mode, no console errors, and in paint mode each part can actually be completed. `tools/test/playthrough.js` does this with Playwright (`--all` for every level, see `tools/test/README.md`).
 
 ## Hosting
 

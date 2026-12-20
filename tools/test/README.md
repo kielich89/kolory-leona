@@ -1,0 +1,13 @@
+# Testy Playwright
+
+Automatyczne przejście poziomów (tylko do rozwoju, gra tego nie ładuje).
+
+1. W katalogu gry: `python3 -m http.server 8000`
+2. `npm install playwright` (lub globalny Playwright z Chromium)
+3. `node tools/test/playthrough.js` — po kilka poziomów z każdego trybu
+   - `node tools/test/playthrough.js paint --all` — wszystkie poziomy jednego trybu
+   - `--size=1024x768` — inny rozmiar ekranu
+
+Każdy poziom ma się skończyć ekranem wygranej, bez błędów w konsoli. Test sprawdza też
+szybkie przeciąganie w mozaice i przeciąganie auta na parking.
+- `node tools/test/pointers.js` — rysik (dłoń ignorowana, gumka na końcu rysika), myszka (tylko lewy przycisk), przycisk „wstecz” i Esc.

@@ -267,3 +267,95 @@ button { touch-action: manipulation; }
   .mode-name { font-size: 3.6vw; } .mode-desc { font-size: 2.4vw; } .mode-stars { font-size: 2.4vw; }
   .cards { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(3, minmax(0, 1fr)); }
 }
+
+/* ===================== naturalniejsze mechaniki ===================== */
+/* farba, której już nie trzeba */
+.color.used { opacity: .38; filter: saturate(.6); }
+.color.used.sel { opacity: .7; }
+/* "nie" na jednym elemencie (część obrazka, wybór w paradzie) */
+.nope { animation: nope .4s ease-in-out; transform-box: fill-box; transform-origin: center; }
+@keyframes nope { 20% { transform: rotate(-4deg) scale(.97); } 45% { transform: rotate(4deg) scale(.97); } 70% { transform: rotate(-2deg); } }
+/* kafelek mozaiki "wskakuje" po pomalowaniu */
+.tile.pop { animation: tilepop .25s ease-out; }
+@keyframes tilepop { 40% { transform: scale(1.12); } }
+/* parking: auto przeciągane palcem */
+.drag-ghost { position: fixed; left: 0; top: 0; z-index: 40; pointer-events: none; filter: drop-shadow(0 8px 6px rgba(0,0,0,.35)); }
+.car-btn.lifted { opacity: .25; }
+/* dżungla: plakietka trybu widoczna na zielonym pasku */
+.theme-dzungla .badge { background: #ffd23f; color: #17321f; }
+@media (prefers-reduced-motion: reduce) { .nope, .tile.pop { animation: none; } }
+/* rysik i myszka: podgląd pędzla nad obrazkiem */
+.hover-ring { position: absolute; display: none; border: 2px solid #1f2733; border-radius: 50%; box-shadow: 0 0 0 2px rgba(255,255,255,.85); pointer-events: none; z-index: 5; }
+.paintcv, .paper canvas.paint { cursor: crosshair; }
+.stage svg .part, .grid .tile, .car-btn, .trace { cursor: pointer; }
+
+/* ===================== inne tablety, telefony i ekrany dotykowe ===================== */
+/* menu przewija się, gdy ekran jest niski lub wąski (telefon, mały tablet w pionie) */
+.menu { overflow-y: auto; justify-content: safe center; touch-action: pan-y; }
+.side { overflow-y: auto; overscroll-behavior: contain; }
+
+/* niskie ekrany poziomo: tablety 7–8" (1024×600), Chromebooki, laptopy z dotykiem */
+@media (max-height: 680px) {
+  .bar { padding: 6px 16px; gap: 10px; }
+  .bar h1 { font-size: 26px; }
+  .icon-btn { width: 50px; height: 50px; border-radius: 14px; }
+  .icon-btn svg { width: 26px; height: 26px; }
+  .badge, .progress { font-size: 17px; }
+  .game-main { gap: 10px; padding: 8px 16px 0; grid-template-columns: 200px minmax(0, 1fr); }
+  .theme-dzungla .game-main { grid-template-columns: 200px minmax(0, 1fr) auto; padding-bottom: 10px; }
+  .panel { padding: 8px 10px; gap: 4px; border-radius: 18px; border-width: 4px; }
+  .panel-title { font-size: 17px; }
+  .panel .note { font-size: 14px; }
+  .big-num { font-size: 30px; }
+  .tool { width: 52px; height: 46px; }
+  .prompt { font-size: 20px; padding: 2px 18px; }
+  .color { width: 64px; height: 64px; border-width: 4px; }
+  .theme-warsztat .color { width: 76px; }
+  .tray { padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); gap: 12px; margin: 0 -16px; }
+  .theme-dzungla .tray { padding: 12px; gap: 10px; margin: 0; }
+  .tray.many .color { width: 54px; height: 54px; }
+  .wide-btn { font-size: 16px; padding: 6px 12px; }
+  .ear-big { min-height: 54px; font-size: 18px; }
+  .big-ok { font-size: 24px; min-height: 60px; padding: 8px; }
+  .win { padding: 18px 28px; gap: 10px; }
+  .win h2 { font-size: 34px; }
+  .win .stars svg { width: 56px; height: 56px; }
+}
+/* bardzo niskie: telefon poziomo */
+@media (max-height: 480px) {
+  .game-main { grid-template-columns: 160px minmax(0, 1fr); }
+  .theme-dzungla .game-main { grid-template-columns: 160px minmax(0, 1fr) auto; }
+  .theme-dzungla .tray { grid-template-columns: repeat(3, auto); }
+  .side .panel .note { display: none; }
+  .side { gap: 6px; } .side .panel-title { display: none; } .side .wide-btn { font-size: 14px; padding: 4px 8px; }
+  .color { width: 50px !important; height: 50px !important; }
+  .tool { width: 44px; height: 44px; }
+  .prompt { font-size: 17px; }
+  .menu { justify-content: flex-start; }
+  .mode-card { min-height: 0; }
+  .car-btn { width: 100px; height: 54px; } .car-btn.small { width: 70px; height: 38px; } .slot { min-height: 56px; }
+}
+/* wąskie ekrany w pionie: małe tablety, telefony */
+@media (max-width: 640px) {
+  .bar { padding: 6px 10px; gap: 8px; }
+  .bar-left, .bar-right { gap: 8px; }
+  .bar h1 { font-size: 22px; }
+  .bar .badge { display: none; }
+  .icon-btn { width: 48px; height: 48px; border-radius: 14px; border-width: 3px; }
+  .progress { font-size: 16px; padding: 2px 10px; border-width: 3px; }
+  .game-main { padding: 8px 10px 0; gap: 8px; }
+  .tray { margin: 0 -10px; gap: 10px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); }
+  .theme-dzungla .tray { margin: 0 -10px; }
+  .side { flex-wrap: wrap; } .side > * { flex: 1 1 40%; min-width: 0; }
+  .tray { flex-wrap: wrap; }
+  .prompt { font-size: 19px; border-radius: 22px; }
+  .levels { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); padding: 12px; gap: 12px; }
+  .level-card .thumb { height: 90px; }
+  .modes { grid-template-columns: minmax(0, 1fr); }
+  .mode-name { font-size: 22px; } .mode-desc, .mode-stars { font-size: 15px; }
+  .menu h1 { font-size: 40px; } .menu .sub { font-size: 18px; margin-top: 0; }
+  .menu-foot { flex-wrap: wrap; justify-content: center; }
+  .credits { font-size: 12px; }
+  .cards { grid-template-columns: repeat(2, 1fr); }
+  .win h2 { font-size: 30px; text-align: center; }
+}
