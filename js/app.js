@@ -133,10 +133,19 @@
     if (!f) return Promise.resolve();
     try { const r = f.call(document); return r && r.then ? r : Promise.resolve(); } catch (e) { return Promise.resolve(); }
   }
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   function fsToggle() {
     sfx.pick();
     if (fsElement()) { fsExit(); return; }
     if (standalone()) { notice('Gra już działa na pełnym ekranie.'); return; }
+    if (isIOS && !settings.iosFsOk) {
+      // Safari na iPadzie wychodzi z pełnego ekranu przy każdym przeciągnięciu w dół i pokazuje komunikaty.
+      notice('Na iPadzie najlepiej działa gra dodana do ekranu początkowego: w Safari stuknij Udostępnij, potem "Do ekranu początkowego". Wtedy zawsze jest pełny ekran, bez komunikatów.', [
+        { label: 'Rozumiem', primary: true },
+        { label: 'Włącz mimo to', action: () => { settings.iosFsOk = true; save('leon-ustawienia', settings); fsEnter().catch(() => {}); } }
+      ]);
+      return;
+    }
     fsEnter().catch(() => notice('Ta przeglądarka nie pozwala na pełny ekran. Na iPadzie dodaj grę do ekranu początkowego: Udostępnij → Do ekranu początkowego.'));
   }
   function fsButton(cls) {
@@ -302,9 +311,10 @@
       } else if (strict) { mistakes++; sfx.bad(); f.shake(); f.say('Tu pasuje inny kolor. Zerknij na wzór!'); }
     }
     const at = (e) => { const n = document.elementFromPoint(e.clientX, e.clientY); return n && n.dataset && n.dataset.i !== undefined ? +n.dataset.i : -1; };
-    grid.addEventListener('pointerdown', (e) => { dragging = true; const i = at(e); if (i >= 0) paint(i, true); e.preventDefault(); });
-    grid.addEventListener('pointermove', (e) => { if (!dragging) return; const i = at(e); if (i >= 0) paint(i, false); });
-    const stop = () => { dragging = false; };
+    let activeId = null;
+    grid.addEventListener('pointerdown', (e) => { e.preventDefault(); if (activeId !== null) return; activeId = e.pointerId; dragging = true; try { grid.releasePointerCapture(e.pointerId); } catch (x) { /* nic */ } const i = at(e); if (i >= 0) paint(i, true); });
+    grid.addEventListener('pointermove', (e) => { if (!dragging || e.pointerId !== activeId) return; const i = at(e); if (i >= 0) paint(i, false); });
+    const stop = (e) => { if (e && e.pointerId !== activeId) return; activeId = null; dragging = false; };
     window.addEventListener('pointerup', stop); window.addEventListener('pointercancel', stop);
     cleanup = () => { window.removeEventListener('pointerup', stop); window.removeEventListener('pointercancel', stop); };
   }
@@ -428,24 +438,30 @@
     }
     f.say(lv.precise ? 'Maluj powoli i trzymaj się w liniach!' : 'Zamaluj palcem każdą część obrazka!'); upd(); draw();
     speak(lv.precise ? 'Maluj powoli i nie wyjeżdżaj za linie.' : 'Zamaluj palcem każdą część, tak jak na wzorze.');
+    let rafId = 0, activeId = null;
+    const drawSoon = () => { if (!rafId) rafId = requestAnimationFrame(() => { rafId = 0; draw(); }); };
     cv.addEventListener('pointerdown', (e) => {
-      e.preventDefault(); if (finished) return;
+      e.preventDefault(); if (finished || activeId !== null) return; // drugi palec lub dłoń są ignorowane
       const [x, y] = pt(e), p = partAt(x, y); if (!p || p.done) return;
       if (p.key !== pal.key) { mistakes++; sfx.bad(); f.shake(); f.say('Inny kolor! Zerknij na wzór.'); return; }
       try { cv.setPointerCapture(e.pointerId); } catch (x2) { /* nic */ }
-      cur = p; last = [x, y]; strokeSeg(p, x, y, x + 0.1, y); draw();
+      activeId = e.pointerId; cur = p; last = [x, y]; strokeSeg(p, x, y, x + 0.1, y); drawSoon();
     });
     cv.addEventListener('pointermove', (e) => {
-      if (!cur) return; const [x, y] = pt(e), p = cur;
-      if (lv.precise && partAt(x, y) !== p) {
-        cur = null; slips++; slipBox.querySelector('.big-num').textContent = slips; sfx.bad(); f.shake(); f.say('Ups, wyjechałeś za linię! Zacznij od środka.');
-        check(p, true); draw(); return;
+      if (!cur || e.pointerId !== activeId) return; const p = cur;
+      const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+      for (const ev of (evs.length ? evs : [e])) {
+        const [x, y] = pt(ev);
+        if (lv.precise && partAt(x, y) !== p) {
+          cur = null; slips++; slipBox.querySelector('.big-num').textContent = slips; sfx.bad(); f.shake(); f.say('Ups, wyjechałeś za linię! Zacznij od środka.');
+          check(p, true); drawSoon(); return;
+        }
+        strokeSeg(p, last[0], last[1], x, y); last = [x, y];
       }
-      strokeSeg(p, last[0], last[1], x, y); last = [x, y];
-      check(p, false); draw();
+      check(p, false); drawSoon();
     });
-    const end = () => { if (cur) { const p = cur; cur = null; check(p, true); draw(); } };
-    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+    const end = (e) => { if (e.pointerId !== activeId) return; activeId = null; if (cur) { const p = cur; cur = null; check(p, true); drawSoon(); } };
+    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); cv.addEventListener('lostpointercapture', end);
   }
 
   /* ---------- TRYB 4: swobodne malowanie ---------- */
@@ -486,23 +502,49 @@
       else { g.ellipse(x, y + r * 0.3, r * 0.65, r * 0.55, 0, 0, 7); g.fill(); [[-0.7, -0.4], [0, -0.8], [0.7, -0.4]].forEach((o) => { g.beginPath(); g.arc(x + o[0] * r, y + o[1] * r, r * 0.28, 0, 7); g.fill(); }); }
     }
     const pt = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * vw, (e.clientY - r.top) / r.height * vh]; };
-    let last = null;
+    let last = null, activeId = null;
     cv.addEventListener('pointerdown', (e) => {
-      e.preventDefault(); const [x, y] = pt(e); snap();
+      e.preventDefault(); if (activeId !== null) return; // drugi palec lub dłoń są ignorowane
+      const [x, y] = pt(e); snap();
       if (tool === 'star' || tool === 'paw' || tool === 'heart') { stamp(tool, x, y, hex(pal.key)); sfx.ok(); return; }
       try { cv.setPointerCapture(e.pointerId); } catch (x2) { /* nic */ }
       g.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over';
       g.strokeStyle = hex(pal.key); g.lineWidth = tool === 'eraser' ? brush * 1.6 : brush;
-      g.beginPath(); g.moveTo(x, y); g.lineTo(x + 0.1, y); g.stroke(); last = [x, y];
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + 0.1, y); g.stroke(); last = [x, y]; activeId = e.pointerId;
     });
-    cv.addEventListener('pointermove', (e) => { if (!last) return; const [x, y] = pt(e); g.beginPath(); g.moveTo(last[0], last[1]); g.lineTo(x, y); g.stroke(); last = [x, y]; });
-    const end = () => { last = null; };
-    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+    cv.addEventListener('pointermove', (e) => {
+      if (!last || e.pointerId !== activeId) return;
+      const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+      g.beginPath(); g.moveTo(last[0], last[1]);
+      for (const ev of (evs.length ? evs : [e])) { const [x, y] = pt(ev); g.lineTo(x, y); last = [x, y]; }
+      g.stroke();
+    });
+    const end = (e) => { if (e.pointerId !== activeId) return; activeId = null; last = null; };
+    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); cv.addEventListener('lostpointercapture', end);
     doneBtn.onclick = () => finish('free', idx, 0, 'Piękny obrazek, Leon!');
     f.setProgress('Zabawa'); setTool('brush'); speak('Maluj, jak chcesz!');
   }
 
-  document.addEventListener('gesturestart', (e) => e.preventDefault());
-  document.addEventListener('contextmenu', (e) => e.preventDefault());
+  /* ---------- ochrona przed gestami przeglądarki na tablecie ---------- */
+  // Blokujemy przewijanie, "odbijanie" strony, przeciąganie w dół (odświeżanie / wyjście z pełnego ekranu),
+  // powiększanie dwoma palcami i podwójnym stuknięciem. Wyjątek: przewijana lista poziomów.
+  const scrollableAt = (t) => t && t.closest && t.closest('.levels');
+  document.addEventListener('touchmove', (e) => {
+    const box = scrollableAt(e.target);
+    if (!box || e.touches.length > 1 || box.scrollHeight <= box.clientHeight) e.preventDefault();
+  }, { passive: false });
+  document.addEventListener('touchstart', (e) => {
+    if (e.touches.length > 1) { e.preventDefault(); return; }
+    // stuknięcia w obszar gry nie mogą zaczynać zaznaczania, lupy ani gestów strony
+    if (e.target.closest && e.target.closest('.stage, .grid, .paper, .tray')) e.preventDefault();
+  }, { passive: false });
+  let lastTouchEnd = 0;
+  document.addEventListener('touchend', (e) => { const now = Date.now(); if (now - lastTouchEnd < 350 && !(e.target.closest && e.target.closest('button'))) e.preventDefault(); lastTouchEnd = now; }, { passive: false });
+  ['gesturestart', 'gesturechange', 'gestureend', 'dblclick', 'contextmenu', 'selectstart', 'dragstart'].forEach((ev) => document.addEventListener(ev, (e) => e.preventDefault(), { passive: false }));
+  // Na ekranie gry przyciski w zasobniku nadal muszą działać mimo preventDefault na touchstart:
+  document.addEventListener('touchend', (e) => {
+    const b = e.target.closest && e.target.closest('.tray button');
+    if (b && e.changedTouches.length === 1) { e.preventDefault(); b.click(); }
+  }, { passive: false });
   showMenu();
 })();
