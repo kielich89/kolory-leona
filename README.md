@@ -93,6 +93,18 @@ i otwórz w przeglądarce http://localhost:8000. Można też po prostu otworzyć
 - **Twemoji** © Twitter, Inc. i współtwórcy, licencja [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), źródło: https://github.com/twitter/twemoji. Obrazki zostały przetworzone: podzielone na części do kolorowania, przeskalowane i obrysowane. Informacja o autorach jest też w stopce gry.
 - Pozostałe obrazki, mozaiki i ikona aplikacji: narysowane na potrzeby tej gry.
 
+## Czcionki
+
+Czcionki są w folderze `fonts/`, więc gra działa bez internetu. Wszystkie na licencji [SIL Open Font License 1.1](https://openfontlicense.org), pobrane z Google Fonts:
+
+- **Lexend** (wygląd „Zeszyt w kratkę”), autorzy: Bonnie Shaver-Troup, Thomas Jockin i inni.
+- **Comfortaa** (wygląd „Kosmos”), autor: Johan Aakerlund.
+- **Baloo 2** (wygląd „Plastelina”), autor: Ek Type.
+
+## Wygląd gry
+
+W menu (przyciski „Wygląd” na dole) można wybrać jeden z trzech wyglądów: **Zeszyt w kratkę** (domyślny), **Kosmos** i **Plastelina**. W panelu rodzica jest jeszcze **Klasyczny**, czyli dawny wygląd z motywami poziomów (warsztat, dżungla, czysty, wyścig).
+
 ## Pomysły na później
 
 - Album z naklejkami za ukończone poziomy.
