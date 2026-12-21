@@ -2,7 +2,7 @@
 
 Gra w kolorowanie i dopasowywanie kolorów na iPada, zrobiona dla Leona (6 lat). Działa w przeglądarce, offline, bez App Store i bez opłat.
 
-*Stworzone z miłości do Synka przez Rafał Kieliszewski i AI.*
+*Stworzone z miłości do Synka przez Rafał Kieliszewski.*
 
 ## Tryby gry
 
