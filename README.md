@@ -96,10 +96,10 @@ Warto wiedzieć:
 ## Obrazki i tematy
 
 - Własne rysunki: auto, wyścigówka, ciężarówka, stegozaur, diplodok (w kilku zestawach kolorów).
-- 19 mozaik, od najprostszych do największych: buźka, serce, słońce, grzybek, rybka, biedronka, domek, auto, ciężarówka, dinozaur, choinka, robot, lody, UFO, motyl, pociąg, statek, rakieta, T-Rex.
+- 40 mozaik, od najprostszych do największych (16 × 12): buźka, serce, słońce, grzybek, rybka, biedronka, domek, auto, ciężarówka, dinozaur, choinka, robot, lody, UFO, motyl, pociąg, statek, rakieta, T-Rex, arbuz, truskawka, dino z jajka, kot, pingwin, babeczka, żółw, żaba, ośmiornica, kwiatek, sowa, a w grupie „Duże mozaiki”: helikopter, tęcza, Saturn, wieloryb, zamek, wóz strażacki, koparka, stegozaur, diplodok i słoń. Gdy kafelki dużej mozaiki byłyby na ekranie mniejsze niż palec, maluje się ją kawałkami (ramka na wzorze pokazuje, który kawałek jest na planszy, następny pojawia się sam).
 - 55 obrazków z Twemoji w 11 tematach popularnych wśród dzieci: pojazdy, dinozaury, maszyny i pociągi, kosmos i roboty, zwierzęta, ocean, bajki, piraci i statki, owady i przyroda, smakołyki, sport.
 
-Razem 297 poziomów: 26 mozaik (w tym 7 „lustrzanych”), 65 poziomów „Stuknij i pomaluj” (w tym 5 „z pamięci”), 51 poziomów „Maluj palcem” (w tym 5 „precyzja”), 61 obrazków do wolnego malowania, 12 tras po śladzie, 21 poziomów „Cyfry i liczby” (5 z nich po włączeniu „Do 20”), 20 poziomów „Litery i słowa”, 30 poziomów „Słuchaj i maluj” i 11 poziomów „Rytmy i liczenie” (2 po włączeniu „Do 20”).
+Razem 325 poziomów: 54 mozaiki (w tym 14 „lustrzanych”), 65 poziomów „Stuknij i pomaluj” (w tym 5 „z pamięci”), 51 poziomów „Maluj palcem” (w tym 5 „precyzja”), 61 obrazków do wolnego malowania, 12 tras po śladzie, 21 poziomów „Cyfry i liczby” (5 z nich po włączeniu „Do 20”), 20 poziomów „Litery i słowa”, 30 poziomów „Słuchaj i maluj” i 11 poziomów „Rytmy i liczenie” (2 po włączeniu „Do 20”).
 
 ## Jak zainstalować na iPadzie
 
@@ -168,4 +168,3 @@ W menu (przyciski „Wygląd” na dole) można wybrać jeden z trzech wyglądó
 
 - Album z naklejkami za ukończone poziomy.
 - Nagrania głosu taty do zabawy w głoski (zamiast syntezatora).
-- Więcej mozaik i większe siatki.
