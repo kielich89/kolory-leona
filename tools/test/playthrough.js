@@ -75,15 +75,23 @@ const PLAY = {
       const segs = await p.evaluate((n) => {
         const L = window.__leonParts, q = L.parts[n], cv = document.querySelector('canvas.paintcv'), r = cv.getBoundingClientRect();
         const LH = q.mask.length / L.LW, sx = r.width / L.LW, sy = r.height / LH, out = [];
-        for (let y = 0; y < LH; y += 2) { let x0 = -1, x1 = -1; for (let x = 0; x < L.LW; x++) if (q.mask[y * L.LW + x]) { if (x0 < 0) x0 = x; x1 = x; }
-          if (x0 >= 0) out.push([r.left + (x0 + 0.5) * sx, r.left + (x1 + 0.5) * sx, r.top + (y + 0.5) * sy]); }
+        // osobne kawałki w rzędzie (np. dwa uszy) malujemy osobnymi pociągnięciami, bo pędzel nie przeskakuje przez inne części
+        for (let y = 0; y < LH; y += 2) {
+          const runs = []; let x0 = -1;
+          for (let x = 0; x <= L.LW; x++) { const on = x < L.LW && q.mask[y * L.LW + x]; if (on && x0 < 0) x0 = x; if (!on && x0 >= 0) { if (x - x0 > 1 || !runs.length) runs.push([x0, x - 1]); x0 = -1; } }
+          runs.forEach(([a, b]) => out.push([r.left + (a + 0.5) * sx, r.left + (b + 0.5) * sx, r.top + (y + 0.5) * sy, runs.length > 1]));
+        }
         return out;
       }, q.n);
       // ruch zygzakiem w jednym pociągnięciu, potem drugie przejście
       for (let pass = 0; pass < 2; pass++) {
         if (await p.evaluate((n) => window.__leonParts.parts[n].done, q.n)) break;
         await p.mouse.move(segs[0][0], segs[0][2]); await p.mouse.down();
-        for (const [a, b, y] of segs) { await p.mouse.move(a, y, { steps: 2 }); await p.mouse.move(b, y, { steps: 6 }); }
+        for (const [a, b, y, lift] of segs) {
+          if (lift && await p.evaluate(() => !!document.querySelector('.overlay .win'))) break; // już wygrane: nie klikamy w przyciski nakładki
+          if (lift) { await p.mouse.up(); await p.mouse.move(a, y); await p.mouse.down(); } else await p.mouse.move(a, y, { steps: 2 });
+          await p.mouse.move(b, y, { steps: 6 });
+        }
         await p.mouse.up(); await wait(60);
       }
     }
@@ -241,6 +249,8 @@ const PLAY = {
   for (const m of modes) {
     const n = await p.evaluate((m) => LEVELS[m].length, m);
     const list = ALL ? [...Array(n).keys()] : [...new Set([0, 1, Math.floor(n / 2), n - 1])];
+    const ids = (args.find((x) => x.startsWith('--ids=')) || '').slice(6).split(',').filter(Boolean); // np. --ids=p-tw-1f40a,p-tw-1f43b
+    if (ids.length) { const all = await p.evaluate((m) => LEVELS[m].map((l) => l.id), m); list.splice(0, list.length, ...all.map((id, j) => ids.includes(id) ? j : -1).filter((j) => j >= 0)); }
     for (const i of list) {
       const before = errs.length, t0 = Date.now();
       await p.evaluate(([m, i]) => Leon.play(m, i), [m, i]); await wait(250);

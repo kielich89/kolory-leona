@@ -7,6 +7,7 @@ Automatyczne przejście poziomów (tylko do rozwoju, gra tego nie ładuje).
 3. `node tools/test/playthrough.js` — po kilka poziomów z każdego trybu
    - `node tools/test/playthrough.js paint --all` — wszystkie poziomy jednego trybu
    - `--size=1024x768` — inny rozmiar ekranu
+   - `node tools/test/playthrough.js paint --ids=p-tw-1f40a,p-tw-1f43b` — tylko wybrane poziomy
 
 Każdy poziom ma się skończyć ekranem wygranej, bez błędów w konsoli. Test sprawdza też
 szybkie przeciąganie w mozaice i przeciąganie auta na parking.
