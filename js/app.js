@@ -8,25 +8,58 @@
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
   const shuffle = (arr) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-  /* Polska nazwa koloru, także dla kolorów zapisanych jako #hex (obrazki Twemoji). */
-  function colorName(c) {
-    if (c[0] !== '#') return C[c][1];
+  /* Polska nazwa koloru, także dla kolorów zapisanych jako #hex (obrazki Twemoji).
+     Progi dobrane do kolorów Twemoji: żółty #ffcc4d ma odcień 43°, pomarańczowy #f4900c 34°,
+     szaroniebieskie #99aab5 to szary, a #d99e82 (pyszczek lwa) to jasnobrązowy. */
+  function hsl(c) {
     const r = parseInt(c.substr(1, 2), 16) / 255, g = parseInt(c.substr(3, 2), 16) / 255, b = parseInt(c.substr(5, 2), 16) / 255;
     const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, l = (mx + mn) / 2;
     const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
-    if (s < 0.15 || d < 0.08) return l < 0.22 ? 'czarny' : l > 0.9 ? 'biały' : l > 0.65 ? 'jasnoszary' : l < 0.4 ? 'ciemnoszary' : 'szary';
-    let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + 360) % 360;
+    const h = d === 0 ? 0 : ((mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60 + 360) % 360;
+    return [h, s, l, d];
+  }
+  function hexName(c) {
+    const [h, s, l, d] = hsl(c);
+    if (s < 0.25 || d < 0.08) return l < 0.22 ? 'czarny' : l > 0.9 ? 'biały' : l > 0.65 ? 'jasnoszary' : l < 0.4 ? 'ciemnoszary' : 'szary';
+    const red = h < 15 || h >= 340;
+    if (h < 40 && (l < 0.33 || (s < 0.6 && l < 0.72))) return (l < 0.25 ? 'ciemno' : l >= 0.6 ? 'jasno' : '') + 'brązowy';
+    if (h >= 15 && h < 48 && l >= 0.82) return 'beżowy';
+    if (red && l < 0.33) return 'ciemnoczerwony';
+    if (red && (l >= 0.7 || (h >= 340 && l >= 0.58))) return 'różowy';
+    if (red) return 'czerwony';
     let base;
-    if (h < 45 && (l < 0.3 || (s < 0.55 && l < 0.6))) base = 'brązowy';
-    else if (h < 15 || h >= 345) base = 'czerwony';
-    else if (h < 45) base = 'pomarańczowy';
+    if (h < 39) base = 'pomarańczowy';
     else if (h < 70) base = 'żółty';
     else if (h < 165) base = 'zielony';
     else if (h < 195) base = 'turkusowy';
     else if (h < 255) base = 'niebieski';
-    else if (h < 290) base = 'fioletowy';
-    else base = l < 0.45 ? 'fioletowy' : 'różowy';
-    return (l >= 0.78 ? 'jasno' : l <= 0.32 ? 'ciemno' : '') + base;
+    else if (h < 290 || l < 0.45) base = 'fioletowy';
+    else base = 'różowy';
+    const darkAt = base === 'fioletowy' || base === 'niebieski' ? 0.34 : 0.32;
+    return (l >= 0.72 ? 'jasno' : l <= darkAt ? 'ciemno' : '') + base;
+  }
+  /* Nazwy w bieżącej palecie: gdy dwie farby z jednej rodziny (np. dwa zielone) mają tę samą nazwę,
+     rodzina dostaje nazwy według jasności (jasno-, zwykły, ciemno-), żeby podpowiedź wskazywała jedną farbę.
+     Przy więcej niż trzech odcieniach zostają zwykłe nazwy (pomaga migająca farba). */
+  let paletteNames = {};
+  function namePalette(keys) {
+    paletteNames = {};
+    const fam = {};
+    keys.filter((k) => k[0] === '#').forEach((k) => {
+      const n = hexName(k), base = n.replace(/^(jasno|ciemno)/, '');
+      if (/^(czerwony|pomarańczowy|żółty|zielony|turkusowy|niebieski|fioletowy|różowy|brązowy|szary)$/.test(base)) (fam[base] = fam[base] || []).push(k);
+    });
+    Object.entries(fam).forEach(([base, ks]) => {
+      const names = ks.map(hexName);
+      if (ks.length > 3 || new Set(names).size === names.length) return;
+      ks.sort((x, y) => hsl(y)[2] - hsl(x)[2]);
+      const pre = ks.length === 3 ? ['jasno', '', 'ciemno'] : names[0].startsWith('ciemno') ? ['', 'ciemno'] : ['jasno', ''];
+      ks.forEach((k, i) => { paletteNames[k] = pre[i] + base; });
+    });
+  }
+  function colorName(c) {
+    if (c[0] !== '#') return C[c][1];
+    return paletteNames[c] || hexName(c);
   }
 
   /* ---------- zapis postępów ---------- */
@@ -621,6 +654,7 @@
   }
   /* paleta farb; wybór farby mówi jej nazwę */
   function palette(tray, keys, numbers, onPick) {
+    namePalette(keys);
     let sel = 0; const btns = [];
     if (keys.length > 7) tray.classList.add('many');
     keys.forEach((k, i) => {
