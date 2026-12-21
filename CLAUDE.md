@@ -16,11 +16,11 @@ The game is a plain web app (PWA) that is added to the iPad home screen from Saf
 - **iPad first, landscape, but every touch device works.** Test at 1180×820 (iPad Air) and 1024×768; also 1280×800 (Android 16:10), 1024×600 (7" tablet) and 800×1280 portrait. Phones (915×412, 412×915) must stay usable. Android, Windows and Chromebook install the PWA from Chrome/Edge (`beforeinstallprompt`, button in the parent panel only).
 - **Any pointer:** finger, stylus or mouse, through Pointer Events only. Use `inputOk(e)` on every drawing/tapping surface (mouse = left button only; touch is ignored for 1.5 s after a pen event = palm rejection) and let a pen take over a touch stroke. The pen's eraser end erases in free painting.
 - **Graphics licences:** only use images that are CC0, public domain or CC BY. Every external source must be credited in `README.md` (section "Źródła grafik") and, for CC BY, in the in-game footer.
-- Keep the footer text exactly: **"Stworzone z miłości do Synka przez Rafał Kieliszewski i AI"**.
+- Keep the footer text exactly: **"Stworzone z miłości do Synka przez Rafał Kieliszewski"**.
 
 ## Game modes (decided with Rafał)
 
-1. **Mozaika** (`mosaic`): paint a tile grid to match a small pattern. Variants: tap single tiles, drag a finger over many tiles, "po numerach" (each tile shows the paint number, the voice reads it on tap) and "lustro" (`mirror: true`, the left half is given, Leon paints the mirrored right half).
+1. **Mozaika** (`mosaic`): paint a tile grid to match a small pattern. Variants: tap single tiles, drag a finger over many tiles, "po numerach" (each tile shows the paint number, the voice reads it on tap) and "lustro" (`mirror: true`, the left half is given, Leon paints the mirrored right half). Mosaics with 14+ columns are listed under "Duże mozaiki" (`bigMosaic()` in `data.js`, up to 16 × 12). When tiles would be smaller than ~44 px, `layout()` in `playMosaic` splits the grid into pieces ("kawałki", rows and columns; mirror levels split rows only), frames the current piece on the pattern and moves to the next piece by itself. A tapped tile blinks on the pattern (in mirror levels the mirrored tile). Keep content varied (animals, food, space, nature, buildings), not only cars and dinosaurs.
 2. **Stuknij i pomaluj** (`tap`): one tap fills a whole part of the picture with the selected colour. Jungle look, a "zostało" counter. Add-on "z pamięci": the pattern hides after `settings.memSec` seconds (starts at 15, −2 after a level without peeking, +2 after peeking, range 8–20) or on "Zapamiętałem!". Peeking is unlimited and free; the bonus star is for no peeking.
 3. **Maluj palcem** (`paint`): fill each part with a finger or stylus; paint never leaves the part ("magiczna krawędź"). "Precyzja" levels count a slip each time the finger leaves the part but do not stop the stroke; after 3 slips in a row the game suggests the thick brush. A part completes itself only after real pixel coverage of **90 %** (60 % for small parts). Rafał said the earlier auto-complete was too fast, so do not lower these thresholds without asking. A grip picture is shown on first use; a direction hint (left to right, top to bottom) is drawn over the largest part.
 4. **Wolne malowanie** (`free`): free painting with 3 brush sizes, eraser, undo, clear and stamps (star, dino paw, heart). Includes a blank sheet. "Gotowe! Zapisz" stores the picture in the on-device gallery "Moje obrazki" (IndexedDB `leon-galeria`).
@@ -53,17 +53,24 @@ The game is a plain web app (PWA) that is added to the iPad home screen from Saf
 
 Every mode draws its pictures, mosaics and puzzles from these topics: **samochody, dinozaury, zwierzęta, kosmos, jedzenie, przyroda, sport** (cars, dinosaurs, animals, space, food, nature, sport). New content should fit one of them. In the code the Twemoji topics are named `Pojazdy`, `Dinozaury`, `Zwierzęta`, `Ocean`, `Kosmos`, `Przyroda`, `Jedzenie`, `Sport` (plus `Maszyny i pociągi`, `Bajki`, `Piraci i statki`). Themed content outside the paint modes: trace `ride` adventures (`TRACES`, a picture `mover` goes to a `goal`), digits `qtyPic`/`qtyForms` (count pictures instead of cars), count `pics` (picture parades) and `feed` (who eats what, with Polish case forms).
 
+### Looks (skins, Dec 2026, approved by Rafał)
+
+- Three looks, chosen with the round buttons at the bottom of the menu (and "Wygląd gry" in the parent panel): **Zeszyt w kratkę** (default; Lexend, navy ink, paints are pencils), **Kosmos** (Comfortaa, indigo sky with stars, paints are ringed planets) and **Plastelina** (Baloo 2, yellow, plum outlines, paints are clay balls). `settings.look`; `klasyczny` keeps the old per-level themes (warsztat, dżungla, czysty, wyścig) and is offered only in the parent panel.
+- A look sets `body.skin.skin-<look>`; all of its styling is CSS variables at the end of `css/style.css`. `LOOKS` in `app.js` holds the menu icon colours, the picture outline ink (`getInk`) and the `theme-color`.
+- Shared look rules: "Graj dalej" hero in the menu (last level in `leon-ostatni`), stars as star + number, progress as dots (up to 12) or a bar instead of "5 / 9" and "45%", speaker icon on repeat buttons, white sheet behind the stage, visible keyboard focus. Text contrast ≥ 4.5:1.
+- Fonts live in `fonts/` (SIL OFL, credited in README). Fredoka was rejected because it has no Polish letters.
+
 Difficulty idea agreed earlier (for adding levels): easy ≈ 5 parts / 4 colours, medium 6–8 parts / 6 colours, hard 8–10 parts incl. small ones and similar shades, then "z pamięci", then "mistrz" (spoken description + colour mixing, not built yet).
 
 ## Code map
 
 - `index.html`: shell, PWA meta tags, loads the scripts in order: `data.js`, `pictures-twemoji.js`, `app.js`, `tryby-nowe.js`. The menu starts on `DOMContentLoaded`, after all scripts.
-- `css/style.css`: all styles. Four visual themes via CSS variables: `theme-warsztat` (workshop, beige), `theme-dzungla` (jungle, green), `theme-czysty` (clean, light), `theme-wyscig` (race track, dark).
+- `css/style.css`: all styles. Three looks at the end (see Looks). The classic look has four visual themes via CSS variables: `theme-warsztat` (workshop, beige), `theme-dzungla` (jungle, green), `theme-czysty` (clean, light), `theme-wyscig` (race track, dark).
 - `js/data.js`: colours `C`, hand-drawn `PICTURES` (car, race car, truck, stegosaurus, diplodocus), colour `SCHEMES`, `MOSAICS`, `LEVELS` per mode, `MODES`, `FREE_COLORS`, and the data for the newer modes: `PRAISE`, `BONUS`, `C_NA`, `C_AUTA`, `NUM_WORDS`, `MIX`, `PART_NAMES`, `GLYPHS`/`TRACES`, `WORDS`/`LISTEN`, count levels.
 - `js/pictures-twemoji.js`: **generated, do not edit by hand.** 108 Twemoji pictures in 11 topics converted to colourable parts, plus the code that appends them to `LEVELS` with a `topic`.
 - `js/app.js`: screens (menu, level list, game, gallery, parent panel, day summary), the first four modes, sound (Web Audio), Polish voice (`speechSynthesis`, `pl-PL`), stars and settings in `localStorage` (`leon-postepy`, `leon-ustawienia`, `leon-sesja`, `leon-dzis`), confetti. It exposes `window.Leon` (helpers + `register(modeId, fn)`, `play`, `showMenu`) for other mode files and for tests.
 - `js/tryby-nowe.js`: the modes `trace`, `digits`, `letters`, `listen`, `count`, registered through `Leon.register`.
-- `sw.js`, `manifest.webmanifest`, `icons/`: offline cache and home-screen icon.
+- `sw.js`, `manifest.webmanifest`, `icons/`, `fonts/`: offline cache, home-screen icon, fonts of the looks.
 - `tools/` (if present): the converter that produced `pictures-twemoji.js`.
 
 ### Picture format

@@ -203,7 +203,7 @@
   const partName = (pic, k) => (PART_NAMES[pic] && PART_NAMES[pic][k]) || 'tę część';
   const andList = (a) => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' i ' + a[a.length - 1];
   const cName = (k) => C[k][1];
-  const earButton = (f) => { const b = el(`<button class="ear-big" aria-label="Powtórz polecenie">${L.IC.ear}<span>Powtórz</span></button>`); b.onclick = () => { sfx.pick(); f.repeat(); }; return b; };
+  const earButton = (f) => { const b = el(`<button class="ear-big" aria-label="Powtórz polecenie">${L.IC.speaker}<span>Powtórz</span></button>`); b.onclick = () => { sfx.pick(); f.repeat(); }; return b; };
   const done = (idx, mistakes, ok) => L.finish('listen', idx, { kind: 'listen', bonus: ok !== undefined ? ok : mistakes <= 1, mistakes });
 
   /* Kubek na dwie albo trzy krople. Jedna kropla to po prostu ta farba. */
@@ -237,7 +237,7 @@
     const pre = new Set(pic.parts.map((p) => p.k).filter((k) => !taskK.has(k)));
     const keys = isMix ? MIX_BASE : lv.palette;
     const f = L.frame('listen', lv, isMix ? 'Mieszanie farb' : 'Słuchaj');
-    f.side.append(el(`<div class="panel"><div class="panel-title">Bez wzoru</div><div class="note">${isMix ? (lv.three ? 'Do kubka wejdą trzy krople. Zmieszaj farby, potem stuknij w obrazek.' : 'Zmieszaj dwie farby w kubku, potem stuknij w obrazek.') : 'Posłuchaj, co pomalować. Ucho powtarza polecenie.'}</div></div>`), earButton(f));
+    f.side.append(el(`<div class="panel"><div class="panel-title">Bez wzoru</div><div class="note">${isMix ? (lv.three ? 'Do kubka wejdą trzy krople. Zmieszaj farby, potem stuknij w obrazek.' : 'Zmieszaj dwie farby w kubku, potem stuknij w obrazek.') : 'Posłuchaj, co pomalować. Głośnik powtarza polecenie.'}</div></div>`), earButton(f));
     const cup = isMix ? makeCup(lv.three ? 3 : 2) : null;
     if (cup) f.side.append(cup.node);
     const pal = L.palette(f.tray, keys, false, (k) => {
@@ -289,7 +289,7 @@
   /* Głoski na kartach: pierwsza głoska (jedno albo dwa słowa wzorcowe) i „co nie pasuje?” */
   function playSound(lv, idx) {
     const f = L.frame('listen', lv, 'Głoski');
-    const roundBox = el(`<div class="panel"><div class="panel-title">Runda</div><div class="big-num">1 / ${lv.rounds.length}</div><div class="note">${lv.odd ? 'Stuknij ucho, a usłyszysz nazwy obrazków.' : 'Stuknij obrazek, a usłyszysz jego nazwę.'}</div></div>`);
+    const roundBox = el(`<div class="panel"><div class="panel-title">Runda</div><div class="big-num">1 / ${lv.rounds.length}</div><div class="note">${lv.odd ? 'Stuknij głośnik, a usłyszysz nazwy obrazków.' : 'Stuknij obrazek, a usłyszysz jego nazwę.'}</div></div>`);
     const keyBox = el('<div class="panel sound-key"></div>');
     f.side.append(roundBox, keyBox, earButton(f));
     const pal = L.palette(f.tray, lv.palette);
