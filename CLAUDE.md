@@ -49,6 +49,10 @@ The game is a plain web app (PWA) that is added to the iPad home screen from Saf
 - **Colour symbols:** optional patterns on paints (parent panel) so the game works with weaker colour vision. Patterns are per palette index (`SYM` in `app.js`).
 - **Parent panel:** hold "Cześć, Leon!" in the menu for 3 s. Session length (default 20 min, then the sleepy dino suggests a break and a day summary), symbols, number range, visible modes, grip picture, reset.
 
+### Topics to visualise (decided with Rafał, Dec 2026)
+
+Every mode draws its pictures, mosaics and puzzles from these topics: **samochody, dinozaury, zwierzęta, kosmos, jedzenie, przyroda, sport** (cars, dinosaurs, animals, space, food, nature, sport). New content should fit one of them. In the code the Twemoji topics are named `Pojazdy`, `Dinozaury`, `Zwierzęta`, `Ocean`, `Kosmos`, `Przyroda`, `Jedzenie`, `Sport` (plus `Maszyny i pociągi`, `Bajki`, `Piraci i statki`). Themed content outside the paint modes: trace `ride` adventures (`TRACES`, a picture `mover` goes to a `goal`), digits `qtyPic`/`qtyForms` (count pictures instead of cars), count `pics` (picture parades) and `feed` (who eats what, with Polish case forms).
+
 Difficulty idea agreed earlier (for adding levels): easy ≈ 5 parts / 4 colours, medium 6–8 parts / 6 colours, hard 8–10 parts incl. small ones and similar shades, then "z pamięci", then "mistrz" (spoken description + colour mixing, not built yet).
 
 ## Code map
@@ -56,7 +60,7 @@ Difficulty idea agreed earlier (for adding levels): easy ≈ 5 parts / 4 colours
 - `index.html`: shell, PWA meta tags, loads the scripts in order: `data.js`, `pictures-twemoji.js`, `app.js`, `tryby-nowe.js`. The menu starts on `DOMContentLoaded`, after all scripts.
 - `css/style.css`: all styles. Four visual themes via CSS variables: `theme-warsztat` (workshop, beige), `theme-dzungla` (jungle, green), `theme-czysty` (clean, light), `theme-wyscig` (race track, dark).
 - `js/data.js`: colours `C`, hand-drawn `PICTURES` (car, race car, truck, stegosaurus, diplodocus), colour `SCHEMES`, `MOSAICS`, `LEVELS` per mode, `MODES`, `FREE_COLORS`, and the data for the newer modes: `PRAISE`, `BONUS`, `C_NA`, `C_AUTA`, `NUM_WORDS`, `MIX`, `PART_NAMES`, `GLYPHS`/`TRACES`, `WORDS`/`LISTEN`, count levels.
-- `js/pictures-twemoji.js`: **generated, do not edit by hand.** 55 Twemoji pictures in 11 topics converted to colourable parts, plus the code that appends them to `LEVELS` with a `topic`.
+- `js/pictures-twemoji.js`: **generated, do not edit by hand.** 108 Twemoji pictures in 11 topics converted to colourable parts, plus the code that appends them to `LEVELS` with a `topic`.
 - `js/app.js`: screens (menu, level list, game, gallery, parent panel, day summary), the first four modes, sound (Web Audio), Polish voice (`speechSynthesis`, `pl-PL`), stars and settings in `localStorage` (`leon-postepy`, `leon-ustawienia`, `leon-sesja`, `leon-dzis`), confetti. It exposes `window.Leon` (helpers + `register(modeId, fn)`, `play`, `showMenu`) for other mode files and for tests.
 - `js/tryby-nowe.js`: the modes `trace`, `digits`, `letters`, `listen`, `count`, registered through `Leon.register`.
 - `sw.js`, `manifest.webmanifest`, `icons/`: offline cache and home-screen icon.

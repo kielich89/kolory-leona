@@ -231,7 +231,7 @@
     part.before(g); part.setAttribute('fill', 'transparent');
     const c = g.querySelector('circle'), t0 = performance.now(), dur = Math.min(520, 260 + R * 0.6);
     const step = (now) => {
-      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      const k = Math.min(1, Math.max(0, (now - t0) / dur)), e = 1 - Math.pow(1 - k, 3); // klatka rAF bywa sprzed t0
       c.setAttribute('r', (R * e + 2).toFixed(1));
       if (k < 1) requestAnimationFrame(step); else { finish(); g.remove(); }
     };
@@ -452,7 +452,10 @@
   function thumbFor(modeId, lv) {
     if (lv.mosaic) return `<div style="width:${Math.round(Math.min(130, 112 * lv.mosaic.rows[0].length / lv.mosaic.rows.length))}px">${miniGrid(lv.mosaic, lv.mirror)}</div>`;
     if (lv.blank) return '<div style="width:150px;height:100px;border:4px dashed #2b2b2b;border-radius:14px"></div>';
+    if (lv.ride) return `<div class="sound-thumb">${pictureSVG(SCHEMES[lv.ride.mover])}${pictureSVG(SCHEMES[lv.ride.goal])}</div>`;
+    if (lv.qtyPic) return `<div class="sound-thumb">${traceThumb(lv)}${pictureSVG(SCHEMES[lv.qtyPic])}</div>`;
     if (lv.paths) return traceThumb(lv);
+    if (modeId === 'count' && (lv.pics || lv.feed)) return `<div class="sound-thumb">${(lv.pics ? lv.pics.slice(0, 2) : [lv.feed.a[0], lv.feed.food]).map((id) => pictureSVG(SCHEMES[id])).join('')}</div>`;
     if (modeId === 'count') return `<div class="count-thumb">${COUNT_THUMB[lv.board]}</div>`;
     if (modeId === 'listen' && (lv.dots || lv.kind === 'lab')) return `<div class="dots-thumb">${(lv.dots || lv.targets.slice(0, 3)).map((k) => `<i style="background:${hex(k)}"></i>`).join('')}</div>`;
     if (modeId === 'listen' && lv.kind === 'syll') return `<div class="sound-thumb">${pictureSVG(SCHEMES[lv.words[0]])}${pictureSVG(SCHEMES[lv.words[2]])}</div>`;

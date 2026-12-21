@@ -39,7 +39,7 @@ for (const item of LIST) {
   counts[id] = parts.filter((p) => !p.fixed).length;
   report.push(`${item.code} ${item.name}: els=${els.length} parts=${parts.length} interactive=${parts.filter((p) => !p.fixed).length} colors=${colors.length}`);
 }
-out += 'const IMPORTED = ' + JSON.stringify(LIST.map((i) => ({ id: 'tw-' + i.code, topic: i.topic, n: counts['tw-' + i.code] }))) + ';\n';
+out += 'const IMPORTED = ' + JSON.stringify(LIST.filter((i) => i.levels !== false).map((i) => ({ id: 'tw-' + i.code, topic: i.topic, n: counts['tw-' + i.code] }))) + ';\n';
 out += `IMPORTED.forEach((p) => {
   LEVELS.tap.push({ id: 't-' + p.id, scheme: p.id, theme: 'dzungla', topic: p.topic });
   if (p.n >= 3 && p.n <= 9) LEVELS.paint.push({ id: 'p-' + p.id, scheme: p.id, theme: 'warsztat', topic: p.topic });

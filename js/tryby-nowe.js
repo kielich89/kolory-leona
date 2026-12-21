@@ -15,9 +15,11 @@
   function playTrace(lv, idx, modeId) {
     modeId = modeId || 'trace';
     const write = modeId !== 'trace';
-    const W = lv.w, n = lv.paths.length, dino = !!lv.dino, k = W / 100;
-    const who = dino ? 'dinozaura' : 'auto', whoN = dino ? 'dinozaur' : 'auto';
-    const f = L.frame(modeId, lv, write ? 'Piszę' : dino ? 'Śladami dinozaura' : 'Trasa');
+    const W = lv.w, n = lv.paths.length, dino = !!lv.dino, k = W / 100, ride = lv.ride;
+    // ride: przygoda z obrazkiem zamiast auta (np. rakieta leci na Księżyc), patrz TRACES w data.js
+    const who = ride ? ride.who : dino ? 'dinozaura' : 'auto', whoN = ride ? ride.whoN : dino ? 'dinozaur' : 'auto';
+    const picAt = (id, size) => L.pictureSVG(SCHEMES[id], { sw: 10 }).replace('<svg ', `<svg x="${-size / 2}" y="${-size / 2}" width="${size}" height="${size}" `);
+    const f = L.frame(modeId, lv, write ? 'Piszę' : ride ? 'Przygoda' : dino ? 'Śladami dinozaura' : 'Trasa');
     const info = el(`<div class="panel"><div class="panel-title">${n > 1 || write ? 'Kreska' : 'Trasa'}</div><div class="big-num">1 / ${n}</div><div class="note">${write ? 'Pisz palcem od zielonej kropki, w stronę strzałek. Nie odrywaj palca w środku kreski!' : `Prowadź palcem ${who} od zielonej kropki do mety. Nie odrywaj palca!`}</div></div>`);
     let picBox = null;
     if (lv.pic) {
@@ -28,7 +30,9 @@
     }
     f.side.append(info);
     const pal = L.palette(f.tray, TRAIL_COLORS, false, () => { if (i === 0) trails[si].setAttribute('stroke', hex(pal.key)); paintMover(); });
-    const road = dino
+    const road = ride
+      ? lv.paths.map((d) => `<path d="${d}" stroke="${ride.road}" stroke-width="${W}"/>`).join('') + lv.paths.map((d) => `<path d="${d}" stroke="#ffffff" stroke-width="4" stroke-dasharray="6 26" opacity=".8"/>`).join('')
+      : dino
       ? lv.paths.map((d) => `<path d="${d}" stroke="#f1deb0" stroke-width="${W}"/>`).join('')
       : lv.paths.map((d) => `<path d="${d}" stroke="#8d939c" stroke-width="${W}"/>`).join('') + lv.paths.map((d) => `<path d="${d}" stroke="#ffffff" stroke-width="4" stroke-dasharray="18 22"/>`).join('');
     f.stage.innerHTML = `<svg class="trace" viewBox="0 0 1000 600" role="img" aria-label="Trasa">
@@ -51,13 +55,15 @@
       marks += `<g class="start" data-s="${s}" transform="translate(${st.x} ${st.y})"><circle r="${W * 0.36}" fill="#43a047" stroke="#ffffff" stroke-width="5"/>${n > 1 ? `<text y="${W * 0.13}" text-anchor="middle" font-size="${W * 0.38}" font-weight="900" fill="#ffffff">${s + 1}</text>` : ''}</g>`;
     });
     const end = pts[n - 1][pts[n - 1].length - 1];
-    marks += `<g class="finish" transform="translate(${end.x} ${end.y}) scale(${Math.max(0.6, k)})">${dino
+    marks += `<g class="finish" transform="translate(${end.x} ${end.y}) scale(${Math.max(0.6, k)})">${ride ? picAt(ride.goal, 96) : dino
       ? '<ellipse rx="26" ry="34" fill="#fff7e0" stroke="#2b2b2b" stroke-width="5"/><circle cx="-8" cy="-8" r="5" fill="#8bc34a"/><circle cx="9" cy="10" r="6" fill="#8bc34a"/>'
       : '<rect x="-22" y="-34" width="44" height="64" rx="8" fill="#e63b2e" stroke="#2b2b2b" stroke-width="5"/><rect x="-13" y="-24" width="26" height="18" rx="3" fill="#ffffff"/><path d="M22 -14 h10 v34" stroke="#2b2b2b" stroke-width="5" fill="none"/>'}</g>`;
     svg.querySelector('.arrows').innerHTML = arrows; svg.querySelector('.prints').innerHTML = prints; svg.querySelector('.marks').innerHTML = marks;
     function paintMover() {
       const c = hex(pal.key);
-      mvIn.innerHTML = dino
+      mvIn.innerHTML = ride
+        ? `<g transform="scale(${k})"><circle r="44" fill="${c}" opacity=".55"/>${picAt(ride.mover, 78)}</g>`
+        : dino
         ? `<g transform="rotate(90) scale(${k * 2.2})" fill="${c}" stroke="#1f2733" stroke-width="2"><ellipse cx="0" cy="4" rx="7" ry="6"/><circle cx="-7" cy="-5" r="3"/><circle cx="0" cy="-8" r="3"/><circle cx="7" cy="-5" r="3"/></g>`
         : `<g transform="scale(${k})"><rect x="-38" y="-23" width="76" height="46" rx="14" fill="${c}" stroke="#1f2733" stroke-width="5"/><rect x="8" y="-17" width="16" height="34" rx="5" fill="#bfe6ff" stroke="#1f2733" stroke-width="3"/><rect x="-28" y="-17" width="12" height="34" rx="4" fill="#bfe6ff" stroke="#1f2733" stroke-width="3"/></g>`;
     }
@@ -66,7 +72,7 @@
     const totalLen = pts.reduce((a, arr) => a + arr[arr.length - 1].l, 0);
     function place() {
       const arr = pts[si], p = arr[i];
-      mover.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${angleAt(arr, i).toFixed(1)})`);
+      mover.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})` + (ride ? '' : ` rotate(${angleAt(arr, i).toFixed(1)})`)); // obrazek nie kręci się do góry nogami
       trails[si].setAttribute('stroke-dasharray', `${p.l.toFixed(1)} 100000`);
       const doneLen = pts.slice(0, si).reduce((a, x) => a + x[x.length - 1].l, 0) + p.l;
       f.setProgress(Math.round(doneLen / totalLen * 100) + '%');
@@ -107,20 +113,21 @@
         svg.querySelector('g[fill="none"]').style.opacity = '.25'; svg.querySelector('.trails').style.opacity = '.3'; mover.style.display = 'none';
         const carAt = (j) => { const row = j < 10 ? 0 : 1, col = j % 10, inRow = q <= 10 ? q : row === 0 ? 10 : q - 10, y = q <= 10 ? 300 : row === 0 ? 225 : 380;
           const x = 500 + (col - (inRow - 1) / 2) * 92;
+          if (lv.qtyPic) return `<g class="pop" transform="translate(${x} ${y})">${picAt(lv.qtyPic, 84)}</g>`;
           return `<g class="pop" transform="translate(${x} ${y})"><rect x="-38" y="-24" width="76" height="40" rx="12" fill="${c}" stroke="#1f2733" stroke-width="5"/><rect x="-26" y="-40" width="48" height="22" rx="8" fill="#bfe6ff" stroke="#1f2733" stroke-width="4"/><circle cx="-20" cy="18" r="11" fill="#1f2733"/><circle cx="20" cy="18" r="11" fill="#1f2733"/></g>`; };
         if (q === 0) { const t = 'Zero. Pusty parking, nie ma ani jednego auta!'; f.say(t); speak(t); wait(2600); return; }
         let start = 0;
         if (q > 10) { rv.innerHTML = Array.from({ length: 10 }, (x, j) => carAt(j)).join(''); f.say('10'); speak('Dziesięć.'); start = 10; }
         const words = []; for (let j = start + 1; j <= q; j++) words.push(NUM_WORDS[j]);
         setTimeout(() => L.speakList(words, (j) => { rv.insertAdjacentHTML('beforeend', carAt(start + j)); f.say(String(start + j + 1)); sfx.pick(); },
-          () => { const t = q > 10 ? `${cap(NUM_WORDS[q])} to dziesięć i jeszcze ${NUM_WORDS[q - 10]}.` : `${cap(NUM_WORDS[q])} ${q < 5 && q > 1 ? 'auta' : q === 1 ? 'auto' : 'aut'}!`; f.say(t); speak(t); wait(1800); }), q > 10 ? 1100 : 300);
+          () => { const t = q > 10 ? `${cap(NUM_WORDS[q])} to dziesięć i jeszcze ${NUM_WORDS[q - 10]}.` : `${cap(NUM_WORDS[q])} ${plForm(q, lv.qtyForms || ['auto', 'auta', 'aut'])}!`; f.say(t); speak(t); wait(1800); }), q > 10 ? 1100 : 300);
         return;
       }
       if (lv.syl) { const t = lv.syl.join('... ') + '... ' + lv.word.toLowerCase() + '!'; f.say(lv.syl.join(' – ').toUpperCase() + '  →  ' + lv.word); speak(t, { rate: 0.75 }); wait(900 * lv.syl.length + 1500); return; }
       if (lv.sound) {
         const ids = Object.keys(WORDS).filter((id) => WORDS[id][1] === lv.sound && WORDS[id][0] !== lv.label && SCHEMES[id]).slice(0, 3);
         if (picBox) picBox.querySelector('.write-pics').insertAdjacentHTML('beforeend', ids.map((id) => L.pictureSVG(SCHEMES[id])).join(''));
-        const t = `${cap(lv.label)}${ids.length ? ', ' + ids.map((id) => WORDS[id][0]).join(', ') : ''}. Zaczynają się tak samo!`;
+        const t = ids.length ? `${cap(lv.label)}, ${ids.map((id) => WORDS[id][0]).join(', ')}. Zaczynają się tak samo!` : `${cap(lv.label)}!`;
         f.say(t); speak(t); wait(1200 + t.length * 60); return;
       }
       if (lv.after) { f.say(lv.after); speak(lv.after); wait(1000 + lv.after.length * 60); return; }
@@ -148,7 +155,7 @@
           setTimeout(() => outro(() => { if (svg.isConnected) L.finish(modeId, idx, { kind: 'write', bonus: stops === 0, mistakes: stops + Math.floor(strays / 3), text: t + ' Brawo, Leon!' }); }), 500);
           return;
         }
-        const t = lv.name2 || (dino ? 'Dinozaur znalazł jajo!' : 'Auto zatankowane!');
+        const t = lv.name2 || (dino ? 'Dinozaur znalazł jajo!' : 'Auto zatankowane!'); // w przygodach name2 mówi, co się udało
         f.say(t);
         setTimeout(() => L.finish('trace', idx, { kind: 'trace', bonus: stops === 0, mistakes: stops + Math.floor(strays / 3), text: t + ' Brawo, Leon!' }), 700);
         return;
@@ -643,7 +650,7 @@
     /* --- parada: rytmy --- */
     function roundParade() {
       okBtn.style.display = 'none'; onOk = null;
-      const unit = pick(lv.units), letters = [...new Set(unit.split(''))], cols = shuffle(COUNT_COLORS);
+      const unit = pick(lv.units), letters = [...new Set(unit.split(''))], cols = shuffle(lv.pics || COUNT_COLORS); // pics: parada obrazków zamiast kolorowych aut
       const kinds = shuffle(['car', 'dino']);
       const item = {}; letters.forEach((ch, j) => { item[ch] = { c: cols[j], t: lv.kinds ? kinds[j % 2] : 'car' }; });
       const reps = unit.length === 2 ? 4 : 3, seq = []; for (let r = 0; r < reps; r++) unit.split('').forEach((ch) => seq.push(ch));
@@ -652,8 +659,8 @@
       const opts = letters.map((ch) => item[ch]);
       const extra = { c: cols[letters.length] || cols[0], t: lv.kinds ? kinds[1] : 'car' };
       if (!opts.some((o) => same(o, extra))) opts.push(extra);
-      const icon = (it) => it.t === 'car' ? carSVG(it.c) : dinoSVG(it.c);
-      const name = (it) => it.t === 'car' ? (lv.kinds ? C_AUTA[it.c][0] + ' auto' : C[it.c][1]) : C[it.c][1] + ' dinozaur';
+      const icon = (it) => lv.pics ? L.pictureSVG(SCHEMES[it.c], { sw: 12 }) : it.t === 'car' ? carSVG(it.c) : dinoSVG(it.c);
+      const name = (it) => lv.pics ? WORDS[it.c][0] : it.t === 'car' ? (lv.kinds ? C_AUTA[it.c][0] + ' auto' : C[it.c][1]) : C[it.c][1] + ' dinozaur';
       const board = el('<div class="parade"><div class="row"></div><div class="choices"></div></div>');
       const row = board.querySelector('.row');
       const cells = seq.map((ch, j) => { const d = el(`<div class="cell${j >= shown ? ' gap' : ''}">${j < shown ? icon(item[ch]) : '?'}</div>`); row.append(d); return d; });
@@ -685,12 +692,16 @@
       const lo = lv.max <= 5 ? 1 : lv.max <= 10 ? 2 : 8;
       const q = ri === 0 ? 'more' : pick(['more', 'less', 'equal']);
       let a = rnd(lo, lv.max), b = rnd(lo, lv.max); while (b === a) b = rnd(lo, lv.max);
-      const board = el(`<div class="feed"><div class="dcol"><button class="dino-btn">${dinoSVG('green')}</button><div class="leaves"></div></div><div class="dcol"><button class="dino-btn">${dinoSVG('orange', 'diplo')}</button><div class="leaves"></div></div></div>`);
+      // fd: kogo karmimy i czym (domyślnie dinozaury i liście, w data.js np. królik i marchewki)
+      const fd = lv.feed || { who: 'dinozaur', whoAcc: 'dinozaura', whoDat: 'dinozaurom', gen: 'liści', acc: 'liść' };
+      const animal = (s) => lv.feed ? L.pictureSVG(SCHEMES[fd.a[s]], { sw: 12 }) : s ? dinoSVG('orange', 'diplo') : dinoSVG('green');
+      const FOOD = lv.feed ? L.pictureSVG(SCHEMES[fd.food], { cls: 'leaf', sw: 14 }) : LEAF;
+      const board = el(`<div class="feed"><div class="dcol"><button class="dino-btn">${animal(0)}</button><div class="leaves"></div></div><div class="dcol"><button class="dino-btn">${animal(1)}</button><div class="leaves"></div></div></div>`);
       const cols = [...board.querySelectorAll('.dcol')], cnt = [a, b];
       const drawLeaves = (s) => {
         const box = cols[s].querySelector('.leaves'); box.innerHTML = '';
         for (let j = 0; j < cnt[s]; j++) {
-          const lf = el(`<button class="leaf-btn">${LEAF}</button>`);
+          const lf = el(`<button class="leaf-btn">${FOOD}</button>`);
           lf.onclick = () => { if (busy || q !== 'equal' || cnt[s] <= 0) return; cnt[s]--; sfx.pick(); drawLeaves(s); speak(NUM_WORDS[cnt[s]]); };
           box.append(lf);
         }
@@ -705,7 +716,7 @@
       };
       if (q === 'equal') {
         okBtn.style.display = '';
-        f.instruct('Daj obu dinozaurom tyle samo liści!', 'Daj obu dinozaurom tyle samo liści. Stuknij dinozaura, żeby dać mu liść. Stuknij liść, żeby go zabrać. Potem stuknij: gotowe.');
+        f.instruct(`Daj obu ${fd.whoDat} tyle samo ${fd.gen}!`, `Daj obu ${fd.whoDat} tyle samo ${fd.gen}. Stuknij ${fd.whoAcc}, żeby dać mu ${fd.acc}. Stuknij ${fd.acc}, żeby ${fd.it || 'go'} zabrać. Potem stuknij: gotowe.`);
         cols.forEach((col, s) => { col.querySelector('.dino-btn').onclick = () => { if (busy || cnt[s] >= 20) return; cnt[s]++; sfx.pick(); drawLeaves(s); speak(NUM_WORDS[cnt[s]]); }; });
         onOk = () => {
           if (cnt[0] === cnt[1]) { roundWon(); return; }
@@ -714,7 +725,7 @@
       } else {
         okBtn.style.display = 'none'; onOk = null;
         const word = q === 'more' ? 'więcej' : 'mniej';
-        f.instruct(`Który dinozaur ma ${word} liści?`, `Który dinozaur ma ${word} liści? Stuknij go.`);
+        f.instruct(`Który ${fd.who} ma ${word} ${fd.gen}?`, `Który ${fd.who} ma ${word} ${fd.gen}? Stuknij go.`);
         cols.forEach((col, s) => {
           col.querySelector('.dino-btn').onclick = () => {
             if (busy) return;

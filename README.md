@@ -42,9 +42,14 @@ Polski lektor czyta polecenia i nazywa wybrane farby. Żółty przycisk z uchem 
 
 - Własne rysunki: auto, wyścigówka, ciężarówka, stegozaur, diplodok (w kilku zestawach kolorów).
 - 19 mozaik, od najprostszych do największych: buźka, serce, słońce, grzybek, rybka, biedronka, domek, auto, ciężarówka, dinozaur, choinka, robot, lody, UFO, motyl, pociąg, statek, rakieta, T-Rex.
-- 55 obrazków z Twemoji w 11 tematach popularnych wśród dzieci: pojazdy, dinozaury, maszyny i pociągi, kosmos i roboty, zwierzęta, ocean, bajki, piraci i statki, owady i przyroda, smakołyki, sport.
+- 108 obrazków z Twemoji w 11 tematach popularnych wśród dzieci: pojazdy, dinozaury, maszyny i pociągi, kosmos, zwierzęta, ocean, bajki, piraci i statki, przyroda, jedzenie, sport.
+- Zagadki z tematów w pozostałych trybach: przygody na trasie (rakieta na Księżyc, myszka do sera, piłka do bramki…), liczenie owoców, gwiazdek i piłek po napisaniu cyfry, nowe litery i słowa (PIES, SER, KIWI, ROWER, MEDAL, KOSMOS…), głoski, sylaby i „Co nie pasuje?” z obrazkami z zoo, kuchni, kosmosu i sportu, parady obrazków i karmienie zwierzaków.
 
-Razem: 26 poziomów mozaiki (w tym 7 „lustrzanych”), 65 poziomów "stuknij i pomaluj", 51 poziomów malowania palcem, 61 obrazków do wolnego malowania, 27 tras po śladzie, 30 poziomów „Słuchaj i maluj” i 11 poziomów „Rytmy i liczenie”.
+### Tematy do wizualizacji
+
+Główne tematy gry, w każdym trybie: **samochody, dinozaury, zwierzęta, kosmos, jedzenie, przyroda, sport**. Nowe obrazki, mozaiki i zagadki dobieramy z tych tematów.
+
+Razem: 26 poziomów mozaiki (w tym 7 „lustrzanych”), 117 poziomów "stuknij i pomaluj", 96 poziomów malowania palcem, 113 obrazków do wolnego malowania, 22 trasy po śladzie, 33 poziomy „Cyfry i liczby”, 32 poziomy „Litery i słowa”, 38 poziomów „Słuchaj i maluj” i 19 poziomów „Rytmy i liczenie”.
 
 ## Jak zainstalować na iPadzie
 
