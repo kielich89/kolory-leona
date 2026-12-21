@@ -190,6 +190,8 @@
     fsOn: svgIcon('<path d="M4 9V4h5"/><path d="M20 9V4h-5"/><path d="M4 15v5h5"/><path d="M20 15v5h-5"/>'),
     fsOff: svgIcon('<path d="M9 4v5H4"/><path d="M15 4v5h5"/><path d="M9 20v-5H4"/><path d="M15 20v-5h5"/>'),
     home: svgIcon('<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>'),
+    prev: svgIcon('<path d="M15 6l-6 6 6 6"/>'),
+    next: svgIcon('<path d="M9 6l6 6-6 6"/>'),
     back: svgIcon('<path d="M15 5l-7 7 7 7"/>'),
     eraser: svgIcon('<path d="M4 15l9-9 7 7-6 6H8z"/><path d="M9 20h11"/>'),
     undo: svgIcon('<path d="M8 5L3 10l5 5"/><path d="M3 10h11a6 6 0 0 1 0 12h-3"/>'),
@@ -682,21 +684,81 @@
       if (preset(i)) { d.classList.add('done', 'preset'); paintBg(d, m.colors[t], m.colors, 18); }
       grid.append(d); return d;
     });
-    f.stage.append(grid); fit(grid, cols / rows);
+    f.stage.append(grid);
     const total = target.filter((t, i) => !preset(i)).length, tries = {};
     let done = 0, mistakes = 0, dragging = false, finished = false;
     const upd = () => f.setProgress(done + ' / ' + total);
     upd();
+    /* Duża siatka: gdy kafelki byłyby mniejsze niż palec, maluje się ją kawałkami (część wierszy i kolumn naraz).
+       Na wzorze ramka pokazuje, który kawałek jest teraz na planszy. */
+    const mini = f.side.querySelector('.mini-grid'), cells = mini.children;
+    const frameBox = el('<div class="band-frame" hidden></div>'); mini.append(frameBox);
+    const nav = el(`<div class="panel band-nav" hidden><div class="panel-title">Kawałek <span></span></div><div class="band-btns"><button class="tool" aria-label="Poprzedni kawałek">${IC.prev}</button><button class="tool" aria-label="Następny kawałek">${IC.next}</button></div></div>`);
+    f.side.append(nav);
+    const [upBtn, downBtn] = nav.querySelectorAll('button');
+    let bands = [[0, rows, 0, cols]], band = 0; // kawałek: [wiersz od, do, kolumna od, do]
+    const rowOf = (i) => Math.floor(i / cols), inBand = (i, b) => { const r = rowOf(i), c = i % cols; return r >= b[0] && r < b[1] && c >= b[2] && c < b[3]; };
+    const bandDone = (b) => tiles.every((t, i) => !inBand(i, bands[b]) || t.classList.contains('done'));
+    function showBand(b) {
+      band = Math.max(0, Math.min(bands.length - 1, b)); const B = bands[band], many = bands.length > 1;
+      tiles.forEach((t, i) => t.classList.toggle('off', !inBand(i, B)));
+      grid.style.gridTemplateRows = `repeat(${B[1] - B[0]},1fr)`; grid.style.gridTemplateColumns = `repeat(${B[3] - B[2]},1fr)`;
+      grid.classList.toggle('mirror', !!lv.mirror && B[2] < half && B[3] >= half);
+      if (lv.mirror) grid.style.setProperty('--frac', String((cols / 2 - B[2]) / (B[3] - B[2])));
+      nav.hidden = !many; frameBox.hidden = !many;
+      nav.querySelector('span').textContent = `${band + 1} z ${bands.length}`;
+      upBtn.disabled = band === 0; downBtn.disabled = band === bands.length - 1;
+      Object.assign(frameBox.style, { top: (B[0] / rows * 100) + '%', height: ((B[1] - B[0]) / rows * 100) + '%', left: (B[2] / cols * 100) + '%', width: ((B[3] - B[2]) / cols * 100) + '%' });
+      size();
+    }
+    function size() {
+      const box = grid.parentElement; if (!box) return;
+      const W = box.clientWidth, H = box.clientHeight; if (!W || !H) return;
+      const B = bands[band], nc = B[3] - B[2], ratio = nc / (B[1] - B[0]);
+      let w = W, h = W / ratio; if (h > H) { h = H; w = H * ratio; }
+      const pitch = w / nc;
+      grid.style.width = Math.floor(w) + 'px'; grid.style.height = Math.floor(h) + 'px';
+      grid.style.gap = (pitch >= 56 ? 6 : pitch >= 40 ? 4 : 3) + 'px';
+      grid.style.setProperty('--tile-fs', Math.round(Math.min(34, pitch * 0.42)) + 'px');
+    }
+    const split = (n, per) => { const k = Math.ceil(n / Math.max(1, per)), step = Math.ceil(n / k), out = []; for (let x = 0; x < n; x += step) out.push([x, Math.min(n, x + step)]); return out; };
+    function layout() {
+      const box = grid.parentElement; if (!box) return;
+      const W = box.clientWidth, H = box.clientHeight; if (!W || !H) return;
+      const MIN = 48; // odstęp kafelków w px, kafelek ma wtedy ok. 44 px
+      let pc = cols, pr = rows;
+      if (Math.min(W / cols, H / rows) < MIN) {
+        if (W / cols < MIN && !lv.mirror) pc = Math.max(4, Math.floor(W / MIN)); // lustro zawsze widać w całej szerokości
+        const cs = split(cols, pc)[0][1], tw = W / cs;
+        if (H / rows < Math.min(tw, MIN)) pr = Math.max(4, Math.floor(H / Math.min(tw, 56)));
+      }
+      const next = []; split(rows, pr).forEach(([r0, r1]) => split(cols, pc).forEach(([c0, c1]) => next.push([r0, r1, c0, c1])));
+      const old = bands[band]; bands = next;
+      showBand(Math.max(0, bands.findIndex((b) => old[0] >= b[0] && old[0] < b[1] && old[2] >= b[2] && old[2] < b[3])));
+    }
+    upBtn.onclick = () => { sfx.pick(); showBand(band - 1); };
+    downBtn.onclick = () => { sfx.pick(); showBand(band + 1); };
+    fitters.push(layout); requestAnimationFrame(layout);
+    /* stuknięty kafelek mrugnie na wzorze (w lustrze: kafelek po drugiej stronie) */
+    function spot(i) {
+      const c = cells[lv.mirror ? rowOf(i) * cols + (cols - 1 - i % cols) : i]; if (!c) return;
+      c.classList.remove('spot'); void c.offsetWidth; c.classList.add('spot');
+    }
     f.instruct(lv.mirror ? 'Dokończ drugą połowę, jak w lustrze!' : 'Ułóż mozaikę tak jak na wzorze!',
       lv.mirror ? 'Dokończ drugą połowę obrazka. Ma wyglądać jak w lustrze.' : 'Ułóż mozaikę tak jak na wzorze.');
     function paint(i, strict) {
       const t = tiles[i]; if (!t || t.classList.contains('done') || finished) return;
+      if (strict) spot(i);
       if (strict && numbers) speak(NUM_WORDS[target[i] + 1]);
       if (pal.index === target[i]) {
         t.classList.add('done', 'pop'); paintBg(t, m.colors[target[i]], m.colors, 18); t.textContent = ''; done++; upd();
         if (!tiles.some((x, j) => target[j] === target[i] && !x.classList.contains('done'))) pal.used(m.colors[target[i]]);
         tone(500 + (done % 8) * 40, 0.06, 'sine', 0, 0.08); if (done % 5 === 0) f.say(pick(PRAISE.small));
         if (done === total) { finished = true; setTimeout(() => finish('mosaic', idx, { kind: 'careful', bonus: mistakes <= 2, mistakes }), 350); }
+        else if (bands.length > 1 && bandDone(band)) {
+          const b = band, nextBand = bands.findIndex((x, j) => j > b && !bandDone(j)), go = nextBand >= 0 ? nextBand : bands.findIndex((x, j) => !bandDone(j));
+          setTimeout(() => { if (band !== b || finished) return; dragging = false; activeId = null; showBand(go); f.say('Brawo! Teraz następny kawałek.'); speak('Brawo! Teraz następny kawałek.'); }, 600);
+        }
       } else if (strict) {
         mistakes++; sfx.bad(); f.shake(); f.say(lv.mirror ? 'Tu pasuje inny kolor. Spójrz na kafelek po drugiej stronie!' : 'Tu pasuje inny kolor. Zerknij na wzór!');
         const key = m.colors[target[i]];
