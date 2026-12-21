@@ -33,8 +33,25 @@
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* tryb prywatny */ } };
   const progress = load('leon-postepy', {});
-  const settings = Object.assign({ voice: true, symbols: false, sessionMin: 20, maxNum: 10, modesOff: [], memSec: 15, gripShown: false }, load('leon-ustawienia', {}));
+  const settings = Object.assign({ voice: true, symbols: false, sessionMin: 20, maxNum: 10, modesOff: [], memSec: 15, gripShown: false, look: 'zeszyt' }, load('leon-ustawienia', {}));
   const saveSettings = () => save('leon-ustawienia', settings);
+
+  /* ---------- wygląd gry (wybierany w menu): zeszyt w kratkę, kosmos, plastelina albo klasyczny ---------- */
+  const LOOKS = {
+    zeszyt: { name: 'Zeszyt w kratkę', ink: '#1A2B4C', meta: '#F4F8FD',
+      icons: ['#2350C8', '#1F8A5B', '#C2410C', '#7A4CC2', '#D22F3C', '#0F766E', '#3E4FB8', '#0E7490', '#B42367'],
+      swatch: 'linear-gradient(90deg, transparent 17px, #E5484D 17px, #E5484D 20px, transparent 20px), linear-gradient(#C3D6EE 2px, transparent 2px) 0 0 / 11px 11px, linear-gradient(90deg, #C3D6EE 2px, transparent 2px) 0 0 / 11px 11px, #F4F8FD' },
+    kosmos: { name: 'Kosmos', ink: '#1A1B4B', meta: '#1E2160',
+      icons: ['#FF7A59', '#FFD84D', '#7EE0C3', '#8FB8FF', '#F49BD8', '#FFB25B', '#B9A6FF', '#FF8F8F', '#6FD9F2'],
+      swatch: 'radial-gradient(circle at 58% 46%, #FF7A59 0 12px, transparent 13px), radial-gradient(#FFFFFF 1.3px, transparent 1.8px) 0 0 / 13px 13px, #1E2160' },
+    plastelina: { name: 'Plastelina', ink: '#34204F', meta: '#FFE27A',
+      icons: ['#FF8FB1', '#7FD6C2', '#9EC5FF', '#FFB36B', '#C7A6FF', '#FFD84D', '#8EDB7A', '#FF9E9E', '#7FE0F0'],
+      swatch: 'radial-gradient(circle at 34% 38%, #FF5D8F 0 10px, transparent 11px), radial-gradient(circle at 66% 64%, #6C3FD1 0 10px, transparent 11px), #FFE27A' },
+    klasyczny: { name: 'Klasyczny', ink: null, meta: '#f6e7c8',
+      swatch: 'radial-gradient(circle at 50% 50%, #e63b2e 0 9px, transparent 10px), #f6e7c8' }
+  };
+  const look = () => (LOOKS[settings.look] ? settings.look : 'zeszyt');
+  const skinned = () => look() !== 'klasyczny';
 
   /* ---------- sesja: naturalny koniec zabawy i podsumowanie dnia ---------- */
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; }; // dzień według czasu na urządzeniu, nie UTC
@@ -152,6 +169,7 @@
     node.style.backgroundColor = hex(key);
     node.style.backgroundImage = settings.symbols && i >= 0 ? symURI(hex(key), i) : '';
     node.style.backgroundSize = (px || 22) + 'px ' + (px || 22) + 'px';
+    node.style.setProperty('--paint', hex(key)); node.style.setProperty('--sym', node.style.backgroundImage || 'none');
   }
   let symId = 0;
   const symDefs = (keys, t) => {
@@ -189,7 +207,9 @@
     letters: svgIcon('<text x="12" y="17" font-size="14" font-weight="900" text-anchor="middle" fill="currentColor" stroke="none" font-family="system-ui,sans-serif">AB</text><path d="M3 21h18"/>'),
     count: svgIcon('<text x="12" y="16.500" font-size="11" font-weight="900" text-anchor="middle" fill="currentColor" stroke="none" font-family="system-ui,sans-serif">123</text>'),
     gallery: svgIcon('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.500" cy="9.500" r="1.800"/><path d="M21 16l-5-5-9 9"/>'),
-    plus: svgIcon('<path d="M12 5v14M5 12h14"/>')
+    plus: svgIcon('<path d="M12 5v14M5 12h14"/>'),
+    speaker: svgIcon('<path d="M4 9.5h3.5L13 5v14l-5.5-4.5H4z" fill="currentColor"/><path d="M16.5 9a4.5 4.5 0 0 1 0 6"/><path d="M19 6.5a8 8 0 0 1 0 11"/>'),
+    play: svgIcon('<path d="M8 5.5v13l11-6.5z"/>', true)
   };
   const starsHTML = (n, max) => { let s = '<span class="stars">'; for (let i = 0; i < (max || 3); i++) s += `<span style="color:${i < n ? '#ffb800' : '#cfd4dc'}">${IC.star}</span>`; return s + '</span>'; };
 
@@ -231,7 +251,7 @@
     part.before(g); part.setAttribute('fill', 'transparent');
     const c = g.querySelector('circle'), t0 = performance.now(), dur = Math.min(520, 260 + R * 0.6);
     const step = (now) => {
-      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      const k = Math.max(0, Math.min(1, (now - t0) / dur)), e = 1 - Math.pow(1 - k, 3);
       c.setAttribute('r', (R * e + 2).toFixed(1));
       if (k < 1) requestAnimationFrame(step); else { finish(); g.remove(); }
     };
@@ -398,7 +418,10 @@
     if (cleanup) { cleanup(); cleanup = null; }
     document.querySelectorAll('body > .overlay').forEach((o) => o.remove());
     fitters = [];
-    app.className = theme ? 'theme-' + theme : '';
+    const sk = skinned();
+    document.body.className = sk ? 'skin skin-' + look() : '';
+    app.className = !sk && theme ? 'theme-' + theme : '';
+    const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = LOOKS[look()].meta;
     app.replaceChildren(node);
     const b = node.querySelector('.bar'); setBack(b && b._back ? b._back : null);
   }
@@ -411,16 +434,37 @@
       <h1 id="hello">Cześć, Leon!</h1><div class="sub">W co dziś gramy?</div>
       <div class="modes"></div>
       <div class="menu-foot"><button class="pill-btn" id="gal">${IC.gallery}<span>Moje obrazki</span></button><button class="pill-btn" id="voice"></button></div>
-      <div class="credits">Stworzone z miłości do Synka przez Rafał Kieliszewski i AI<br><small>Część obrazków: Twemoji, © Twitter, Inc. i współtwórcy, licencja CC BY 4.0 · Dla rodzica: przytrzymaj napis „Cześć, Leon!” przez 3 sekundy</small></div></div>`);
+      <div class="credits">Stworzone z miłości do Synka przez Rafał Kieliszewski<br><small>Część obrazków: Twemoji, © Twitter, Inc. i współtwórcy, licencja CC BY 4.0 · Dla rodzica: przytrzymaj napis „Cześć, Leon!” przez 3 sekundy</small></div></div>`);
     const icons = { mosaic: IC.grid, tap: IC.tap, paint: IC.brush, free: IC.palette, trace: IC.road, digits: IC.digits, letters: IC.letters, listen: IC.ear, count: IC.count };
-    MODES.filter(modeOn).forEach((m) => {
+    const L = LOOKS[look()], sk = skinned();
+    MODES.filter(modeOn).forEach((m, mi) => {
       const ids = visible(m.id), got = ids.reduce((a, i) => a + (progress[LEVELS[m.id][i].id] || 0), 0);
-      const b = el(`<button class="mode-card"><span class="mode-icon" style="background:${m.color};color:#fff">${icons[m.id]}</span>
+      const starTxt = sk ? `<span class="mode-stars mode-star-n" aria-label="Gwiazdki: ${got} z ${ids.length * 3}">${IC.star}${got}</span>` : `<span class="mode-stars">Gwiazdki: ${got} / ${ids.length * 3}</span>`;
+      const b = el(`<button class="mode-card"><span class="mode-icon" style="background:${sk ? L.icons[MODES.indexOf(m) % L.icons.length] : m.color};color:#fff">${icons[m.id]}</span>
         <span><span class="mode-name">${m.name}</span><br><span class="mode-desc">${m.desc}</span>
-        ${m.id === 'free' ? '' : `<br><span class="mode-stars">Gwiazdki: ${got} / ${ids.length * 3}</span>`}</span></button>`);
+        ${m.id === 'free' ? '' : `<br>${starTxt}`}</span></button>`);
       b.onclick = () => { sfx.pick(); showLevels(m.id); };
       s.querySelector('.modes').append(b);
     });
+    // „Graj dalej”: ostatnio grany poziom (albo pierwszy poziom pierwszego trybu)
+    let last = load('leon-ostatni', null), lm = last && MODES.find((m) => m.id === last.mode && modeOn(m)), li = lm ? LEVELS[lm.id].findIndex((x) => x.id === last.id) : -1;
+    if (li < 0 || !levelOn(lm.id, LEVELS[lm.id][li])) { last = null; lm = MODES.find(modeOn); li = visible(lm.id)[0]; }
+    if (lm && li !== undefined && li >= 0) {
+      const lv = LEVELS[lm.id][li];
+      const c = el(`<button class="continue"><span class="c-pic">${thumbFor(lm.id, lv)}</span><span class="c-txt"><span class="c-title">${last ? 'Graj dalej' : 'Zacznij zabawę'}</span><span class="c-sub"></span></span><span class="c-play">${IC.play}</span></button>`);
+      c.querySelector('.c-sub').textContent = `${lm.name}: ${levelName(lv)}`;
+      c.setAttribute('aria-label', `${last ? 'Graj dalej' : 'Zacznij zabawę'}: ${lm.name}, ${levelName(lv)}`);
+      c.onclick = () => { sfx.pick(); play(lm.id, li); };
+      s.querySelector('.modes').before(c);
+    }
+    // wybór wyglądu gry
+    const lk = el('<div class="looks" role="group" aria-label="Wygląd gry"><span class="look-label">Wygląd:</span></div>');
+    ['zeszyt', 'kosmos', 'plastelina'].concat(look() === 'klasyczny' ? ['klasyczny'] : []).forEach((k) => {
+      const b = el(`<button class="look-btn${k === look() ? ' on' : ''}" aria-label="${LOOKS[k].name}" aria-pressed="${k === look()}"><i style="background:${LOOKS[k].swatch}"></i></button>`);
+      b.onclick = () => { sfx.pick(); settings.look = k; saveSettings(); showMenu(); speak(LOOKS[k].name); };
+      lk.append(b);
+    });
+    s.querySelector('.menu-foot').append(lk);
     const vb = s.querySelector('#voice');
     const lab = () => { vb.textContent = 'Lektor: ' + (settings.voice ? 'włączony' : 'wyłączony'); };
     vb.onclick = () => { settings.voice = !settings.voice; saveSettings(); lab(); if (settings.voice) speak('Cześć, Leon!'); };
@@ -471,7 +515,7 @@
   }
   function showLevels(modeId) {
     const mode = MODES.find((m) => m.id === modeId);
-    const s = el('<div class="screen" style="--bg:#f6e7c8;--bar:#f6e7c8;--bar-ink:#2b2b2b;--ink:#2b2b2b"></div>');
+    const s = el('<div class="screen"></div>');
     s.append(bar(mode.name, showMenu));
     const list = el('<div class="levels"></div>');
     const topicOf = (lv) => lv.topic || (lv.memory ? 'Z pamięci' : lv.precise ? 'Precyzja' : 'Na początek');
@@ -486,13 +530,13 @@
       list.append(c);
     });
     s.append(list);
-    show(s);
+    show(s, 'warsztat');
   }
 
   /* ---------- wspólna rama gry ---------- */
   function frame(modeId, lv, badge) {
     const s = el(`<div class="screen"></div>`);
-    s.append(bar(levelName(lv), () => showLevels(modeId), `<button class="icon-btn ear" aria-label="Powtórz polecenie">${IC.ear}</button><span class="badge">${badge}</span><span class="progress"></span>`));
+    s.append(bar(levelName(lv), () => showLevels(modeId), `<button class="icon-btn ear" aria-label="Powtórz polecenie">${IC.speaker}</button><span class="badge">${badge}</span><span class="progress"></span>`));
     const main = el(`<div class="game-main"><div class="side"></div><div class="stage-wrap"><div class="prompt"></div><div class="stage"></div></div><div class="tray"></div></div>`);
     s.append(main);
     show(s, lv.theme);
@@ -501,7 +545,7 @@
     const f = {
       side: q('.side'), stage: q('.stage'), tray: q('.tray'), screen: s,
       say: (t) => { q('.prompt').textContent = t; },
-      setProgress: (t) => { q('.progress').textContent = t; },
+      setProgress: (t) => progressView(q('.progress'), t),
       shake: () => { const st = q('.stage'); st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake'); },
       /* polecenie: pokazane i powiedziane; przycisk z uchem je powtarza */
       instruct: (text, spoken) => { q('.prompt').textContent = text; lastSpoken = spoken || text; speak(lastSpoken); },
@@ -511,12 +555,22 @@
     q('.ear').onclick = () => { sfx.pick(); f.repeat(); };
     return f;
   }
+  /* postęp: w nowych wyglądach kropki (do 12 części) albo pasek zamiast „5 / 9” i „45%” */
+  function progressView(node, t) {
+    t = String(t); node.setAttribute('aria-label', 'Postęp: ' + t);
+    const m = t.match(/^(\d+) \/ (\d+)$/), pc = t.match(/^(\d+)%$/);
+    if (!skinned() || (!m && !pc)) { node.classList.remove('graphic'); node.textContent = t; return; }
+    node.classList.add('graphic');
+    if (m && +m[2] <= 12) { node.innerHTML = '<span class="dots">' + Array.from({ length: +m[2] }, (_, i) => `<i class="${i < +m[1] ? 'on' : ''}"></i>`).join('') + '</span>'; return; }
+    const v = m ? (+m[2] ? +m[1] / +m[2] * 100 : 0) : +pc[1];
+    node.innerHTML = `<span class="pbar"><i style="width:${Math.max(0, Math.min(100, v))}%"></i></span>`;
+  }
   /* paleta farb; wybór farby mówi jej nazwę */
   function palette(tray, keys, numbers, onPick) {
     let sel = 0; const btns = [];
     if (keys.length > 7) tray.classList.add('many');
     keys.forEach((k, i) => {
-      const b = el(`<button class="color" aria-label="${colorName(k)}" style="color:${inkFor(hex(k))}">${numbers ? i + 1 : ''}</button>`);
+      const b = el(`<button class="color" aria-label="${colorName(k)}" style="color:${inkFor(hex(k))}"><i class="shape" aria-hidden="true"></i>${numbers ? `<span class="n">${i + 1}</span>` : ''}</button>`);
       paintBg(b, k, keys, 24);
       b.onclick = () => {
         sel = i; btns.forEach((x, j) => x.classList.toggle('sel', j === i)); sfx.pick();
@@ -608,6 +662,7 @@
   const PLAYERS = {};
   function play(modeId, idx) {
     touchSession();
+    save('leon-ostatni', { mode: modeId, id: LEVELS[modeId][idx].id });
     PLAYERS[modeId](LEVELS[modeId][idx], idx);
   }
 
@@ -720,7 +775,7 @@
     });
     cleanup = () => clearTimeout(timer);
   }
-  const getInk = (theme) => ({ warsztat: '#2b2b2b', dzungla: '#17321f', czysty: '#1f2733', wyscig: '#11141c' })[theme] || '#2b2b2b';
+  const getInk = (theme) => (skinned() && LOOKS[look()].ink) || ({ warsztat: '#2b2b2b', dzungla: '#17321f', czysty: '#1f2733', wyscig: '#11141c' })[theme] || '#2b2b2b';
 
   /* narzędzia: grubość pędzla */
   const SIZES = [14, 28, 48];
@@ -974,10 +1029,10 @@
 
   /* ---------- Moje obrazki ---------- */
   function showGallery() {
-    const s = el('<div class="screen" style="--bg:#f6e7c8;--bar:#f6e7c8;--bar-ink:#2b2b2b;--ink:#2b2b2b"></div>');
+    const s = el('<div class="screen"></div>');
     s.append(bar('Moje obrazki', showMenu));
     const list = el('<div class="levels gallery"></div>'); s.append(list);
-    show(s);
+    show(s, 'warsztat');
     gallery.all().then((items) => {
       if (!items.length) { list.append(el('<div class="empty-note">Tu pojawią się Twoje obrazki. Namaluj coś w „Wolnym malowaniu” i stuknij „Gotowe!”.</div>')); return; }
       items.forEach((it) => {
@@ -997,7 +1052,7 @@
 
   /* ---------- panel rodzica ---------- */
   function showParent() {
-    const s = el('<div class="screen" style="--bg:#f2f4f8;--bar:#f2f4f8;--bar-ink:#1f2733;--ink:#1f2733"></div>');
+    const s = el('<div class="screen"></div>');
     s.append(bar('Panel rodzica', showMenu));
     const box = el('<div class="scroll parent"></div>'); s.append(box);
     const d = dayStats(), mins = sess ? Math.round((sess.last - sess.start) / 60e3) : 0;
@@ -1017,6 +1072,7 @@
     });
     s2.append(tbl);
     const s3 = sec('Ustawienia zabawy');
+    choice(s3, 'Wygląd gry (można go też zmienić w menu)', Object.keys(LOOKS).map((k) => [k, LOOKS[k].name]), look, (v) => { settings.look = v; setTimeout(showParent, 0); });
     choice(s3, 'Długość zabawy (potem dinozaur proponuje przerwę)', [[0, 'Bez limitu'], [15, '15 min'], [20, '20 min'], [30, '30 min']], () => settings.sessionMin, (v) => { settings.sessionMin = v; });
     choice(s3, 'Kolory ze znakami (pomoc przy słabszym rozróżnianiu barw)', [[false, 'Wyłączone'], [true, 'Włączone']], () => settings.symbols, (v) => { settings.symbols = v; });
     choice(s3, 'Liczby w trybach „Cyfry i liczby” oraz „Rytmy i liczenie”', [[10, 'Do 10'], [20, 'Do 20']], () => settings.maxNum, (v) => { settings.maxNum = v; });

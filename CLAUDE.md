@@ -16,7 +16,7 @@ The game is a plain web app (PWA) that is added to the iPad home screen from Saf
 - **iPad first, landscape, but every touch device works.** Test at 1180×820 (iPad Air) and 1024×768; also 1280×800 (Android 16:10), 1024×600 (7" tablet) and 800×1280 portrait. Phones (915×412, 412×915) must stay usable. Android, Windows and Chromebook install the PWA from Chrome/Edge (`beforeinstallprompt`, button in the parent panel only).
 - **Any pointer:** finger, stylus or mouse, through Pointer Events only. Use `inputOk(e)` on every drawing/tapping surface (mouse = left button only; touch is ignored for 1.5 s after a pen event = palm rejection) and let a pen take over a touch stroke. The pen's eraser end erases in free painting.
 - **Graphics licences:** only use images that are CC0, public domain or CC BY. Every external source must be credited in `README.md` (section "Źródła grafik") and, for CC BY, in the in-game footer.
-- Keep the footer text exactly: **"Stworzone z miłości do Synka przez Rafał Kieliszewski i AI"**.
+- Keep the footer text exactly: **"Stworzone z miłości do Synka przez Rafał Kieliszewski"**.
 
 ## Game modes (decided with Rafał)
 
@@ -49,17 +49,24 @@ The game is a plain web app (PWA) that is added to the iPad home screen from Saf
 - **Colour symbols:** optional patterns on paints (parent panel) so the game works with weaker colour vision. Patterns are per palette index (`SYM` in `app.js`).
 - **Parent panel:** hold "Cześć, Leon!" in the menu for 3 s. Session length (default 20 min, then the sleepy dino suggests a break and a day summary), symbols, number range, visible modes, grip picture, reset.
 
+### Looks (skins, Dec 2026, approved by Rafał)
+
+- Three looks, chosen with the round buttons at the bottom of the menu (and "Wygląd gry" in the parent panel): **Zeszyt w kratkę** (default; Lexend, navy ink, paints are pencils), **Kosmos** (Comfortaa, indigo sky with stars, paints are ringed planets) and **Plastelina** (Baloo 2, yellow, plum outlines, paints are clay balls). `settings.look`; `klasyczny` keeps the old per-level themes (warsztat, dżungla, czysty, wyścig) and is offered only in the parent panel.
+- A look sets `body.skin.skin-<look>`; all of its styling is CSS variables at the end of `css/style.css`. `LOOKS` in `app.js` holds the menu icon colours, the picture outline ink (`getInk`) and the `theme-color`.
+- Shared look rules: "Graj dalej" hero in the menu (last level in `leon-ostatni`), stars as star + number, progress as dots (up to 12) or a bar instead of "5 / 9" and "45%", speaker icon on repeat buttons, white sheet behind the stage, visible keyboard focus. Text contrast ≥ 4.5:1.
+- Fonts live in `fonts/` (SIL OFL, credited in README). Fredoka was rejected because it has no Polish letters.
+
 Difficulty idea agreed earlier (for adding levels): easy ≈ 5 parts / 4 colours, medium 6–8 parts / 6 colours, hard 8–10 parts incl. small ones and similar shades, then "z pamięci", then "mistrz" (spoken description + colour mixing, not built yet).
 
 ## Code map
 
 - `index.html`: shell, PWA meta tags, loads the scripts in order: `data.js`, `pictures-twemoji.js`, `app.js`, `tryby-nowe.js`. The menu starts on `DOMContentLoaded`, after all scripts.
-- `css/style.css`: all styles. Four visual themes via CSS variables: `theme-warsztat` (workshop, beige), `theme-dzungla` (jungle, green), `theme-czysty` (clean, light), `theme-wyscig` (race track, dark).
+- `css/style.css`: all styles. Three looks at the end (see Looks). The classic look has four visual themes via CSS variables: `theme-warsztat` (workshop, beige), `theme-dzungla` (jungle, green), `theme-czysty` (clean, light), `theme-wyscig` (race track, dark).
 - `js/data.js`: colours `C`, hand-drawn `PICTURES` (car, race car, truck, stegosaurus, diplodocus), colour `SCHEMES`, `MOSAICS`, `LEVELS` per mode, `MODES`, `FREE_COLORS`, and the data for the newer modes: `PRAISE`, `BONUS`, `C_NA`, `C_AUTA`, `NUM_WORDS`, `MIX`, `PART_NAMES`, `GLYPHS`/`TRACES`, `WORDS`/`LISTEN`, count levels.
 - `js/pictures-twemoji.js`: **generated, do not edit by hand.** 55 Twemoji pictures in 11 topics converted to colourable parts, plus the code that appends them to `LEVELS` with a `topic`.
 - `js/app.js`: screens (menu, level list, game, gallery, parent panel, day summary), the first four modes, sound (Web Audio), Polish voice (`speechSynthesis`, `pl-PL`), stars and settings in `localStorage` (`leon-postepy`, `leon-ustawienia`, `leon-sesja`, `leon-dzis`), confetti. It exposes `window.Leon` (helpers + `register(modeId, fn)`, `play`, `showMenu`) for other mode files and for tests.
 - `js/tryby-nowe.js`: the modes `trace`, `digits`, `letters`, `listen`, `count`, registered through `Leon.register`.
-- `sw.js`, `manifest.webmanifest`, `icons/`: offline cache and home-screen icon.
+- `sw.js`, `manifest.webmanifest`, `icons/`, `fonts/`: offline cache, home-screen icon, fonts of the looks.
 - `tools/` (if present): the converter that produced `pictures-twemoji.js`.
 
 ### Picture format

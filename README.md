@@ -53,6 +53,7 @@ Każda zmiana zapisuje się od razu, nie trzeba niczego zatwierdzać.
 |---|---|---|---|
 | Długość zabawy | bez limitu, 15, 20, 30 min | 20 min | Po tym czasie, przy najbliższym ukończonym poziomie, zamiast „Dalej” pojawia się ziewający dinozaur: „Czas na przerwę! Pokaż tacie, co dziś zrobiłeś.” Przycisk „Pokaż tacie” otwiera podsumowanie dnia. Gra niczego nie blokuje: to łagodna propozycja, a jeśli Leon gra dalej, dinozaur przypomni po 10 minutach. |
 | Kolory ze znakami | wyłączone, włączone | wyłączone | Na farbach, kafelkach mozaiki i na wzorach pojawiają się wzory (kropka, paski, krzyżyk, trójkąt, szachownica itp.), każdy kolor palety ma swój znak. Pomaga przy słabszym rozróżnianiu barw i uczy łączyć znak z kolorem. |
+| Wygląd gry | Zeszyt w kratkę, Kosmos, Plastelina, Klasyczny | Zeszyt w kratkę | Kolory, tło i czcionka całej gry (więcej w części „Wygląd gry”). Pierwsze trzy Leon może też wybrać sam przyciskami „Wygląd” w menu; „Klasyczny” jest tylko w panelu rodzica. |
 | Liczby w trybach „Cyfry i liczby” oraz „Rytmy i liczenie” | do 10, do 20 | do 10 | „Do 20” odsłania poziomy z liczbami powyżej 10: liczby 12, 15, 17, 20 i „12 m” w „Cyfrach i liczbach” (5 poziomów) oraz „Parking do 15” i „Liście do 20” w „Rytmach i liczeniu” (2 poziomy). |
 
 **Widoczne tryby.** Przyciski z nazwami wszystkich 9 trybów; podświetlony tryb jest widoczny w menu Leona. Stuknięcie ukrywa albo przywraca tryb, np. żeby na początek zostawić tylko dwa najprostsze. Ostatniego trybu nie da się ukryć. Ukrycie trybu nie kasuje jego gwiazdek.
@@ -70,6 +71,7 @@ Obu czyszczeń nie da się cofnąć.
 
 ### Ustawienia poza panelem
 
+- **Wygląd** (Zeszyt w kratkę, Kosmos, Plastelina) to przyciski na dole menu, dostępne dla dziecka; zmiana od razu przerysowuje menu.
 - **Lektor: włączony / wyłączony** to przycisk na dole menu głównego, dostępny także dla dziecka. Wyłączenie wycisza wszystkie polecenia i pochwały (dźwięki zostają). Bez lektora trudno grać w „Słuchaj i maluj”, a dziecko, które nie czyta, nie wie, co ma zrobić, więc warto go zostawić włączonego.
 - **Pełny ekran:** ikona w rogu menu (znika, gdy gra jest zainstalowana, bo wtedy i tak działa na pełnym ekranie). Na iPadzie w Safari gra najpierw radzi dodać ją do ekranu początkowego; „Włącz mimo to” zapamiętuje wybór.
 - **Czas na zapamiętanie** w „Stuknij i pomaluj z pamięci” ustawia się sam: zaczyna od 15 sekund, po poziomie bez podglądania skraca się o 2 s, po podglądaniu wydłuża o 2 s (zawsze między 8 a 20 s). Leon może też schować wzór wcześniej przyciskiem „Zapamiętałem!”.
@@ -81,7 +83,7 @@ Wszystko zostaje na tym urządzeniu, w tej przeglądarce. Gra nic nie wysyła, n
 | Co | Gdzie |
 |---|---|
 | gwiazdki | `localStorage`, klucz `leon-postepy` |
-| ustawienia z panelu, lektor, czas zapamiętywania | `localStorage`, klucz `leon-ustawienia` |
+| ustawienia z panelu, wygląd, lektor, czas zapamiętywania | `localStorage`, klucz `leon-ustawienia` |
 | obecna sesja i statystyki dnia | `localStorage`, klucze `leon-sesja` i `leon-dzis` |
 | Moje obrazki | IndexedDB, baza `leon-galeria` |
 
@@ -129,7 +131,8 @@ i otwórz w przeglądarce http://localhost:8000. Można też po prostu otworzyć
 
 ## Pliki
 
-- `index.html`, `css/style.css`: wygląd (4 motywy: warsztat, dżungla, czysty, tor wyścigowy).
+- `index.html`, `css/style.css`: wygląd (Zeszyt w kratkę, Kosmos, Plastelina i Klasyczny z 4 motywami: warsztat, dżungla, czysty, tor wyścigowy).
+- `fonts/`: czcionki wyglądów (OFL).
 - `js/data.js`: kolory, własne obrazki, mozaiki i lista poziomów. Tu najłatwiej dodać nowe poziomy.
 - `js/pictures-twemoji.js`: obrazki z Twemoji, wygenerowane automatycznie (nie edytować ręcznie).
 - `js/app.js`: logika gry i pierwsze cztery tryby, panel rodzica, galeria.
@@ -148,6 +151,18 @@ i otwórz w przeglądarce http://localhost:8000. Można też po prostu otworzyć
 
 - **Twemoji** © Twitter, Inc. i współtwórcy, licencja [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), źródło: https://github.com/twitter/twemoji. Obrazki zostały przetworzone: podzielone na części do kolorowania, przeskalowane i obrysowane. Informacja o autorach jest też w stopce gry.
 - Pozostałe obrazki, mozaiki i ikona aplikacji: narysowane na potrzeby tej gry.
+
+## Czcionki
+
+Czcionki są w folderze `fonts/`, więc gra działa bez internetu. Wszystkie na licencji [SIL Open Font License 1.1](https://openfontlicense.org), pobrane z Google Fonts:
+
+- **Lexend** (wygląd „Zeszyt w kratkę”), autorzy: Bonnie Shaver-Troup, Thomas Jockin i inni.
+- **Comfortaa** (wygląd „Kosmos”), autor: Johan Aakerlund.
+- **Baloo 2** (wygląd „Plastelina”), autor: Ek Type.
+
+## Wygląd gry
+
+W menu (przyciski „Wygląd” na dole) można wybrać jeden z trzech wyglądów: **Zeszyt w kratkę** (domyślny), **Kosmos** i **Plastelina**. W panelu rodzica jest jeszcze **Klasyczny**, czyli dawny wygląd z motywami poziomów (warsztat, dżungla, czysty, wyścig).
 
 ## Pomysły na później
 
