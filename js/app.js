@@ -483,12 +483,17 @@
       <div class="credits">Stworzone z miłości do Synka przez Rafał Kieliszewski<br><small>Część obrazków: Twemoji, © Twitter, Inc. i współtwórcy, licencja CC BY 4.0 · Dla rodzica: przytrzymaj napis „Cześć, Leon!” przez 3 sekundy</small></div></div>`);
     const icons = { mosaic: IC.grid, tap: IC.tap, paint: IC.brush, free: IC.palette, trace: IC.road, digits: IC.digits, letters: IC.letters, listen: IC.ear, count: IC.count, english: IC.hi };
     const L = LOOKS[look()], sk = skinned();
+    // menu mieści się na jednym ekranie: kolumny siatki zależą od liczby widocznych trybów
+    const nOn = MODES.filter(modeOn).length, mg = s.querySelector('.modes');
+    mg.style.setProperty('--cols-l', nOn <= 4 ? nOn : Math.ceil(nOn / 2));
+    mg.style.setProperty('--rows-l', nOn <= 4 ? 1 : 2);
+    mg.style.setProperty('--rows-p', Math.ceil(nOn / 2));
     MODES.filter(modeOn).forEach((m, mi) => {
       const ids = visible(m.id), got = ids.reduce((a, i) => a + (progress[LEVELS[m.id][i].id] || 0), 0);
       const starTxt = sk ? `<span class="mode-stars mode-star-n" aria-label="Gwiazdki: ${got} z ${ids.length * 3}">${IC.star}${got}</span>` : `<span class="mode-stars">Gwiazdki: ${got} / ${ids.length * 3}</span>`;
       const b = el(`<button class="mode-card"><span class="mode-icon" style="background:${sk ? L.icons[MODES.indexOf(m) % L.icons.length] : m.color};color:#fff">${icons[m.id]}</span>
-        <span><span class="mode-name">${m.name}</span><br><span class="mode-desc">${m.desc}</span>
-        ${m.id === 'free' ? '' : `<br>${starTxt}`}</span></button>`);
+        <span class="mode-txt"><span class="mode-name">${m.name}</span><span class="mode-desc">${m.desc}</span>
+        ${m.id === 'free' ? '' : starTxt}</span></button>`);
       b.onclick = () => { sfx.pick(); showLevels(m.id); };
       s.querySelector('.modes').append(b);
     });
