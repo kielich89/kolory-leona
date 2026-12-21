@@ -125,11 +125,58 @@ const MOSAICS = [
   { id: 'm-rakieta', name: 'Rakieta', theme: 'wyscig', colors: ['navy', 'white', 'red', 'sky', 'orange', 'yellow'],
     rows: ['00011000', '00111100', '00133100', '00133100', '00111100', '02111120', '02211220', '00044000', '00055000'] },
   { id: 'm-trex', name: 'T-Rex', theme: 'dzungla', colors: ['sky', 'green', 'darkgreen', 'white', 'black', 'yellow', 'brown'],
-    rows: ['0000011110', '0000114111', '0000111111', '5000113333', '0000111000', '1001111100', '1111111010', '0111111000', '0011011000', '0022022000', '6666666666'] }
+    rows: ['0000011110', '0000114111', '0000111111', '5000113333', '0000111000', '1001111100', '1111111010', '0111111000', '0011011000', '0022022000', '6666666666'] },
+  /* grudzień 2026: więcej tematów (zwierzęta, jedzenie, kosmos, przyroda, budowle) */
+  { id: 'm-arbuz', name: 'Arbuz', theme: 'warsztat', colors: ['sky', 'red', 'black', 'green', 'darkgreen'],
+    rows: ['312111121213', '431121111234', '043111211340', '004311113400', '000433334000', '000044440000'] },
+  { id: 'm-truskawka', name: 'Truskawka', theme: 'dzungla', numbers: true, colors: ['sky', 'red', 'yellow', 'green', 'darkgreen'],
+    rows: ['000040000', '033343330', '011333110', '112111211', '111121111', '121111121', '011121110', '012111210', '001111100', '000111000'] },
+  { id: 'm-jajo', name: 'Dino z jajka', theme: 'dzungla', colors: ['sky', 'green', 'black', 'white', 'yellow', 'brown'],
+    rows: ['000111000', '001121100', '001111100', '000111000', '033111330', '330111033', '334333433', '033343330', '003333300', '555555555'] },
+  { id: 'm-kot', name: 'Kot', theme: 'czysty', colors: ['sky', 'orange', 'green', 'black', 'pink', 'white'],
+    rows: ['01000000010', '01100000110', '01111111110', '11221112211', '11231113211', '11111411111', '11155355111', '01115551110', '00111111100'] },
+  { id: 'm-pingwin', name: 'Pingwin', theme: 'czysty', colors: ['sky', 'black', 'white', 'orange', 'blue'],
+    rows: ['000111000', '001111100', '012222210', '012121210', '012232210', '112222211', '112222211', '112222211', '012222210', '001222100', '003303300', '444444444'] },
+  { id: 'm-babeczka', name: 'Babeczka', theme: 'warsztat', colors: ['sky', 'pink', 'white', 'red', 'purple', 'yellow'],
+    rows: ['0000033000', '0000033000', '0011111100', '0115111510', '1111151111', '1511111151', '1111111111', '0424242420', '0424242420', '0042424200', '0044444400'] },
+  { id: 'm-zolw', name: 'Żółw', theme: 'dzungla', colors: ['sky', 'green', 'darkgreen', 'brown', 'black', 'yellow'],
+    rows: ['0000222200000', '0002322320000', '0022232223110', '1222322232114', '0222222222111', '0011000001100', '0011000001100', '5555555555555'] },
+  { id: 'm-zaba', name: 'Żaba', theme: 'dzungla', colors: ['sky', 'green', 'white', 'black', 'red', 'blue'],
+    rows: ['001110011100', '012321123210', '011111111110', '111111111111', '111444444111', '111111111111', '011111111110', '110110011011', '555555555555'] },
+  { id: 'm-osmiornica', name: 'Ośmiornica', theme: 'czysty', colors: ['blue', 'pink', 'white', 'black', 'sky'],
+    rows: ['00001110040', '00111111100', '01111111110', '01221112210', '01231112310', '01111111110', '01111111110', '11011111011', '10010101001', '11010101011'] },
+  { id: 'm-kwiat', name: 'Kwiatek', theme: 'dzungla', colors: ['sky', 'pink', 'yellow', 'green', 'orange'],
+    rows: ['00001110000', '00011111000', '01111211110', '11112221111', '01111211110', '00011111000', '00000300000', '00033333000', '00000300000', '00444444400', '00044444000'] },
+  { id: 'm-sowa', name: 'Sowa', theme: 'wyscig', colors: ['navy', 'brown', 'white', 'black', 'orange', 'yellow', 'darkgreen'],
+    rows: ['01100000110', '01111111110', '12221112221', '12321112321', '12221412221', '11111411111', '11155555111', '11515151511', '11555555511', '01155555110', '66644644666'] },
+  /* duże siatki (od 14 kolumn): na małym ekranie maluje się je paskami */
+  { id: 'm-helikopter', name: 'Helikopter', theme: 'czysty', colors: ['sky', 'red', 'grey', 'white', 'black'],
+    rows: ['00222222222220', '00000000200000', '00000011111000', '20000111133100', '21111111133110', '20000111111110', '00000011111100', '00000004004000', '00000444444440'] },
+  { id: 'm-tecza', name: 'Tęcza', theme: 'czysty', colors: ['sky', 'red', 'orange', 'yellow', 'green', 'blue', 'purple', 'white'],
+    rows: ['00011111111000', '00122222222100', '01223333332210', '12334444443321', '12345555554321', '12345666654321', '12345600654321', '77745600654777', '77777000077777'] },
+  { id: 'm-saturn', name: 'Saturn', theme: 'wyscig', colors: ['navy', 'orange', 'yellow', 'white', 'red'],
+    rows: ['30000111100003', '00011111111000', '00114444441100', '22222222222222', '02211111111220', '00114444441100', '00011111111000', '30000111100030', '00300000000000'] },
+  { id: 'm-wieloryb', name: 'Wieloryb', theme: 'czysty', colors: ['sky', 'blue', 'white', 'black', 'navy'],
+    rows: ['00020200000000', '00002000000011', '00111111100011', '01131111111110', '11111111111100', '22222111111000', '02222221111000', '00022222110000', '44444444444444'] },
+  { id: 'm-zamek', name: 'Zamek', theme: 'warsztat', colors: ['sky', 'grey', 'brown', 'red', 'green', 'navy'],
+    rows: ['00300000000300', '00200000000200', '10101000010101', '11111000011111', '11111100111111', '11511111111511', '11511111111511', '11111122111111', '11111222211111', '11111222211111', '44444444444444'] },
+  { id: 'm-straz', name: 'Wóz strażacki', theme: 'warsztat', colors: ['sky', 'red', 'white', 'black', 'grey', 'yellow', 'blue'],
+    rows: ['0000000000060000', '0222222222200000', '0202020202011100', '1111111111112210', '1111111111112211', '1555555555111115', '1133311111113331', '0034300000003430', '0033300000003330', '4444444444444444'] },
+  { id: 'm-koparka', name: 'Koparka', theme: 'warsztat', numbers: true, colors: ['sky', 'yellow', 'white', 'black', 'grey', 'brown'],
+    rows: ['00000000000000', '00000001111000', '00000011001100', '01110110000110', '01221100000010', '01221000000444', '11111111000444', '11111111000044', '03333333300555', '34434434435555', '03333333355555', '55555555555555'] },
+  { id: 'm-stegozaur', name: 'Stegozaur', theme: 'dzungla', colors: ['sky', 'green', 'orange', 'black', 'darkgreen', 'brown'],
+    rows: ['0000020002000000', '0000222022200000', '0002222222222000', '0001111111111000', '0011111111111000', '2011111111111100', '1111111111111131', '0001111111111111', '0001100000110000', '0004400000440000', '5555555555555555'] },
+  { id: 'm-diplodok', name: 'Diplodok', theme: 'dzungla', colors: ['sky', 'purple', 'pink', 'black', 'yellow', 'green'],
+    rows: ['4400000000001110', '4400000000001131', '0000000000001100', '0000000000011000', '0000000000110000', '0000011111100000', '0001111111110000', '0011121212111000', '1111111111111000', '0001100000110000', '0001100000110000', '5555555555555555'] },
+  { id: 'm-slon', name: 'Słoń', theme: 'dzungla', numbers: true, colors: ['sky', 'grey', 'white', 'black', 'pink', 'green'],
+    rows: ['0000011111100000', '0001111111111000', '0011111444411110', '0113111444411111', '0111111444411111', '0111111444411111', '1111111144111111', '1122111111111111', '1100111111111111', '1000110011001100', '1100110011001100', '5555555555555555'] }
 ];
 
+const bigMosaic = (m) => m.rows[0].length >= 14;
+
 const LEVELS = {
-  mosaic: MOSAICS.map((m) => ({ id: m.id, name: m.name, theme: m.theme, mosaic: m, topic: 'Według wzoru' })),
+  mosaic: [...MOSAICS.filter((m) => !bigMosaic(m)), ...MOSAICS.filter(bigMosaic)]
+    .map((m) => ({ id: m.id, name: m.name, theme: m.theme, mosaic: m, topic: bigMosaic(m) ? 'Duże mozaiki' : 'Według wzoru' })),
   tap: [
     { id: 't-stego1', scheme: 'stego1', theme: 'dzungla' },
     { id: 't-auto1', scheme: 'auto1', theme: 'dzungla' },
@@ -179,7 +226,7 @@ const FREE_COLORS = ['red', 'orange', 'yellow', 'green', 'sky', 'blue', 'purple'
 /* ===================== Rozwój przez zabawę (plan konsylium) ===================== */
 
 /* Mozaiki "lustro": połowa jest gotowa, Leon dokańcza drugą (symetria). */
-['m-buzka', 'm-serce', 'm-choinka', 'm-robot', 'm-rakieta', 'm-ufo', 'm-motyl'].forEach((id) => {
+['m-buzka', 'm-serce', 'm-kot', 'm-choinka', 'm-pingwin', 'm-zaba', 'm-robot', 'm-kwiat', 'm-sowa', 'm-rakieta', 'm-ufo', 'm-motyl', 'm-tecza', 'm-zamek'].forEach((id) => {
   const m = MOSAICS.find((x) => x.id === id);
   LEVELS.mosaic.push({ id: id + '-lustro', name: m.name, theme: m.theme, mosaic: m, mirror: true, topic: 'Lustro: dokończ drugą połowę' });
 });

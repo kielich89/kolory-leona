@@ -35,25 +35,26 @@ const PLAY = {
   async mosaic(p, i) {
     const m = await p.evaluate((i) => { const lv = LEVELS.mosaic[i]; return { rows: lv.mosaic.rows, mirror: !!lv.mirror }; }, i);
     const cols = m.rows[0].length, half = Math.ceil(cols / 2), t = m.rows.join('').split('').map(Number);
-    // pierwszy wiersz przeciągnięciem myszką (test przeciągania), reszta stuknięciami
-    const byColor = {};
-    t.forEach((c, j) => { if (!(m.mirror && j % cols < half)) (byColor[c] = byColor[c] || []).push(j); });
-    // szybkie przeciągnięcie przez cały pierwszy wiersz (tylko 2 zdarzenia ruchu): pasujące kafelki muszą się pomalować
-    const rowStart = m.mirror ? half : 0, c0 = t[rowStart];
+    const visible = () => p.$$eval('.tile:not(.off)', (a) => a.map((x) => +x.dataset.i));
+    // szybkie przeciągnięcie przez pierwszy widoczny wiersz (tylko 2 zdarzenia ruchu): pasujące kafelki muszą się pomalować
+    const vis0 = await visible(), row0 = vis0.filter((j) => Math.floor(j / cols) === Math.floor(vis0[0] / cols) && !(m.mirror && j % cols < half));
+    const rowStart = row0[0], rowEnd = row0[row0.length - 1], c0 = t[rowStart];
     await pickColor(p, c0);
-    const a = await p.locator(`.tile[data-i="${rowStart}"]`).boundingBox(), z = await p.locator(`.tile[data-i="${cols - 1}"]`).boundingBox();
+    const a = await p.locator(`.tile[data-i="${rowStart}"]`).boundingBox(), z = await p.locator(`.tile[data-i="${rowEnd}"]`).boundingBox();
     await p.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await p.mouse.down();
     await p.mouse.move(z.x + z.width / 2, z.y + z.height / 2, { steps: 2 }); await p.mouse.up();
-    const need = t.slice(rowStart, cols).filter((c) => c === c0).length;
-    const got = await p.evaluate(([s, e]) => [...document.querySelectorAll('.tile')].slice(s, e).filter((x) => x.classList.contains('done')).length, [rowStart, cols]);
+    const need = row0.filter((j) => t[j] === c0).length;
+    const got = await p.evaluate((ids) => ids.filter((j) => document.querySelector(`.tile[data-i="${j}"]`).classList.contains('done')).length, row0);
     if (got !== need) throw new Error(`przeciąganie pomalowało ${got} z ${need} kafelków`);
-    for (const c of Object.keys(byColor)) {
-      await pickColor(p, +c);
-      for (const j of byColor[c]) {
-        if (await won(p)) return;
-        if (await p.locator(`.tile[data-i="${j}"].done`).count()) continue;
-        await tapSel(p, `.tile[data-i="${j}"]`);
+    // duże mozaiki: kawałek po kawałku (następny kawałek pojawia się sam)
+    for (let guard = 0; guard < 20 && !(await won(p)); guard++) {
+      const todo = await p.$$eval('.tile:not(.off):not(.done)', (a) => a.map((x) => +x.dataset.i));
+      const byColor = {}; todo.forEach((j) => (byColor[t[j]] = byColor[t[j]] || []).push(j));
+      for (const c of Object.keys(byColor)) {
+        await pickColor(p, +c);
+        for (const j of byColor[c]) { if (await won(p)) return; await tapSel(p, `.tile[data-i="${j}"]`); }
       }
+      await wait(900);
     }
   },
   async tap(p, i) {
