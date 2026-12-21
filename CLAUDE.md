@@ -16,7 +16,7 @@ The game is a plain web app (PWA) that is added to the iPad home screen from Saf
 - **iPad first, landscape, but every touch device works.** Test at 1180×820 (iPad Air) and 1024×768; also 1280×800 (Android 16:10), 1024×600 (7" tablet) and 800×1280 portrait. Phones (915×412, 412×915) must stay usable. Android, Windows and Chromebook install the PWA from Chrome/Edge (`beforeinstallprompt`, button in the parent panel only).
 - **Any pointer:** finger, stylus or mouse, through Pointer Events only. Use `inputOk(e)` on every drawing/tapping surface (mouse = left button only; touch is ignored for 1.5 s after a pen event = palm rejection) and let a pen take over a touch stroke. The pen's eraser end erases in free painting.
 - **Graphics licences:** only use images that are CC0, public domain or CC BY. Every external source must be credited in `README.md` (section "Źródła grafik") and, for CC BY, in the in-game footer.
-- Keep the footer text exactly: **"Stworzone z miłości do Synka przez Rafał Kieliszewski i AI"**.
+- Keep the footer text exactly: **"Stworzone z miłości do Synka przez Rafał Kieliszewski"**.
 
 ## Game modes (decided with Rafał)
 
