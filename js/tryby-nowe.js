@@ -194,8 +194,34 @@
 
   /* ======================= SŁUCHAJ I MALUJ ======================= */
   const partName = (pic, k) => (PART_NAMES[pic] && PART_NAMES[pic][k]) || 'tę część';
+  const andList = (a) => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' i ' + a[a.length - 1];
+  const cName = (k) => C[k][1];
+  const earButton = (f) => { const b = el(`<button class="ear-big" aria-label="Powtórz polecenie">${L.IC.ear}<span>Powtórz</span></button>`); b.onclick = () => { sfx.pick(); f.repeat(); }; return b; };
+  const done = (idx, mistakes, ok) => L.finish('listen', idx, { kind: 'listen', bonus: ok !== undefined ? ok : mistakes <= 1, mistakes });
+
+  /* Kubek na dwie albo trzy krople. Jedna kropla to po prostu ta farba. */
+  function makeCup(slots) {
+    const node = el(`<div class="panel cup${slots > 2 ? ' three' : ''}"><div class="panel-title">Kubek</div><div class="cup-row">${'<span class="drop"></span><b>+</b>'.repeat(slots - 1)}<span class="drop"></span><b>=</b><span class="res"></span></div><button class="wide-btn">Wylej</button></div>`);
+    const drops = []; let mixed = null;
+    const render = () => {
+      node.querySelectorAll('.drop').forEach((d, j) => { d.style.background = drops[j] ? hex(drops[j]) : ''; d.classList.toggle('full', !!drops[j]); });
+      const r = node.querySelector('.res'); r.style.background = mixed ? hex(mixed) : ''; r.classList.toggle('full', !!mixed);
+    };
+    const cup = {
+      node, drops, get mixed() { return mixed; }, get full() { return drops.length === slots; },
+      empty() { drops.length = 0; mixed = null; render(); },
+      add(k) { if (drops.length === slots) cup.empty(); drops.push(k); mixed = mixAll(drops); render(); const r = node.querySelector('.res'); pulse(r); return mixed; }
+    };
+    node.querySelector('.wide-btn').onclick = () => { sfx.pick(); cup.empty(); };
+    render();
+    return cup;
+  }
+
   function playListen(lv, idx) {
     if (lv.kind === 'sound') return playSound(lv, idx);
+    if (lv.kind === 'syll') return playSyll(lv, idx);
+    if (lv.kind === 'guess') return playGuess(lv, idx);
+    if (lv.kind === 'lab') return playLab(lv, idx);
     const base = SCHEMES[lv.scheme], pic = PICTURES[base.pic], isMix = lv.kind === 'mix';
     const autoK = new Set(L.analyze(pic).parts.filter((p) => p.auto).map((p) => p.k));
     const tasks = lv.tasks.filter((t) => !autoK.has(t.p) && pic.parts.some((p) => p.k === t.p));
@@ -204,31 +230,14 @@
     const pre = new Set(pic.parts.map((p) => p.k).filter((k) => !taskK.has(k)));
     const keys = isMix ? MIX_BASE : lv.palette;
     const f = L.frame('listen', lv, isMix ? 'Mieszanie farb' : 'Słuchaj');
-    const earBig = el(`<button class="ear-big" aria-label="Powtórz polecenie">${L.IC.ear}<span>Powtórz</span></button>`);
-    earBig.onclick = () => { sfx.pick(); f.repeat(); };
-    f.side.append(el(`<div class="panel"><div class="panel-title">Bez wzoru</div><div class="note">${isMix ? 'Zmieszaj dwie farby w kubku, potem stuknij w obrazek.' : 'Posłuchaj, co pomalować. Ucho powtarza polecenie.'}</div></div>`), earBig);
-    let cup = null;
-    if (isMix) {
-      cup = el('<div class="panel cup"><div class="panel-title">Kubek</div><div class="cup-row"><span class="drop"></span><b>+</b><span class="drop"></span><b>=</b><span class="res"></span></div><button class="wide-btn">Wylej</button></div>');
-      f.side.append(cup);
-    }
-    const drops = []; let mixed = null;
-    const mixOf = (a, b) => a === b ? a : MIX[[a, b].sort().join('+')] || 'brown';
-    function renderCup() {
-      if (!cup) return;
-      const ds = cup.querySelectorAll('.drop');
-      ds.forEach((d, j) => { d.style.background = drops[j] ? hex(drops[j]) : ''; d.classList.toggle('full', !!drops[j]); });
-      const r = cup.querySelector('.res'); r.style.background = mixed ? hex(mixed) : ''; r.classList.toggle('full', !!mixed);
-    }
-    const emptyCup = () => { drops.length = 0; mixed = null; renderCup(); };
-    if (cup) cup.querySelector('.wide-btn').onclick = () => { sfx.pick(); emptyCup(); };
+    f.side.append(el(`<div class="panel"><div class="panel-title">Bez wzoru</div><div class="note">${isMix ? (lv.three ? 'Do kubka wejdą trzy krople. Zmieszaj farby, potem stuknij w obrazek.' : 'Zmieszaj dwie farby w kubku, potem stuknij w obrazek.') : 'Posłuchaj, co pomalować. Ucho powtarza polecenie.'}</div></div>`), earButton(f));
+    const cup = isMix ? makeCup(lv.three ? 3 : 2) : null;
+    if (cup) f.side.append(cup.node);
     const pal = L.palette(f.tray, keys, false, (k) => {
-      if (!isMix) return;
-      if (drops.length === 2) emptyCup();
-      drops.push(k); if (drops.length === 2) { mixed = mixOf(drops[0], drops[1]); const mx = mixed; setTimeout(() => speak(`Wyszedł kolor ${C[mx][1]}!`), 500); }
-      renderCup();
+      if (!cup) return;
+      const m = cup.add(k);
+      if (cup.drops.length >= 2) setTimeout(() => speak(`Wyszedł kolor ${cName(m)}!`), 500);
     });
-    renderCup();
     f.stage.innerHTML = L.pictureSVG(sc, { blank: true, ink: L.getInk(lv.theme), sw: 7, auto: pre, sym: keys });
     const svg = f.stage.firstElementChild;
     const per = lv.per || 1, groups = []; for (let j = 0; j < tasks.length; j += per) groups.push(tasks.slice(j, j + per));
@@ -237,7 +246,7 @@
     function startGroup() {
       pending = groups[gi].slice();
       f.setProgress(`${filled.size} / ${tasks.length}`);
-      if (isMix) { const t = pending[0]; f.instruct(`Zrób kolor ${C[t.c][1]} i pomaluj ${partName(base.pic, t.p)}.`); return; }
+      if (isMix) { const t = pending[0]; f.instruct(`Zrób kolor ${cName(t.c)} i pomaluj ${partName(base.pic, t.p)}.`); return; }
       if (pending.length === 1) f.instruct(sayTask(pending[0]));
       else { const [a, b] = pending; f.instruct(`Pomaluj ${partName(base.pic, a.p)} ${C_NA[a.c]}, a ${partName(base.pic, b.p)} ${C_NA[b.c]}.`); }
     }
@@ -247,75 +256,272 @@
       const k = p.dataset.k; if (filled.has(k)) return;
       const t = pending.find((x) => x.p === k);
       if (!t) { mistakes++; sfx.bad(); L.nudge(p); f.say('Posłuchaj jeszcze raz, co pomalować.'); setTimeout(() => f.repeat(true), 300); return; }
-      const key = isMix ? mixed : pal.key;
-      if (!key) { sfx.soft(); f.say('Najpierw zmieszaj dwie farby w kubku.'); speak('Najpierw zmieszaj dwie farby w kubku.'); return; }
+      const key = cup ? cup.mixed : pal.key;
+      if (!key) { sfx.soft(); f.say('Najpierw zmieszaj farby w kubku.'); speak('Najpierw zmieszaj farby w kubku.'); return; }
       if (key === t.c) {
         filled.add(k); L.pour(svg, p, L.svgFill(svg, key, keys), e); sfx.ok(); f.say(pick(PRAISE.small));
-        pending = pending.filter((x) => x !== t); if (isMix) emptyCup();
+        pending = pending.filter((x) => x !== t); if (cup) cup.empty();
         f.setProgress(`${filled.size} / ${tasks.length}`);
         if (!pending.length) {
           gi++;
-          if (gi === groups.length) { finished = true; setTimeout(() => L.finish('listen', idx, { kind: 'listen', bonus: mistakes <= 1, mistakes }), 450); }
+          if (gi === groups.length) { finished = true; setTimeout(() => done(idx, mistakes), 450); }
           else setTimeout(startGroup, 700);
         }
         return;
       }
       mistakes++; sfx.bad(); L.nudge(p);
-      if (isMix) {
+      if (cup) {
         tries[k] = (tries[k] || 0) + 1;
-        const need = Object.keys(MIX).find((x) => MIX[x] === t.c).split('+');
-        const msg = tries[k] >= 2 ? `${cap(C[t.c][1])} to ${C[need[0]][1]} i ${C[need[1]][1]}.` : `Wyszedł ${C[key][1]}, a potrzebny jest ${C[t.c][1]}. Wylej i spróbuj jeszcze raz.`;
-        f.say(msg); speak(msg); if (tries[k] >= 2) { pal.hint(need[0]); setTimeout(() => pal.hint(need[1]), 400); }
-      } else if (L.scaffold(tries, k, t.c, pal, f, `${cap(partName(base.pic, k))} ${C_NA[t.c]}. Weź kolor ${C[t.c][1]}.`) < 2) { f.say('To nie ten kolor. Posłuchaj jeszcze raz.'); setTimeout(() => f.repeat(true), 300); }
+        const need = recipe(t.c);
+        const msg = tries[k] >= 2 ? `${cap(cName(t.c))} to ${andList(need.map(cName))}.` : `Wyszedł ${cName(key)}, a potrzebny jest ${cName(t.c)}. Wylej i spróbuj jeszcze raz.`;
+        f.say(msg); speak(msg); if (tries[k] >= 2) need.forEach((n, j) => setTimeout(() => pal.hint(n), 400 * j));
+      } else if (L.scaffold(tries, k, t.c, pal, f, `${cap(partName(base.pic, k))} ${C_NA[t.c]}. Weź kolor ${cName(t.c)}.`) < 2) { f.say('To nie ten kolor. Posłuchaj jeszcze raz.'); setTimeout(() => f.repeat(true), 300); }
     });
   }
 
-  /* pierwsza głoska: karty z obrazkami */
+  /* Głoski na kartach: pierwsza głoska (jedno albo dwa słowa wzorcowe) i „co nie pasuje?” */
   function playSound(lv, idx) {
     const f = L.frame('listen', lv, 'Głoski');
-    const earBig = el(`<button class="ear-big" aria-label="Powtórz polecenie">${L.IC.ear}<span>Powtórz</span></button>`);
-    earBig.onclick = () => { sfx.pick(); f.repeat(); };
-    const roundBox = el(`<div class="panel"><div class="panel-title">Runda</div><div class="big-num">1 / ${lv.rounds.length}</div><div class="note">Stuknij obrazek, a usłyszysz jego nazwę.</div></div>`);
-    f.side.append(roundBox, earBig);
+    const roundBox = el(`<div class="panel"><div class="panel-title">Runda</div><div class="big-num">1 / ${lv.rounds.length}</div><div class="note">${lv.odd ? 'Stuknij ucho, a usłyszysz nazwy obrazków.' : 'Stuknij obrazek, a usłyszysz jego nazwę.'}</div></div>`);
+    const keyBox = el('<div class="panel sound-key"></div>');
+    f.side.append(roundBox, keyBox, earButton(f));
     const pal = L.palette(f.tray, lv.palette);
     const board = el('<div class="cards"></div>'); f.stage.append(board);
-    let ri = 0, mistakes = 0, busy = false; const tries = {};
+    let ri = 0, mistakes = 0, busy = false, stopNames = null; const tries = {};
+    const ws = (id) => WORDS[id][1];
     function round() {
-      const r = lv.rounds[ri], hits = r.cards.filter((id) => WORDS[id][1] === r.s); let got = 0;
+      const r = lv.rounds[ri];
+      let targets, odd = null;
+      if (lv.odd) {
+        const n = {}; r.cards.forEach((id) => { n[ws(id)] = (n[ws(id)] || 0) + 1; });
+        odd = r.cards.find((id) => n[ws(id)] === 1); targets = [{ s: ws(odd), c: r.c }];
+      } else targets = r.t || [{ s: r.s, ref: r.ref, c: r.c }];
+      const target = (id) => (odd ? (id === odd ? targets[0] : null) : targets.find((t) => t.s === ws(id)));
+      const hits = r.cards.filter((id) => target(id)); let got = 0;
       roundBox.querySelector('.big-num').textContent = `${ri + 1} / ${lv.rounds.length}`;
       f.setProgress(`0 / ${hits.length}`);
-      board.innerHTML = '';
+      keyBox.innerHTML = ''; keyBox.hidden = !!odd;
+      targets.forEach((t) => {
+        if (!t.ref) return;
+        const b = el(`<button class="key-row"><span class="key-sw"></span><span class="key-word"></span></button>`);
+        L.paintBg(b.querySelector('.key-sw'), t.c, lv.palette, 18); b.querySelector('.key-word').textContent = t.ref;
+        b.onclick = () => { sfx.pick(); speak(`Jak ${t.ref}: ${C_NA[t.c]}.`, { force: true }); };
+        keyBox.append(b);
+      });
+      board.innerHTML = ''; board.classList.toggle('four', r.cards.length === 4);
+      const cards = [];
       shuffle(r.cards).forEach((id) => {
         const c = el(`<button class="card" aria-label="${WORDS[id][0]}">${L.pictureSVG(SCHEMES[id])}</button>`);
+        cards.push([id, c]);
         c.onclick = () => {
           if (busy || c.classList.contains('done')) return;
-          const word = WORDS[id][0];
-          if (WORDS[id][1] !== r.s) {
+          if (stopNames) { stopNames(); stopNames = null; }
+          const word = WORDS[id][0], tg = target(id);
+          if (!tg) {
             mistakes++; sfx.bad(); pulse(c);
-            const t = `${cap(word)}. ${cap(word)} nie zaczyna się tak jak ${r.ref}.`; f.say(t); speak(t); return;
+            const t = odd ? `${cap(word)}. ${cap(word)} zaczyna się tak samo jak inne. Szukaj dalej.`
+              : targets.length === 1 ? `${cap(word)}. ${cap(word)} nie zaczyna się tak jak ${targets[0].ref}.`
+                : `${cap(word)}. To słowo zaczyna się inaczej.`;
+            f.say(t); speak(t); return;
           }
-          if (pal.key !== r.c) {
+          if (pal.key !== tg.c) {
             mistakes++; sfx.bad(); pulse(c);
-            const t = `${cap(word)} pasuje! Ale pomaluj ${C_NA[r.c]}.`; f.say(t); speak(t);
-            L.scaffold(tries, id, r.c, pal, { say: () => {} }, null); return;
+            const t = odd ? `Tak, ${word} nie pasuje! Pomaluj go ${C_NA[tg.c]}.`
+              : targets.length === 1 ? `${cap(word)} pasuje! Ale pomaluj ${C_NA[tg.c]}.` : `${cap(word)} zaczyna się jak ${tg.ref}. Pomaluj ${C_NA[tg.c]}.`;
+            f.say(t); speak(t);
+            L.scaffold(tries, id, tg.c, pal, { say: () => {} }, null); return;
           }
-          c.classList.add('done'); L.paintBg(c, r.c, lv.palette, 30); sfx.ok(); got++;
-          f.setProgress(`${got} / ${hits.length}`); speak(`${cap(word)}. Tak jest!`); f.say(`${cap(word)}: tak jest!`);
+          c.classList.add('done'); L.paintBg(c, tg.c, lv.palette, 30); sfx.ok(); got++;
+          f.setProgress(`${got} / ${hits.length}`);
+          const t = odd ? `${cap(word)}! Ten nie pasuje. Brawo!` : `${cap(word)}. Tak jest!`; speak(t); f.say(t);
           if (got === hits.length) {
             busy = true; ri++;
             setTimeout(() => {
               busy = false;
-              if (ri === lv.rounds.length) L.finish('listen', idx, { kind: 'listen', bonus: mistakes <= 1, mistakes });
+              if (ri === lv.rounds.length) done(idx, mistakes);
               else round();
             }, 1500);
           }
         };
         board.append(c);
       });
-      f.instruct(`Znajdź obrazki, które zaczynają się jak „${r.ref}”. Pomaluj je ${C_NA[r.c]}.`,
-        `Znajdź obrazki, które zaczynają się tak samo, jak słowo: ${r.ref}. Pomaluj je ${C_NA[r.c]}.`);
+      if (odd) {
+        const names = cards.map(([id]) => WORDS[id][0]);
+        f.instruct(`Trzy obrazki zaczynają się tak samo. Który nie pasuje? Pomaluj go ${C_NA[r.c]}.`,
+          `Trzy obrazki zaczynają się tak samo, a jeden inaczej. Znajdź ten, który nie pasuje, i pomaluj go ${C_NA[r.c]}.`);
+        // nazwy obrazków po kolei, każdy obrazek mruga przy swojej nazwie; ucho czyta je znowu
+        const readNames = () => { if (stopNames) stopNames(); stopNames = L.speakList(names, (i) => pulse(cards[i][1]), () => { stopNames = null; }); };
+        setTimeout(readNames, 3600);
+        f.repeat = () => readNames();
+      } else if (targets.length === 1) {
+        f.instruct(`Znajdź obrazki, które zaczynają się jak „${r.ref}”. Pomaluj je ${C_NA[r.c]}.`,
+          `Znajdź obrazki, które zaczynają się tak samo, jak słowo: ${r.ref}. Pomaluj je ${C_NA[r.c]}.`);
+      } else {
+        const [a, b] = targets;
+        f.instruct(`Jak „${a.ref}”: ${C_NA[a.c]}. Jak „${b.ref}”: ${C_NA[b.c]}.`,
+          `Obrazki, które zaczynają się jak słowo ${a.ref}, pomaluj ${C_NA[a.c]}. A te, które zaczynają się jak słowo ${b.ref}, pomaluj ${C_NA[b.c]}.`);
+      }
     }
     round();
+  }
+
+  /* Sylaby: słuchamy słowa, klaszczemy i wybieramy, ile było klaśnięć. */
+  const SYL_COLORS = ['orange', 'blue', 'green', 'purple', 'red'];
+  function playSyll(lv, idx) {
+    const f = L.frame('listen', lv, 'Sylaby');
+    const roundBox = el(`<div class="panel"><div class="panel-title">Słowo</div><div class="big-num">1 / ${lv.words.length}</div><div class="note">Klaśnij przy każdej sylabie i policz klaśnięcia. Stuknij obrazek, a usłyszysz słowo.</div></div>`);
+    f.side.append(roundBox, earButton(f));
+    const wrap = el('<div class="syl-wrap"><button class="card syl-card"></button><div class="syl-blocks"></div><div class="syl-choices"></div></div>');
+    f.stage.append(wrap);
+    const card = wrap.querySelector('.syl-card'), blocks = wrap.querySelector('.syl-blocks'), choices = wrap.querySelector('.syl-choices');
+    const max = Math.max(4, ...lv.words.map((id) => WORDS[id][2].split('-').length));
+    const btns = [];
+    for (let n = 1; n <= max; n++) {
+      const b = el(`<button class="syl-choice" aria-label="${NUM_WORDS[n]}">${'<i></i>'.repeat(n)}</button>`);
+      b.onclick = () => answer(n, b); btns.push(b); choices.append(b);
+    }
+    let wi = 0, mistakes = 0, busy = false, miss = 0, stop = null, word = '', parts = [];
+    const cancel = () => { if (stop) { stop(); stop = null; } };
+    card.onclick = () => { if (busy) return; cancel(); sfx.pick(); speak(word, { force: true, rate: 0.7 }); };
+    function clapRow(color, label) {
+      blocks.innerHTML = '';
+      return parts.map((s) => { const b = el('<span class="syl-block"></span>'); if (label) b.textContent = s; b.dataset.c = color; blocks.append(b); return b; });
+    }
+    function round() {
+      const id = lv.words[wi]; word = WORDS[id][0]; parts = WORDS[id][2].split('-'); miss = 0;
+      roundBox.querySelector('.big-num').textContent = `${wi + 1} / ${lv.words.length}`;
+      f.setProgress(`${wi} / ${lv.words.length}`);
+      card.innerHTML = L.pictureSVG(SCHEMES[id]); card.setAttribute('aria-label', word); card.style.background = '';
+      blocks.innerHTML = '';
+      f.instruct(`${cap(word)}. Ile razy klaśniesz?`, `${cap(word)}. Powiedz to słowo i klaśnij przy każdej sylabie. Ile razy klasnąłeś?`);
+    }
+    function answer(n, b) {
+      if (busy) return;
+      cancel();
+      if (n === parts.length) {
+        busy = true; sfx.ok(); const col = SYL_COLORS[wi % SYL_COLORS.length];
+        const row = clapRow(col, true);
+        L.paintBg(card, col, null, 30);
+        f.say(parts.join(' – ').toUpperCase());
+        stop = L.speakList(parts, (i) => { row[i].classList.add('on'); row[i].style.background = hex(col); }, () => {
+          stop = null; const n = parts.length, t = `${cap(word)}. ${n === 1 ? 'Jedno klaśnięcie' : cap(NUM_WORDS[n]) + (n < 5 ? ' klaśnięcia' : ' klaśnięć')}! ${pick(PRAISE.small)}`;
+          f.say(t); speak(t);
+          setTimeout(() => { busy = false; wi++; if (wi === lv.words.length) done(idx, mistakes); else round(); }, 2200);
+        });
+        return;
+      }
+      mistakes++; miss++; sfx.bad(); L.nudge(b);
+      if (miss === 1) { const t = 'Posłuchaj jeszcze raz i klaśnij.'; f.say(t); setTimeout(() => speak(word, { force: true, rate: 0.6 }), 200); return; }
+      // druga pomyłka: klaszczemy razem, każda sylaba zapala dłoń
+      const row = clapRow('', false); f.say('Klaśnij razem ze mną.');
+      stop = L.speakList(parts, (i) => { row[i].classList.add('on'); row[i].textContent = '👏'; }, () => { stop = null; if (miss >= 3) pulse(btns[parts.length - 1]); });
+    }
+    round();
+  }
+
+  /* Zgadnij kolor: co wyjdzie z dwóch farb, albo z czego zrobić dany kolor. */
+  function playGuess(lv, idx) {
+    const f = L.frame('listen', lv, 'Mieszanie farb');
+    const roundBox = el(`<div class="panel"><div class="panel-title">Runda</div><div class="big-num">1 / ${lv.rounds.length}</div></div>`);
+    f.side.append(roundBox, earButton(f));
+    const back = lv.rounds.some((r) => r.r);
+    const wrap = el('<div class="guess"><div class="eq"><span class="blob a"></span><b>+</b><span class="blob b"></span><b>=</b><span class="blob res"></span></div><div class="choices"></div></div>');
+    f.stage.append(wrap);
+    const A = wrap.querySelector('.a'), B = wrap.querySelector('.b'), R = wrap.querySelector('.res'), choices = wrap.querySelector('.choices');
+    const setBlob = (n, k) => { n.style.background = k ? hex(k) : ''; n.classList.toggle('full', !!k); };
+    const RESULTS = [...new Set(Object.values(MIX))].filter((k) => !MIX_BASE.includes(k));
+    let ri = 0, mistakes = 0, miss = 0, busy = false, drops = [];
+    const pal = back ? L.palette(f.tray, MIX_BASE, false, (k) => pickDrop(k)) : null;
+    if (pal) pal.clear();
+    function round() {
+      const r = lv.rounds[ri]; miss = 0; drops = []; busy = false;
+      roundBox.querySelector('.big-num').textContent = `${ri + 1} / ${lv.rounds.length}`;
+      f.setProgress(`${ri} / ${lv.rounds.length}`);
+      choices.innerHTML = '';
+      if (r.r) {
+        setBlob(A, null); setBlob(B, null); setBlob(R, r.r); wrap.classList.add('back');
+        f.instruct(`Z jakich dwóch farb zrobisz kolor ${cName(r.r)}?`, `Z jakich dwóch farb zrobisz kolor ${cName(r.r)}? Stuknij dwie farby na dole.`);
+        return;
+      }
+      wrap.classList.remove('back');
+      setBlob(A, r.a); setBlob(B, r.b); setBlob(R, null);
+      const good = mixAll([r.a, r.b]);
+      const others = shuffle(RESULTS.filter((k) => k !== good)).slice(0, 2);
+      shuffle([good, ...others]).forEach((k) => {
+        const b = el(`<button class="blob pick" aria-label="${cName(k)}"></button>`); L.paintBg(b, k, null, 28);
+        b.onclick = () => {
+          if (busy) return;
+          if (k === good) {
+            busy = true; sfx.ok(); setBlob(R, k); pulse(R);
+            const t = `${cap(cName(r.a))} i ${cName(r.b)} to ${cName(k)}!`; f.say(t); speak(t);
+            setTimeout(next, 2000); return;
+          }
+          mistakes++; miss++; sfx.bad(); L.nudge(b);
+          const t = `To jest ${cName(k)}. Spróbuj jeszcze raz.`; f.say(t); speak(t);
+          if (miss >= 2) pulse([...choices.children].find((x) => x.getAttribute('aria-label') === cName(good)));
+        };
+        choices.append(b);
+      });
+      f.instruct(`Kolor ${cName(r.a)} i kolor ${cName(r.b)}. Co wyjdzie?`, `Zmieszamy kolor ${cName(r.a)} i kolor ${cName(r.b)}. Jaki kolor wyjdzie? Stuknij go.`);
+    }
+    function pickDrop(k) {
+      const r = lv.rounds[ri]; if (busy || !r.r) return;
+      drops.push(k); setBlob(drops.length === 1 ? A : B, k);
+      if (drops.length < 2) return;
+      const m = mixAll(drops);
+      if (m === r.r) {
+        busy = true; sfx.ok(); pulse(R); pal.clear();
+        const t = `${cap(cName(drops[0]))} i ${cName(drops[1])} to ${cName(m)}! ${pick(PRAISE.small)}`;
+        setTimeout(() => { f.say(t); speak(t); }, 400); setTimeout(next, 2400); return;
+      }
+      busy = true; mistakes++; miss++; sfx.bad();
+      const t = miss >= 2 ? `Wyszedł ${cName(m)}. ${cap(cName(r.r))} to ${andList(recipe(r.r).map(cName))}.` : `Wyszedł ${cName(m)}. Spróbuj inaczej.`;
+      setTimeout(() => { f.say(t); speak(t); }, 400);
+      if (miss >= 2) recipe(r.r).forEach((n, j) => setTimeout(() => pal.hint(n), 400 * j));
+      setTimeout(() => { drops = []; setBlob(A, null); setBlob(B, null); pal.clear(); busy = false; }, 1500);
+    }
+    function next() { ri++; if (ri === lv.rounds.length) done(idx, mistakes); else round(); }
+    round();
+  }
+
+  /* Pracownia kolorów: wolne mieszanie, każdy nowy kolor trafia do swojego słoika. */
+  function playLab(lv, idx) {
+    const f = L.frame('listen', lv, 'Pracownia');
+    const slots = lv.three ? 3 : 2;
+    f.side.append(el(`<div class="panel"><div class="panel-title">Słoiki</div><div class="note">Mieszaj farby w kubku i napełnij wszystkie słoiki. ${lv.three ? 'Do kubka wejdą trzy krople!' : ''}</div></div>`), earButton(f));
+    const cup = makeCup(slots); f.side.append(cup.node);
+    const jars = el('<div class="jars"></div>'); f.stage.append(jars);
+    const found = new Set(), jarOf = {}, asked = {};
+    let mixes = 0, finished = false;
+    lv.targets.forEach((k) => {
+      const j = el(`<button class="jar" aria-label="${cName(k)}"><span class="paint"></span></button>`);
+      j.querySelector('.paint').style.background = hex(k);
+      j.onclick = () => {
+        sfx.pick();
+        if (found.has(k)) { speak(`Kolor ${cName(k)}.`, { force: true }); return; }
+        asked[k] = (asked[k] || 0) + 1;
+        if (asked[k] >= 2) { const t = `${cap(cName(k))} to ${andList(recipe(k).map(cName))}.`; f.say(t); speak(t, { force: true }); recipe(k).forEach((n, i) => setTimeout(() => pal.hint(n), 400 * i)); }
+        else speak(`Ten słoik czeka na kolor ${cName(k)}.`, { force: true });
+      };
+      jarOf[k] = j; jars.append(j);
+    });
+    const progress = () => f.setProgress(`${found.size} / ${lv.targets.length}`);
+    const pal = L.palette(f.tray, MIX_BASE, false, (k) => {
+      if (finished) return;
+      const m = cup.add(k);
+      if (cup.drops.length < 2) return;
+      mixes++;
+      let t;
+      if (lv.targets.includes(m) && !found.has(m)) {
+        found.add(m); jarOf[m].classList.add('full'); pulse(jarOf[m]); sfx.ok(); progress();
+        t = `Nowy kolor: ${cName(m)}!`;
+        if (found.size === lv.targets.length) { finished = true; t += ' Wszystkie słoiki pełne!'; setTimeout(() => done(idx, 0, mixes <= lv.targets.length * 2 + 2), 1800); }
+      } else if (found.has(m)) t = `Wyszedł ${cName(m)}. Ten kolor już masz. ${cup.full ? 'Wylej i spróbuj inaczej.' : ''}`;
+      else t = `Wyszedł ${cName(m)}. ${cup.full ? 'Takiego słoika nie ma. Wylej i spróbuj inaczej.' : 'Dodaj jeszcze kroplę albo wylej.'}`;
+      setTimeout(() => { f.say(t); speak(t); }, 500);
+    });
+    pal.clear(); progress();
+    f.instruct(`Zmieszaj farby i napełnij wszystkie słoiki.`, `Pracownia kolorów! Mieszaj farby w kubku i odkryj wszystkie kolory. Stuknij słoik, a powiem, jakiego koloru szukamy.`);
   }
 
   /* ======================= RYTMY I LICZENIE ======================= */

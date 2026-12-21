@@ -109,13 +109,53 @@ const PLAY = {
   async letters(p) { await PLAY.trace(p); },
   async listen(p, i) {
     const lv = await p.evaluate((i) => LEVELS.listen[i], i);
+    const base = ['red', 'yellow', 'blue', 'white', 'black'];
     if (lv.kind === 'sound') {
       const words = await p.evaluate(() => WORDS);
       for (const r of lv.rounds) {
         await wait(200);
-        await pickColor(p, lv.palette.indexOf(r.c));
-        for (const id of r.cards.filter((c) => words[c][1] === r.s)) await tapSel(p, `.card[aria-label="${words[id][0]}"]`);
+        let targets;
+        if (lv.odd) {
+          const n = {}; r.cards.forEach((id) => { n[words[id][1]] = (n[words[id][1]] || 0) + 1; });
+          targets = [{ c: r.c, ids: r.cards.filter((id) => n[words[id][1]] === 1) }];
+        } else targets = (r.t || [r]).map((t) => ({ c: t.c, ids: r.cards.filter((id) => words[id][1] === t.s) }));
+        for (const t of targets) {
+          await pickColor(p, lv.palette.indexOf(t.c));
+          for (const id of t.ids) await tapSel(p, `.card[aria-label="${words[id][0]}"]`);
+        }
         await wait(1600);
+      }
+      return;
+    }
+    if (lv.kind === 'syll') {
+      const n = await p.evaluate((ws) => ws.map((id) => WORDS[id][2].split('-').length), lv.words);
+      for (const k of n) {
+        await wait(300);
+        await tapSel(p, '.syl-choice', k - 1);
+        await p.waitForFunction(() => !document.querySelector('.syl-block') || document.querySelector('.overlay .win'), null, { timeout: 15000 }).catch(() => {});
+      }
+      return;
+    }
+    if (lv.kind === 'guess') {
+      for (const r of lv.rounds) {
+        await wait(300);
+        if (r.r) {
+          const need = await p.evaluate((c) => recipe(c), r.r);
+          for (const c of need) await pickColor(p, base.indexOf(c));
+        } else {
+          const name = await p.evaluate((r) => C[mixAll([r.a, r.b])][1], r);
+          await tapSel(p, `.choices .blob[aria-label="${name}"]`);
+        }
+        await wait(2500);
+      }
+      return;
+    }
+    if (lv.kind === 'lab') {
+      for (const t of lv.targets) {
+        const need = await p.evaluate((c) => recipe(c), t);
+        await tapSel(p, '.cup .wide-btn');
+        for (const c of need) await pickColor(p, base.indexOf(c));
+        await wait(200);
       }
       return;
     }
@@ -125,8 +165,9 @@ const PLAY = {
     for (const t of tasks) {
       await wait(800);
       if (lv.kind === 'mix') {
-        const pair = await p.evaluate((c) => Object.keys(MIX).find((x) => MIX[x] === c).split('+'), t.c);
-        for (const c of pair) await pickColor(p, ['red', 'yellow', 'blue', 'white', 'black'].indexOf(c));
+        const pair = await p.evaluate((c) => recipe(c), t.c);
+        await tapSel(p, '.cup .wide-btn');
+        for (const c of pair) await pickColor(p, base.indexOf(c));
       } else await pickColor(p, lv.palette.indexOf(t.c));
       const pt = await visiblePoint(p, `.stage .part[data-k="${t.p}"]`); if (!pt) throw new Error('niewidoczna część ' + t.p);
       await tapAt(p, pt[0], pt[1]);

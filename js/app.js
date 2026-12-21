@@ -454,6 +454,8 @@
     if (lv.blank) return '<div style="width:150px;height:100px;border:4px dashed #2b2b2b;border-radius:14px"></div>';
     if (lv.paths) return traceThumb(lv);
     if (modeId === 'count') return `<div class="count-thumb">${COUNT_THUMB[lv.board]}</div>`;
+    if (modeId === 'listen' && (lv.dots || lv.kind === 'lab')) return `<div class="dots-thumb">${(lv.dots || lv.targets.slice(0, 3)).map((k) => `<i style="background:${hex(k)}"></i>`).join('')}</div>`;
+    if (modeId === 'listen' && lv.kind === 'syll') return `<div class="sound-thumb">${pictureSVG(SCHEMES[lv.words[0]])}${pictureSVG(SCHEMES[lv.words[2]])}</div>`;
     if (modeId === 'listen' && lv.kind === 'sound') return `<div class="sound-thumb">${pictureSVG(SCHEMES[lv.rounds[0].cards[0]])}${pictureSVG(SCHEMES[lv.rounds[0].cards[2]])}</div>`;
     return pictureSVG(SCHEMES[lv.scheme]);
   }
@@ -464,7 +466,7 @@
     if (modeId === 'paint') return 'magiczna krawędź';
     if (lv.tag) return lv.tag;
     if (modeId === 'trace') return lv.dino ? 'śladami dinozaura' : 'autem';
-    if (modeId === 'listen') return { say: lv.per === 2 ? 'dwa polecenia' : 'słuchaj', sound: 'głoski', mix: 'mieszanie farb' }[lv.kind];
+    if (modeId === 'listen') return { say: lv.per === 2 ? 'dwa polecenia' : 'słuchaj', sound: 'głoski', mix: 'mieszanie farb', syll: 'sylaby', guess: 'zgadywanie', lab: 'odkrywanie' }[lv.kind];
     return '';
   }
   function showLevels(modeId) {
