@@ -20,7 +20,7 @@ Gra w kolorowanie i dopasowywanie kolorów na iPada, zrobiona dla Leona (6 lat).
 
 Za ukończenie poziomu są zawsze **2 gwiazdki**, a trzecia to premia trybu (np. bez podglądania, bez odrywania palca, prawie bez pomyłek). Pomyłki nie odbierają gwiazdek: po drugiej pomyłce w tym samym miejscu mruga właściwa farba, po trzeciej lektor podpowiada kolor. Pochwały mówią, co Leon zrobił dobrze („Dokładnie patrzyłeś na wzór, Leon!”).
 
-Polski lektor czyta polecenia i nazywa wybrane farby. Żółty przycisk z uchem na górze powtarza polecenie. Lektora można wyłączyć w menu.
+Polski lektor czyta polecenia i nazywa wybrane farby. Żółty przycisk z uchem na górze powtarza polecenie. Lektora można wyłączyć w menu (więcej w części „Dla rodzica”).
 
 ### Funkcje wspólne i co rozwijają
 
@@ -33,10 +33,65 @@ Polski lektor czyta polecenia i nazywa wybrane farby. Żółty przycisk z uchem 
 | Moje obrazki | galeria obrazków z wolnego malowania | poczucie dumy, rozmowa z rodzicem o pracy |
 | Przerwa i podsumowanie dnia | po ustalonym czasie dinozaur proponuje przerwę i pokazanie tacie wyników | samoregulacja, higiena czasu przed ekranem, rozmowa z dorosłym |
 
-### Dla rodzica
+## Dla rodzica
 
-- **Panel rodzica:** w menu przytrzymaj napis „Cześć, Leon!” przez 3 sekundy. Są tam postępy, długość zabawy (po ustalonym czasie dinozaur proponuje przerwę i podsumowanie dnia), kolory ze znakami (wzory na farbach, pomoc przy słabszym rozróżnianiu barw), zakres liczb do 10 lub do 20, wybór widocznych trybów, obrazek jak trzymać rysik, czyszczenie gwiazdek i galerii.
-- **Moje obrazki:** galeria obrazków z wolnego malowania. Wszystko zapisuje się tylko na iPadzie, gra nic nie wysyła.
+### Jak wejść do panelu rodzica
+
+W menu głównym **przytrzymaj napis „Cześć, Leon!” przez 3 sekundy** (napis lekko się zmienia, gdy trzymasz). Krótkie stuknięcie nic nie robi, więc dziecko raczej nie trafi tam przypadkiem. Strzałka w lewo na górze (albo systemowy przycisk „wstecz” i klawisz Esc) wraca do menu. Panelu nie chroni hasło.
+
+Każda zmiana zapisuje się od razu, nie trzeba niczego zatwierdzać.
+
+### Co jest w panelu
+
+**Dzisiaj.** Ile poziomów Leon dziś ukończył, ile zebrał gwiazdek, ile obrazków zapisał w galerii i ile minut trwa obecna sesja. Dzień liczy się od północy, sesja kończy się sama po 30 minutach bez zabawy.
+
+**Postępy w trybach.** Tabela: dla każdego trybu (oprócz wolnego malowania) liczba ukończonych poziomów i zdobytych gwiazdek, np. „12 / 26” i „30 / 78”. Liczone są tylko poziomy, które są widoczne przy obecnych ustawieniach (np. liczby do 20 wliczają się dopiero po włączeniu „Do 20”).
+
+**Ustawienia zabawy:**
+
+| Ustawienie | Możliwości | Domyślnie | Co robi |
+|---|---|---|---|
+| Długość zabawy | bez limitu, 15, 20, 30 min | 20 min | Po tym czasie, przy najbliższym ukończonym poziomie, zamiast „Dalej” pojawia się ziewający dinozaur: „Czas na przerwę! Pokaż tacie, co dziś zrobiłeś.” Przycisk „Pokaż tacie” otwiera podsumowanie dnia. Gra niczego nie blokuje: to łagodna propozycja, a jeśli Leon gra dalej, dinozaur przypomni po 10 minutach. |
+| Kolory ze znakami | wyłączone, włączone | wyłączone | Na farbach, kafelkach mozaiki i na wzorach pojawiają się wzory (kropka, paski, krzyżyk, trójkąt, szachownica itp.), każdy kolor palety ma swój znak. Pomaga przy słabszym rozróżnianiu barw i uczy łączyć znak z kolorem. |
+| Wygląd gry | Zeszyt w kratkę, Kosmos, Plastelina, Klasyczny | Zeszyt w kratkę | Kolory, tło i czcionka całej gry (więcej w części „Wygląd gry”). Pierwsze trzy Leon może też wybrać sam przyciskami „Wygląd” w menu; „Klasyczny” jest tylko w panelu rodzica. |
+| Liczby w trybach „Cyfry i liczby” oraz „Rytmy i liczenie” | do 10, do 20 | do 10 | „Do 20” odsłania poziomy z liczbami powyżej 10: liczby 12, 15, 17, 20 i „12 m” w „Cyfrach i liczbach” (5 poziomów) oraz „Parking do 15” i „Liście do 20” w „Rytmach i liczeniu” (2 poziomy). |
+
+**Widoczne tryby.** Przyciski z nazwami wszystkich 9 trybów; podświetlony tryb jest widoczny w menu Leona. Stuknięcie ukrywa albo przywraca tryb, np. żeby na początek zostawić tylko dwa najprostsze. Ostatniego trybu nie da się ukryć. Ukrycie trybu nie kasuje jego gwiazdek.
+
+**To urządzenie.** Instrukcja instalacji gry dla tego urządzenia (iPad, Android, Windows, Chromebook) albo informacja, że gra jest już zainstalowana i działa bez internetu. W Chrome i Edge jest tu też przycisk **Zainstaluj grę na tym urządzeniu** (celowo tylko w panelu rodzica, nie w menu dziecka). Poniżej krótka informacja o rysiku, dłoni i gumce.
+
+**Inne:**
+
+- **Pokaż, jak trzymać rysik:** obrazek z chwytem trzema palcami. Pokazuje się sam przy pierwszym wejściu do „Maluj palcem”, tutaj można go wyświetlić jeszcze raz.
+- **Podsumowanie dnia:** ten sam ekran, który pokazuje dinozaur na koniec zabawy. Lektor czyta: „Dziś ukończyłeś … poziomów i zdobyłeś … gwiazdek. Brawo, Leon! Opowiesz tacie, co było najfajniejsze?”
+- **Wyczyść gwiazdki:** usuwa wszystkie zdobyte gwiazdki (po potwierdzeniu). Nie usuwa obrazków ani ustawień.
+- **Usuń wszystkie obrazki:** czyści galerię „Moje obrazki” (po potwierdzeniu). Pojedynczy obrazek usuniesz w samej galerii: stuknij go, potem „Usuń”.
+
+Obu czyszczeń nie da się cofnąć.
+
+### Ustawienia poza panelem
+
+- **Wygląd** (Zeszyt w kratkę, Kosmos, Plastelina) to przyciski na dole menu, dostępne dla dziecka; zmiana od razu przerysowuje menu.
+- **Lektor: włączony / wyłączony** to przycisk na dole menu głównego, dostępny także dla dziecka. Wyłączenie wycisza wszystkie polecenia i pochwały (dźwięki zostają). Bez lektora trudno grać w „Słuchaj i maluj”, a dziecko, które nie czyta, nie wie, co ma zrobić, więc warto go zostawić włączonego.
+- **Pełny ekran:** ikona w rogu menu (znika, gdy gra jest zainstalowana, bo wtedy i tak działa na pełnym ekranie). Na iPadzie w Safari gra najpierw radzi dodać ją do ekranu początkowego; „Włącz mimo to” zapamiętuje wybór.
+- **Czas na zapamiętanie** w „Stuknij i pomaluj z pamięci” ustawia się sam: zaczyna od 15 sekund, po poziomie bez podglądania skraca się o 2 s, po podglądaniu wydłuża o 2 s (zawsze między 8 a 20 s). Leon może też schować wzór wcześniej przyciskiem „Zapamiętałem!”.
+
+### Gdzie są zapisane dane
+
+Wszystko zostaje na tym urządzeniu, w tej przeglądarce. Gra nic nie wysyła, nie ma kont, reklam ani zakupów.
+
+| Co | Gdzie |
+|---|---|
+| gwiazdki | `localStorage`, klucz `leon-postepy` |
+| ustawienia z panelu, wygląd, lektor, czas zapamiętywania | `localStorage`, klucz `leon-ustawienia` |
+| obecna sesja i statystyki dnia | `localStorage`, klucze `leon-sesja` i `leon-dzis` |
+| Moje obrazki | IndexedDB, baza `leon-galeria` |
+
+Warto wiedzieć:
+
+- Na iPadzie gra dodana do ekranu początkowego ma **osobne dane** niż ta sama strona otwarta w Safari. Gwiazdki zdobyte w Safari nie pojawią się w ikonie na ekranie i odwrotnie.
+- Wyczyszczenie danych witryn w Safari (Ustawienia → Safari → Wyczyść historię i dane) albo usunięcie ikony gry kasuje gwiazdki i obrazki.
+- Postępy nie przenoszą się między urządzeniami.
 
 ## Obrazki i tematy
 
@@ -44,7 +99,7 @@ Polski lektor czyta polecenia i nazywa wybrane farby. Żółty przycisk z uchem 
 - 40 mozaik, od najprostszych do największych (16 × 12): buźka, serce, słońce, grzybek, rybka, biedronka, domek, auto, ciężarówka, dinozaur, choinka, robot, lody, UFO, motyl, pociąg, statek, rakieta, T-Rex, arbuz, truskawka, dino z jajka, kot, pingwin, babeczka, żółw, żaba, ośmiornica, kwiatek, sowa, a w grupie „Duże mozaiki”: helikopter, tęcza, Saturn, wieloryb, zamek, wóz strażacki, koparka, stegozaur, diplodok i słoń. Gdy kafelki dużej mozaiki byłyby na ekranie mniejsze niż palec, maluje się ją kawałkami (ramka na wzorze pokazuje, który kawałek jest na planszy, następny pojawia się sam).
 - 55 obrazków z Twemoji w 11 tematach popularnych wśród dzieci: pojazdy, dinozaury, maszyny i pociągi, kosmos i roboty, zwierzęta, ocean, bajki, piraci i statki, owady i przyroda, smakołyki, sport.
 
-Razem: 54 poziomy mozaiki (w tym 14 „lustrzanych”), 65 poziomów "stuknij i pomaluj", 51 poziomów malowania palcem, 61 obrazków do wolnego malowania, 27 tras po śladzie, 30 poziomów „Słuchaj i maluj” i 11 poziomów „Rytmy i liczenie”.
+Razem 325 poziomów: 54 mozaiki (w tym 14 „lustrzanych”), 65 poziomów „Stuknij i pomaluj” (w tym 5 „z pamięci”), 51 poziomów „Maluj palcem” (w tym 5 „precyzja”), 61 obrazków do wolnego malowania, 12 tras po śladzie, 21 poziomów „Cyfry i liczby” (5 z nich po włączeniu „Do 20”), 20 poziomów „Litery i słowa”, 30 poziomów „Słuchaj i maluj” i 11 poziomów „Rytmy i liczenie” (2 po włączeniu „Do 20”).
 
 ## Jak zainstalować na iPadzie
 
@@ -76,7 +131,8 @@ i otwórz w przeglądarce http://localhost:8000. Można też po prostu otworzyć
 
 ## Pliki
 
-- `index.html`, `css/style.css`: wygląd (4 motywy: warsztat, dżungla, czysty, tor wyścigowy).
+- `index.html`, `css/style.css`: wygląd (Zeszyt w kratkę, Kosmos, Plastelina i Klasyczny z 4 motywami: warsztat, dżungla, czysty, tor wyścigowy).
+- `fonts/`: czcionki wyglądów (OFL).
 - `js/data.js`: kolory, własne obrazki, mozaiki i lista poziomów. Tu najłatwiej dodać nowe poziomy.
 - `js/pictures-twemoji.js`: obrazki z Twemoji, wygenerowane automatycznie (nie edytować ręcznie).
 - `js/app.js`: logika gry i pierwsze cztery tryby, panel rodzica, galeria.
@@ -85,6 +141,9 @@ i otwórz w przeglądarce http://localhost:8000. Można też po prostu otworzyć
 - `CLAUDE.md`: instrukcje dla AI pracującej nad grą.
 - `docs/konsylium-rozwojowe.md`: zapis konsylium specjalistów od rozwoju dzieci (poprawki i nowe tryby).
 - `docs/konsylium-cyfry-litery.md`: konsylium o trybach „Cyfry i liczby” oraz „Litery i słowa”.
+
+- `tools/test/`: testy Playwright (przejście poziomów, rysik, myszka, przycisk „wstecz”), opis w `tools/test/README.md`.
+- `tools/twemoji/`: konwerter, który zrobił `pictures-twemoji.js`.
 
 **Ważne:** po każdej zmianie plików zwiększ numer `VERSION` w `sw.js`, żeby iPad pobrał nową wersję.
 

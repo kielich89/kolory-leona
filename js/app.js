@@ -54,7 +54,7 @@
   const skinned = () => look() !== 'klasyczny';
 
   /* ---------- sesja: naturalny koniec zabawy i podsumowanie dnia ---------- */
-  const today = () => new Date().toISOString().slice(0, 10);
+  const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; }; // dzień według czasu na urządzeniu, nie UTC
   let sess = load('leon-sesja', null);
   function touchSession() {
     const now = Date.now();
