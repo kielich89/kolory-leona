@@ -231,6 +231,30 @@ const PLAY = {
       }
       await wait(1500);
     }
+  },
+  /* angielski: kolejne kroki lekcji; poprawne odpowiedzi mają data-good, malowanie ma svg[data-c] */
+  async english(p) {
+    for (let g = 0; g < 80 && !(await won(p)); g++) {
+      const kind = await p.evaluate(() => {
+        if (document.querySelector('.en-next:not([disabled])')) return 'next';
+        if (document.querySelector('.en-countbox')) return 'count';
+        if (document.querySelector('.stage svg[data-c]')) return 'paint';
+        if (document.querySelector('[data-good]:not(.en-good)')) return 'good';
+        return 'wait';
+      });
+      if (kind === 'next') await tapSel(p, '.en-next');
+      else if (kind === 'good') await tapSel(p, '[data-good]:not(.en-good)');
+      else if (kind === 'paint') {
+        await pickColor(p, await p.evaluate(() => +document.querySelector('.stage svg[data-c]').dataset.c));
+        const pt = await visiblePoint(p, '.part.en-target');
+        if (pt) await tapAt(p, pt[0], pt[1]);
+        await wait(700);
+      } else if (kind === 'count') {
+        const k = await p.evaluate(() => +document.querySelector('.en-countbox').dataset.n);
+        if ((await p.locator('.en-garage .en-mini-car').count()) < k) await tapSel(p, '.en-lot .en-mini-car'); else await wait(1200);
+      } else await wait(250);
+      await wait(150);
+    }
   }
 };
 
@@ -255,7 +279,7 @@ const PLAY = {
       const before = errs.length, t0 = Date.now();
       await p.evaluate(([m, i]) => Leon.play(m, i), [m, i]); await wait(250);
       let note = '';
-      try { await PLAY[m](p, i); await p.waitForSelector('.overlay .win h2', { timeout: m === 'digits' || m === 'letters' ? 15000 : 6000 }); }
+      try { await PLAY[m](p, i); await p.waitForSelector('.overlay .win h2', { timeout: m === 'digits' || m === 'letters' || m === 'english' ? 15000 : 6000 }); }
       catch (e) { note = e.message.split('\n')[0]; }
       const stars = await p.locator('.overlay .win .stars span[style*="ffb800"]').count();
       const ok = !note && errs.length === before;

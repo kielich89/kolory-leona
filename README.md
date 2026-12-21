@@ -17,6 +17,7 @@ Gra w kolorowanie i dopasowywanie kolorów na iPada, zrobiona dla Leona (6 lat).
 | **Litery i słowa** | Piszesz palcem wielkie litery i krótkie słowa. Obrazek podpowiada słowo, lektor czyta je sylabami. | moje imię (L, E, O, N, LEON), pierwsza głoska (A, T, K, M, S, R, P z obrazkami), słowa (KOT, LEW, LIS, AUTO, SOWA, SMOK, TORT, DINO) | pisanie liter, słuch fonemowy (pierwsza głoska), synteza sylab, pierwsze czytanie |
 | **Słuchaj i maluj** | Nie ma wzoru: lektor mówi, co pomalować. | jedno polecenie, dwa polecenia naraz, „gdzie to jest?” (nad, pod, z przodu), pierwsza głoska (też samogłoski i S/Z/Ż), dwie głoski naraz, „co nie pasuje?”, sylaby (klaskanie), mieszanie farb (też jasne, ciemne i z trzech kropli), „co wyjdzie?”, „z czego to?”, pracownia kolorów | rozumienie mowy i poleceń złożonych, pamięć słuchowa, słowa miejsca (nad, pod, obok), słuch fonemowy (pierwsza głoska, różnicowanie podobnych głosek), analiza sylabowa, przyczyna i skutek oraz przewidywanie (mieszanie farb) |
 | **Rytmy i liczenie** | Liczenie, porównywanie i rytmy z autami i dinozaurami. | parking (licz i sortuj), parada (dokończ rytm), karmienie dinozaurów (więcej, mniej, tyle samo) | liczenie i przeliczanie, porównywanie liczebności, rytmy i ciągi, klasyfikacja według jednej i dwóch cech |
+| **Angielski z Maxem** | Ścieżka lekcji jak w Duolingo: dinozaur Max (zielony, w czerwonej czapce) mówi po angielsku (akcent amerykański), polski lektor tylko tłumaczy. Najpierw poznajesz 4 słowa, potem ich słuchasz i używasz. Bez mówienia do mikrofonu. | jednostki Hello! (dom), Colors (pracownia farb), Numbers (parking), Cars (warsztat), po 4 lekcje; poznaj, posłuchaj i wskaż, co powiesz?, pomaluj na kolor, daj Maxowi tyle aut, znajdź „the red car”; album „Moje słówka” | rozumienie ze słuchu, pierwsze słowa i zwroty (hello, thank you, kolory, liczby 1–10, pojazdy), szyk „red car”, liczba mnoga -s, powtórki rozłożone w czasie |
 
 Za ukończenie poziomu są zawsze **2 gwiazdki**, a trzecia to premia trybu (np. bez podglądania, bez odrywania palca, prawie bez pomyłek). Pomyłki nie odbierają gwiazdek: po drugiej pomyłce w tym samym miejscu mruga właściwa farba, po trzeciej lektor podpowiada kolor. Pochwały mówią, co Leon zrobił dobrze („Dokładnie patrzyłeś na wzór, Leon!”).
 
@@ -60,6 +61,16 @@ Każda zmiana zapisuje się od razu, nie trzeba niczego zatwierdzać.
 
 **To urządzenie.** Instrukcja instalacji gry dla tego urządzenia (iPad, Android, Windows, Chromebook) albo informacja, że gra jest już zainstalowana i działa bez internetu. W Chrome i Edge jest tu też przycisk **Zainstaluj grę na tym urządzeniu** (celowo tylko w panelu rodzica, nie w menu dziecka). Poniżej krótka informacja o rysiku, dłoni i gumce.
 
+**Angielski z Maxem:**
+
+| Ustawienie | Możliwości | Domyślnie | Co robi |
+|---|---|---|---|
+| Lektor w innych trybach | Polski, Słowa z kursu | Słowa z kursu | W malowaniu i mozaice Max mówi po angielsku tylko te nazwy kolorów i liczby, które Leon już poznał w kursie. Reszta zostaje po polsku. Nie dotyczy cyfr, liter ani głosek. |
+| Lekcje angielskiego | Po kolei, Wszystkie otwarte | Po kolei | Po kolei: następna lekcja otwiera się po ukończeniu poprzedniej. Jednostki z rzeczami, które Leon już zna (kolory, liczby), można przeskoczyć. |
+| Głos Maxa | lista angielskich głosów urządzenia | najlepszy amerykański | Przycisk „Posłuchaj” odtwarza próbkę. Gdy urządzenie nie ma angielskiego głosu, panel mówi, gdzie go pobrać (iPad: Ustawienia → Dostępność → Treść mówiona → Głosy → Angielski (USA)). |
+
+Pod ustawieniami jest lista poznanych słów (z przyciskiem odsłuchu, znaczeniem i stanem: nowe, ćwiczone, umie) i karty „Zróbcie razem” z zabawami na co dzień, w których Leon mówi na głos do taty, a nie do mikrofonu. Słowa wracają w powtórkach po 1, 3, 7 i 14 dniach.
+
 **Inne:**
 
 - **Pokaż, jak trzymać rysik:** obrazek z chwytem trzema palcami. Pokazuje się sam przy pierwszym wejściu do „Maluj palcem”, tutaj można go wyświetlić jeszcze raz.
@@ -86,6 +97,7 @@ Wszystko zostaje na tym urządzeniu, w tej przeglądarce. Gra nic nie wysyła, n
 | ustawienia z panelu, wygląd, lektor, czas zapamiętywania | `localStorage`, klucz `leon-ustawienia` |
 | obecna sesja i statystyki dnia | `localStorage`, klucze `leon-sesja` i `leon-dzis` |
 | Moje obrazki | IndexedDB, baza `leon-galeria` |
+| słowa z angielskiego i powtórki | `localStorage`, klucz `leon-angielski` |
 
 Warto wiedzieć:
 
@@ -100,7 +112,7 @@ Warto wiedzieć:
 - 108 obrazków z Twemoji w 11 tematach popularnych wśród dzieci: pojazdy, dinozaury, maszyny i pociągi, kosmos, zwierzęta, ocean, bajki, piraci i statki, przyroda, jedzenie, sport.
 - Zagadki z tematów w pozostałych trybach: przygody na trasie (rakieta na Księżyc, myszka do sera, piłka do bramki…), liczenie owoców, gwiazdek i piłek po napisaniu cyfry, nowe litery i słowa (PIES, SER, KIWI, ROWER, MEDAL, KOSMOS…), głoski, sylaby i „Co nie pasuje?” z obrazkami z zoo, kuchni, kosmosu i sportu, parady obrazków i karmienie zwierzaków.
 
-Razem 524 poziomy: 54 mozaiki (w tym 14 „lustrzanych”), 117 poziomów „Stuknij i pomaluj” (w tym 5 „z pamięci”), 96 poziomów „Maluj palcem” (w tym 5 „precyzja”), 113 obrazków do wolnego malowania, 22 trasy po śladzie (10 z nich to przygody), 33 poziomy „Cyfry i liczby” (6 z nich po włączeniu „Do 20”), 32 poziomy „Litery i słowa”, 38 poziomów „Słuchaj i maluj” i 19 poziomów „Rytmy i liczenie” (2 po włączeniu „Do 20”).
+Razem 540 poziomów: 54 mozaiki (w tym 14 „lustrzanych”), 117 poziomów „Stuknij i pomaluj” (w tym 5 „z pamięci”), 96 poziomów „Maluj palcem” (w tym 5 „precyzja”), 113 obrazków do wolnego malowania, 22 trasy po śladzie (10 z nich to przygody), 33 poziomy „Cyfry i liczby” (6 z nich po włączeniu „Do 20”), 32 poziomy „Litery i słowa”, 38 poziomów „Słuchaj i maluj” 19 poziomów „Rytmy i liczenie” (2 po włączeniu „Do 20”) i 16 lekcji „Angielski z Maxem”.
 
 ### Tematy do wizualizacji
 
@@ -143,10 +155,13 @@ i otwórz w przeglądarce http://localhost:8000. Można też po prostu otworzyć
 - `js/pictures-twemoji.js`: obrazki z Twemoji, wygenerowane automatycznie (nie edytować ręcznie).
 - `js/app.js`: logika gry i pierwsze cztery tryby, panel rodzica, galeria.
 - `js/tryby-nowe.js`: tryby Trasa po śladzie, Cyfry i liczby, Litery i słowa (ta sama mechanika śladu), Słuchaj i maluj, Rytmy i liczenie.
+- `js/angielski-dane.js`: słowa, jednostki i lekcje kursu angielskiego.
+- `js/angielski.js`: tryb „Angielski z Maxem” (droga lekcji, ćwiczenia, album słówek, część panelu rodzica, lektor „Słowa z kursu”).
 - `sw.js`, `manifest.webmanifest`, `icons/`: działanie offline i ikona na ekranie iPada.
 - `CLAUDE.md`: instrukcje dla AI pracującej nad grą.
 - `docs/konsylium-rozwojowe.md`: zapis konsylium specjalistów od rozwoju dzieci (poprawki i nowe tryby).
 - `docs/konsylium-cyfry-litery.md`: konsylium o trybach „Cyfry i liczby” oraz „Litery i słowa”.
+- `docs/konsylium-angielski.md`: konsylium o kursie angielskiego (plan 13 jednostek, decyzje).
 
 - `tools/test/`: testy Playwright (przejście poziomów, rysik, myszka, przycisk „wstecz”), opis w `tools/test/README.md`.
 - `tools/twemoji/`: konwerter, który zrobił `pictures-twemoji.js`.

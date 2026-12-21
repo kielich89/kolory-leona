@@ -33,19 +33,19 @@
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* tryb prywatny */ } };
   const progress = load('leon-postepy', {});
-  const settings = Object.assign({ voice: true, symbols: false, sessionMin: 20, maxNum: 10, modesOff: [], memSec: 15, gripShown: false, look: 'zeszyt' }, load('leon-ustawienia', {}));
+  const settings = Object.assign({ voice: true, symbols: false, sessionMin: 20, maxNum: 10, modesOff: [], memSec: 15, gripShown: false, look: 'zeszyt', enVoice: 'kurs', enVoiceName: '' }, load('leon-ustawienia', {}));
   const saveSettings = () => save('leon-ustawienia', settings);
 
   /* ---------- wygląd gry (wybierany w menu): zeszyt w kratkę, kosmos, plastelina albo klasyczny ---------- */
   const LOOKS = {
     zeszyt: { name: 'Zeszyt w kratkę', ink: '#1A2B4C', meta: '#F4F8FD',
-      icons: ['#2350C8', '#1F8A5B', '#C2410C', '#7A4CC2', '#D22F3C', '#0F766E', '#3E4FB8', '#0E7490', '#B42367'],
+      icons: ['#2350C8', '#1F8A5B', '#C2410C', '#7A4CC2', '#D22F3C', '#0F766E', '#3E4FB8', '#0E7490', '#B42367', '#15803D'],
       swatch: 'linear-gradient(90deg, transparent 17px, #E5484D 17px, #E5484D 20px, transparent 20px), linear-gradient(#C3D6EE 2px, transparent 2px) 0 0 / 11px 11px, linear-gradient(90deg, #C3D6EE 2px, transparent 2px) 0 0 / 11px 11px, #F4F8FD' },
     kosmos: { name: 'Kosmos', ink: '#1A1B4B', meta: '#1E2160',
-      icons: ['#FF7A59', '#FFD84D', '#7EE0C3', '#8FB8FF', '#F49BD8', '#FFB25B', '#B9A6FF', '#FF8F8F', '#6FD9F2'],
+      icons: ['#FF7A59', '#FFD84D', '#7EE0C3', '#8FB8FF', '#F49BD8', '#FFB25B', '#B9A6FF', '#FF8F8F', '#6FD9F2', '#A3E36B'],
       swatch: 'radial-gradient(circle at 58% 46%, #FF7A59 0 12px, transparent 13px), radial-gradient(#FFFFFF 1.3px, transparent 1.8px) 0 0 / 13px 13px, #1E2160' },
     plastelina: { name: 'Plastelina', ink: '#34204F', meta: '#FFE27A',
-      icons: ['#FF8FB1', '#7FD6C2', '#9EC5FF', '#FFB36B', '#C7A6FF', '#FFD84D', '#8EDB7A', '#FF9E9E', '#7FE0F0'],
+      icons: ['#FF8FB1', '#7FD6C2', '#9EC5FF', '#FFB36B', '#C7A6FF', '#FFD84D', '#8EDB7A', '#FF9E9E', '#7FE0F0', '#B5E48C'],
       swatch: 'radial-gradient(circle at 34% 38%, #FF5D8F 0 10px, transparent 11px), radial-gradient(circle at 66% 64%, #6C3FD1 0 10px, transparent 11px), #FFE27A' },
     klasyczny: { name: 'Klasyczny', ink: null, meta: '#f6e7c8',
       swatch: 'radial-gradient(circle at 50% 50%, #e63b2e 0 9px, transparent 10px), #f6e7c8' }
@@ -88,11 +88,24 @@
   document.addEventListener('pointerdown', () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) { /* brak */ } }, { capture: true, once: true });
   const voiceOn = () => settings.voice && 'speechSynthesis' in window;
   // Głosy ładują się z opóźnieniem (Chrome, Android, Windows). Polski głos: "pl-PL" albo "pl_PL"; lokalny działa bez internetu.
-  let voices = [];
-  const loadVoices = () => { try { voices = (speechSynthesis.getVoices() || []).filter((x) => x.lang && x.lang.replace('_', '-').toLowerCase().startsWith('pl')); } catch (e) { voices = []; } };
+  // Angielski (tryb „Angielski z Maxem”): głos amerykański en-US, a gdy go brak, inny angielski.
+  let voices = [], voicesEn = [];
+  const loadVoices = () => {
+    try {
+      const all = speechSynthesis.getVoices() || [], lg = (x) => (x.lang || '').replace('_', '-').toLowerCase();
+      voices = all.filter((x) => lg(x).startsWith('pl'));
+      voicesEn = all.filter((x) => lg(x) === 'en-us').concat(all.filter((x) => lg(x).startsWith('en') && lg(x) !== 'en-us'));
+    } catch (e) { voices = []; voicesEn = []; }
+  };
   if ('speechSynthesis' in window) { loadVoices(); if (speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', loadVoices); else speechSynthesis.onvoiceschanged = loadVoices; }
-  function utter(text, rate) {
-    const u = new SpeechSynthesisUtterance(text); u.lang = 'pl-PL'; u.rate = rate || 0.95;
+  function enVoice() {
+    if (!voicesEn.length) loadVoices();
+    const us = voicesEn.filter((x) => (x.lang || '').replace('_', '-').toLowerCase() === 'en-us');
+    return voicesEn.find((x) => x.name === settings.enVoiceName) || us.find((x) => /samantha/i.test(x.name)) || us.find((x) => x.localService) || us[0] || voicesEn[0] || null;
+  }
+  function utter(text, rate, en) {
+    const u = new SpeechSynthesisUtterance(text); u.lang = en ? 'en-US' : 'pl-PL'; u.rate = rate || (en ? 0.85 : 0.95);
+    if (en) { const v = enVoice(); if (v) u.voice = v; return u; }
     if (!voices.length) loadVoices();
     const v = voices.find((x) => x.localService) || voices[0];
     if (v) u.voice = v;
@@ -129,6 +142,36 @@
     o = o || {};
     if (!('speechSynthesis' in window) || (!settings.voice && !o.force)) return;
     try { speechSynthesis.cancel(); speechSynthesis.speak(utter(text, o.rate)); } catch (e) { /* brak lektora */ }
+  }
+  /* Kilka wypowiedzi po kolei, po polsku i po angielsku (Max). parts: 'tekst' albo { pl }, { en }, { wait: ms }.
+     Polski lektor nigdy nie czyta angielskich słów: każda część ma swój głos. Zwraca funkcję przerywającą. */
+  function speakSeq(parts, o) {
+    o = o || {}; let ended = false; const timers = [];
+    const cancel = () => { if (ended) return; ended = true; timers.forEach(clearTimeout); try { speechSynthesis.cancel(); } catch (e) { /* nic */ } };
+    const list = parts.filter(Boolean).map((p) => typeof p === 'string' ? { pl: p } : p);
+    if (!('speechSynthesis' in window) || (!settings.voice && !o.force)) { timers.push(setTimeout(() => { ended = true; if (o.done) o.done(); }, 300)); return cancel; }
+    try { speechSynthesis.cancel(); } catch (e) { /* nic */ }
+    let i = 0;
+    const next = () => {
+      if (ended) return;
+      if (i >= list.length) { ended = true; if (o.done) o.done(); return; }
+      const p = list[i++];
+      if (p.wait) { timers.push(setTimeout(next, p.wait)); return; }
+      const text = p.en || p.pl, u = utter(text, p.rate || o.rate, !!p.en);
+      let went = false; const go = () => { if (went) return; went = true; timers.push(setTimeout(next, 220)); };
+      u.onend = go; u.onerror = go; if (p.start) u.onstart = p.start;
+      timers.push(setTimeout(go, 1500 + text.length * 120)); // gdy przeglądarka nie zgłosi końca
+      try { speechSynthesis.speak(u); } catch (e) { go(); }
+    };
+    next();
+    return cancel;
+  }
+  /* Słowa z kursu angielskiego w innych trybach: tryb angielski podstawia tu swoje funkcje (null = mów po polsku). */
+  const EN = { color: () => null, num: () => null, praise: () => false };
+  function sayPaint(k, numbers, i) {
+    const ec = EN.color(k), en = numbers ? EN.num(i + 1) : null;
+    if (ec && (!numbers || en)) { speakSeq([{ en: numbers ? `${en}, ${ec}` : ec }]); return; }
+    speak(numbers ? `${NUM_WORDS[i + 1]}, ${colorName(k)}` : colorName(k));
   }
   /* Liczenie na głos: każde słowo podświetla swój element. Bez lektora idzie to samym zegarem. */
   /* Zwraca funkcję, która przerywa liczenie (np. gdy dziecko stuknie w trakcie). */
@@ -207,6 +250,7 @@
     road: svgIcon('<path d="M4 20c1-7 6-6 8-11s5-5 8-5"/><circle cx="4" cy="20" r="1.600" fill="currentColor"/><path d="M17 2l3 2-2 3"/>'),
     digits: svgIcon('<text x="12" y="17" font-size="15" font-weight="900" text-anchor="middle" fill="currentColor" stroke="none" font-family="system-ui,sans-serif">7</text><path d="M3 21h18"/>'),
     letters: svgIcon('<text x="12" y="17" font-size="14" font-weight="900" text-anchor="middle" fill="currentColor" stroke="none" font-family="system-ui,sans-serif">AB</text><path d="M3 21h18"/>'),
+    hi: svgIcon('<path d="M3 5h18v11H10l-5 4v-4H3z"/><text x="12" y="13.600" font-size="8" font-weight="900" text-anchor="middle" fill="currentColor" stroke="none" font-family="system-ui,sans-serif">Hi</text>'),
     count: svgIcon('<text x="12" y="16.500" font-size="11" font-weight="900" text-anchor="middle" fill="currentColor" stroke="none" font-family="system-ui,sans-serif">123</text>'),
     gallery: svgIcon('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.500" cy="9.500" r="1.800"/><path d="M21 16l-5-5-9 9"/>'),
     plus: svgIcon('<path d="M12 5v14M5 12h14"/>'),
@@ -437,7 +481,7 @@
       <div class="modes"></div>
       <div class="menu-foot"><button class="pill-btn" id="gal">${IC.gallery}<span>Moje obrazki</span></button><button class="pill-btn" id="voice"></button></div>
       <div class="credits">Stworzone z miłości do Synka przez Rafał Kieliszewski<br><small>Część obrazków: Twemoji, © Twitter, Inc. i współtwórcy, licencja CC BY 4.0 · Dla rodzica: przytrzymaj napis „Cześć, Leon!” przez 3 sekundy</small></div></div>`);
-    const icons = { mosaic: IC.grid, tap: IC.tap, paint: IC.brush, free: IC.palette, trace: IC.road, digits: IC.digits, letters: IC.letters, listen: IC.ear, count: IC.count };
+    const icons = { mosaic: IC.grid, tap: IC.tap, paint: IC.brush, free: IC.palette, trace: IC.road, digits: IC.digits, letters: IC.letters, listen: IC.ear, count: IC.count, english: IC.hi };
     const L = LOOKS[look()], sk = skinned();
     MODES.filter(modeOn).forEach((m, mi) => {
       const ids = visible(m.id), got = ids.reduce((a, i) => a + (progress[LEVELS[m.id][i].id] || 0), 0);
@@ -496,6 +540,7 @@
   }
   const COUNT_THUMB = { park: '🚗', parade: '🔴🔵', feed: '🍃' };
   function thumbFor(modeId, lv) {
+    if (THUMBS[modeId]) return THUMBS[modeId](lv);
     if (lv.mosaic) return `<div style="width:${Math.round(Math.min(130, 112 * lv.mosaic.rows[0].length / lv.mosaic.rows.length))}px">${miniGrid(lv.mosaic, lv.mirror)}</div>`;
     if (lv.blank) return '<div style="width:150px;height:100px;border:4px dashed #2b2b2b;border-radius:14px"></div>';
     if (lv.paths) return traceThumb(lv);
@@ -515,7 +560,9 @@
     if (modeId === 'listen') return { say: lv.per === 2 ? 'dwa polecenia' : 'słuchaj', sound: 'głoski', mix: 'mieszanie farb', syll: 'sylaby', guess: 'zgadywanie', lab: 'odkrywanie' }[lv.kind];
     return '';
   }
+  const SCREENS = {}, THUMBS = {}, PANEL = []; // tryby z osobnych plików: własny ekran zamiast listy, miniatura, sekcja panelu rodzica
   function showLevels(modeId) {
+    if (SCREENS[modeId]) { SCREENS[modeId](); return; }
     const mode = MODES.find((m) => m.id === modeId);
     const s = el('<div class="screen"></div>');
     s.append(bar(mode.name, showMenu));
@@ -576,7 +623,7 @@
       paintBg(b, k, keys, 24);
       b.onclick = () => {
         sel = i; btns.forEach((x, j) => x.classList.toggle('sel', j === i)); sfx.pick();
-        speak(numbers ? `${NUM_WORDS[i + 1]}, ${colorName(k)}` : colorName(k));
+        sayPaint(k, numbers, i);
         if (onPick) onPick(k);
       };
       btns.push(b); tray.append(b);
@@ -627,6 +674,8 @@
       <div class="win-btns"></div></div></div>`);
     o2.querySelector('h2').textContent = text;
     o2.querySelector('.bonus-line').textContent = bt;
+    if (o.extra) o2.querySelector('.bonus-line').after(o.extra);
+    const sayEnd = (pre) => { if (o.sayParts) speakSeq((pre ? [pre] : []).concat(o.sayParts)); else if (EN.praise()) speakSeq([pre, o.say || text, { en: 'Great job, Leon!' }]); else speak(pre ? `${pre} ${o.say || text}` : (o.say || text)); };
     const btns = o2.querySelector('.win-btns');
     const add = (label, primary, fn) => { const b = el(`<button class="${primary ? 'primary' : ''}"></button>`); b.textContent = label; b.onclick = () => { o2.remove(); fn(); }; btns.append(b); };
     if (sleepy) {
@@ -634,13 +683,14 @@
       o2.querySelector('.sleepy').innerHTML = `<div class="sleepy-box">${pictureSVG(SCHEMES.stego1, { cls: 'sleepy-dino', skip: ['egg', 'eggspots'] })}<span>Dinozaur ziewa... Czas na przerwę! Pokaż tacie, co dziś zrobiłeś.</span></div>`;
       add('Pokaż tacie', true, showSummary);
       add('Menu', false, showMenu);
-      speak(`${o.say || text} Dinozaur ziewa. Czas na przerwę! Pokaż tacie, co dziś zrobiłeś.`);
+      if (o.sayParts || EN.praise()) { sayEnd(null); setTimeout(() => speak('Dinozaur ziewa. Czas na przerwę! Pokaż tacie, co dziś zrobiłeś.'), 3500); }
+      else speak(`${o.say || text} Dinozaur ziewa. Czas na przerwę! Pokaż tacie, co dziś zrobiłeś.`);
     } else {
       if (o.extraBtn) add(o.extraBtn[0], false, o.extraBtn[1]);
       if (next !== undefined) add('Dalej', true, () => play(modeId, next));
       add('Jeszcze raz', false, () => play(modeId, idx));
       add('Menu', false, () => showLevels(modeId));
-      speak(o.say || text);
+      sayEnd(null);
     }
     document.body.append(o2);
     const prev = cleanup; cleanup = () => { o2.remove(); if (prev) prev(); };
@@ -749,7 +799,7 @@
     function paint(i, strict) {
       const t = tiles[i]; if (!t || t.classList.contains('done') || finished) return;
       if (strict) spot(i);
-      if (strict && numbers) speak(NUM_WORDS[target[i] + 1]);
+      if (strict && numbers) { const en = EN.num(target[i] + 1); if (en) speakSeq([{ en }]); else speak(NUM_WORDS[target[i] + 1]); }
       if (pal.index === target[i]) {
         t.classList.add('done', 'pop'); paintBg(t, m.colors[target[i]], m.colors, 18); t.textContent = ''; done++; upd();
         if (!tiles.some((x, j) => target[j] === target[i] && !x.classList.contains('done'))) pal.used(m.colors[target[i]]);
@@ -1150,6 +1200,7 @@
       };
       mr.append(b);
     });
+    PANEL.forEach((fn) => fn(sec, choice));
     const s6 = sec('To urządzenie');
     const how = el('<div class="prow"><div class="plabel"></div></div>'); how.querySelector('.plabel').textContent = standalone() ? 'Gra jest zainstalowana i działa jak aplikacja, także bez internetu.' : INSTALL_HOW[platformName()]; s6.append(how);
     if (installEvt && !standalone()) {
@@ -1179,7 +1230,13 @@
   window.Leon = {
     el, hex, inkFor, pick, shuffle, colorName, speak, speakList, voiceOn, sfx, tone, IC, frame, palette, scaffold, finish, fit, pour, nudge, inputOk,
     settings, pictureSVG, svgFill, paintBg, analyze, getInk, starsHTML,
+    speakSeq, enVoice, voicesEn: () => { loadVoices(); return voicesEn.slice(); }, EN, load, save, saveSettings,
+    stars: (id) => progress[id] || 0, today,
     register: (id, fn) => { PLAYERS[id] = fn; },
+    screen: (id, fn) => { SCREENS[id] = fn; }, thumb: (id, fn) => { THUMBS[id] = fn; }, panel: (fn) => { PANEL.push(fn); },
+    showParent, showNode: (node, theme) => show(node, theme),
+    onLeave: (fn) => { const prev = cleanup; cleanup = () => { fn(); if (prev) prev(); }; },
+    clearStars: (id) => { delete progress[id]; save('leon-postepy', progress); },
     play, showMenu, showLevels // także dla testów automatycznych
   };
   Object.assign(PLAYERS, { mosaic: playMosaic, tap: playTap, paint: playPaint, free: playFree });
@@ -1190,7 +1247,7 @@
   const scrollableAt = (t) => t && t.closest && t.closest('.levels, .scroll, .menu, .side');
   document.addEventListener('touchmove', (e) => {
     const box = scrollableAt(e.target);
-    if (!box || e.touches.length > 1 || box.scrollHeight <= box.clientHeight) e.preventDefault();
+    if (!box || e.touches.length > 1 || (box.scrollHeight <= box.clientHeight && box.scrollWidth <= box.clientWidth)) e.preventDefault();
   }, { passive: false });
   document.addEventListener('touchstart', (e) => {
     if (e.touches.length > 1) { e.preventDefault(); return; }
