@@ -360,6 +360,19 @@ const TRACES = [
   { id: 'r-kopulki', name: 'Kopułki', topic: 'Szlaczki', w: 75, paths: ['M60 400 C60 190 220 190 220 400 C220 190 380 190 380 400 C380 190 540 190 540 400 C540 190 700 190 700 400 C700 190 860 190 860 400'] },
   { id: 'r-slimaczki', name: 'Ślimaczki', topic: 'Szlaczki', w: 70, paths: ['M60 400 C130 400 190 340 190 280 C190 215 120 215 120 280 C120 350 180 400 260 400 C330 400 390 340 390 280 C390 215 320 215 320 280 C320 350 380 400 460 400 C530 400 590 340 590 280 C590 215 520 215 520 280 C520 350 580 400 660 400 C730 400 790 340 790 280 C790 215 720 215 720 280 C720 350 780 400 940 400'], dino: true }
 ];
+/* Przygody: zamiast auta jedzie obrazek (mover) do celu (goal). who = kogo prowadzisz, whoN = kto stoi na drodze. */
+[
+  ['r-rakieta', 'Rakieta na Księżyc', 'tw-1f680', 'tw-1f319', 'rakietę', 'rakieta', '#3949ab', 'Rakieta doleciała na Księżyc!', 100, 'M110 520 Q330 60 870 130'],
+  ['r-ufo', 'Ufo leci do Ziemi', 'tw-1f6f8', 'tw-1f30d', 'ufo', 'ufo', '#5e35b1', 'Ufo doleciało do Ziemi!', 90, 'M100 470 C140 150 420 110 520 300 C620 490 860 440 900 160'],
+  ['r-myszka', 'Myszka do sera', 'tw-1f42d', 'tw-1f9c0', 'myszkę', 'myszka', '#b08d5a', 'Myszka znalazła ser!', 90, 'M80 380 L220 200 L360 380 L500 200 L640 380 L780 200 L900 330'],
+  ['r-krolik', 'Królik do marchewki', 'tw-1f430', 'tw-1f955', 'królika', 'królik', '#7cb342', 'Królik ma marchewkę!', 95, 'M70 450 Q200 140 330 450 Q460 140 590 450 Q720 140 900 380'],
+  ['r-malpka', 'Małpka do banana', 'tw-1f435', 'tw-1f34c', 'małpkę', 'małpka', '#a1887f', 'Małpka ma banana!', 80, 'M70 200 C70 400 230 400 230 200 C230 400 390 400 390 200 C390 400 550 400 550 200 C550 400 710 400 710 200 C710 400 900 420 900 260'],
+  ['r-pszczola', 'Pszczoła do słonecznika', 'tw-1f41d', 'tw-1f33b', 'pszczołę', 'pszczoła', '#f2a20c', 'Pszczoła doleciała do kwiatka!', 80, 'M70 420 C160 420 220 340 220 260 C220 170 130 170 130 260 C130 350 220 420 360 420 C460 420 520 340 520 260 C520 170 430 170 430 260 C430 350 520 420 660 420 C760 420 830 360 900 250'],
+  ['r-slimak', 'Ślimak do liści', 'tw-1f40c', 'tw-1f343', 'ślimaka', 'ślimak', '#8d6e63', 'Ślimak dotarł do liści!', 85, 'M70 400 C70 190 230 190 230 400 C230 190 390 190 390 400 C390 190 550 190 550 400 C550 190 710 190 710 400 C710 260 800 230 900 260'],
+  ['r-pilka', 'Piłka do bramki', 'tw-26bd', 'tw-1f945', 'piłkę', 'piłka', '#43a047', 'Gol! Piłka w bramce!', 110, 'M110 300 C350 100 650 500 870 300'],
+  ['r-rower', 'Rowerem po puchar', 'tw-1f6b2', 'tw-1f3c6', 'rower', 'rower', '#8d939c', 'Meta! Puchar dla Leona!', 90, 'M70 300 C150 150 230 150 310 300 C390 450 470 450 550 300 C630 150 710 150 790 300 C840 390 880 380 910 330'],
+  ['r-lyzwa', 'Łyżwa na lodzie', 'tw-26f8', 'tw-26c4', 'łyżwę', 'łyżwa', '#4fa3d9', 'Piękne kółka na lodzie!', 80, 'M70 420 C170 420 230 340 230 260 C230 170 140 170 140 260 C140 350 230 420 350 420 C450 420 510 340 510 260 C510 170 420 170 420 260 C420 350 510 420 630 420 C730 420 790 340 790 260 C790 170 700 170 700 260 C700 350 790 420 920 420']
+].forEach(([id, name, mover, goal, who, whoN, road, name2, w, d]) => TRACES.push({ id, name, topic: 'Przygody', tag: 'przygoda', w, paths: [d], name2, ride: { mover, goal, who, whoN, road } }));
 LEVELS.trace = TRACES.map((t) => Object.assign({ theme: 'czysty' }, t));
 
 /* ---------- Cyfry i liczby: ślad + znaczenie (ilość, dziesiątki, jednostki) ---------- */
@@ -371,9 +384,17 @@ const DIGITS = [];
   say: `Napisz cyfrę ${NUM_WORDS[i]}.` }, writePaths(ch))));
 [[10], [12, 1], [15, 1], [17, 1], [20, 1]].forEach(([n, big]) => DIGITS.push(Object.assign({ id: 'c-liczba-' + n, name: 'Liczba ' + n, topic: 'Liczby', tag: 'liczba',
   qty: n, big: !!big, say: `Napisz liczbę ${NUM_WORDS[n]}. Najpierw ${NUM_WORDS[Math.floor(n / 10)]}, potem ${NUM_WORDS[n % 10]}.` }, writePaths(String(n)))));
+/* Policz i napisz: po napisaniu liczymy obrazki z różnych tematów zamiast aut */
+[[3, 'tw-1f34e', ['jabłko', 'jabłka', 'jabłek']], [4, 'tw-1f34c', ['banan', 'banany', 'bananów']], [5, 'tw-2b50', ['gwiazdka', 'gwiazdki', 'gwiazdek']],
+  [6, 'tw-26bd', ['piłka', 'piłki', 'piłek']], [7, 'tw-1f337', ['tulipan', 'tulipany', 'tulipanów']], [8, 'tw-1f430', ['królik', 'króliki', 'królików']],
+  [9, 'tw-1f41e', ['biedronka', 'biedronki', 'biedronek']], [14, 'tw-1f680', ['rakieta', 'rakiety', 'rakiet'], 1]].forEach(([n, pic, forms, big]) => DIGITS.push(Object.assign({
+  id: 'c-licz-' + n, name: n + ' ' + plForm(n, forms), topic: 'Policz i napisz', tag: 'liczenie', qty: n, qtyPic: pic, qtyForms: forms, big: !!big,
+  say: `Napisz ${n > 9 ? 'liczbę' : 'cyfrę'} ${NUM_WORDS[n]}. Potem policzymy ${forms[1]}.` }, writePaths(String(n)))));
 [[5, 'zł', 'tw-1f366', 'Lody kosztują pięć złotych.'], [4, 'm', 'tw-1f697', 'Auto ma cztery metry długości.'], [2, 'kg', 'tw-1f382', 'Tort waży dwa kilogramy.'],
   [3, 'cm', 'tw-1f353', 'Truskawka ma trzy centymetry.'], [10, 'l', 'tw-1f420', 'W akwarium rybki jest dziesięć litrów wody.'],
-  [12, 'm', 'tw-1f996', 'Tyranozaur miał dwanaście metrów długości!', 1]].forEach(([n, u, pic, fact, big]) => DIGITS.push(Object.assign({
+  [12, 'm', 'tw-1f996', 'Tyranozaur miał dwanaście metrów długości!', 1],
+  [5, 'm', 'tw-1f992', 'Żyrafa ma nawet pięć metrów wysokości!'], [4, 'kg', 'tw-1f349', 'Duży arbuz waży cztery kilogramy.'],
+  [2, 'm', 'tw-1f33b', 'Słonecznik może urosnąć na dwa metry!'], [1, 'l', 'tw-1f95b', 'Karton mleka to jeden litr.']].forEach(([n, u, pic, fact, big]) => DIGITS.push(Object.assign({
   id: 'c-jedn-' + n + u, name: n + ' ' + u, topic: 'Jednostki', tag: UNITS[u][0], pic, word: n + ' ' + u, big: !!big, after: fact,
   say: `Napisz ${NUM_WORDS[n]} ${plForm(n, UNITS[u])}. Najpierw liczba, potem skrót.` }, writePaths(n + ' ' + u))));
 LEVELS.digits = DIGITS.map((t) => Object.assign({ theme: 'czysty', demo: true }, t));
@@ -385,12 +406,15 @@ const LETTERS = [];
 LETTERS.push(Object.assign({ id: 'r-leon', name: 'LEON', topic: 'Moje imię', tag: 'imię', name2: 'Napisałeś swoje imię!', say: 'Napisz całe swoje imię: Leon.',
   syl: ['le', 'on'], word: 'LEON' }, writePaths('LEON')));
 [['A', 'auto', 'tw-1f697'], ['T', 'traktor', 'tw-1f69c'], ['K', 'kotek', 'tw-1f431'], ['M', 'motyl', 'tw-1f98b'], ['S', 'słoń', 'tw-1f418'],
-  ['R', 'rakieta', 'tw-1f680'], ['P', 'piesek', 'tw-1f436']].forEach(([ch, w, pic], i) => LETTERS.push(Object.assign({
+  ['R', 'rakieta', 'tw-1f680'], ['P', 'piesek', 'tw-1f436'], ['D', 'delfin', 'tw-1f42c'], ['N', 'nosorożec', 'tw-1f98f'],
+  ['W', 'wiewiórka', 'tw-1f43f'], ['U', 'ufo', 'tw-1f6f8']].forEach(([ch, w, pic], i) => LETTERS.push(Object.assign({
   id: 'l-gloska-' + ch, name: ch + ' jak ' + w, topic: 'Pierwsza głoska', tag: 'głoska', pic, word: w.toUpperCase(), label: w, sound: ch.toLowerCase(), dino: i % 2 === 1,
   say: `Posłuchaj: ${w}. Napisz pierwszą literę słowa ${w}.` }, writePaths(ch))));
 [['KOT', 'kot', 'tw-1f431', ['kot']], ['LEW', 'lew', 'tw-1f981', ['lew']], ['LIS', 'lis', 'tw-1f98a', ['lis']], ['AUTO', 'auto', 'tw-1f697', ['au', 'to']],
   ['SOWA', 'sowa', 'tw-1f989', ['so', 'wa']], ['SMOK', 'smok', 'tw-1f409', ['smok']], ['TORT', 'tort', 'tw-1f382', ['tort']],
-  ['DINO', 'dino', 'stego1', ['di', 'no']]].forEach(([W2, w, pic, syl]) => LETTERS.push(Object.assign({
+  ['DINO', 'dino', 'stego1', ['di', 'no']], ['PIES', 'pies', 'tw-1f436', ['pies']], ['SER', 'ser', 'tw-1f9c0', ['ser']],
+  ['KIWI', 'kiwi', 'tw-1f95d', ['ki', 'wi']], ['ANANAS', 'ananas', 'tw-1f34d', ['a', 'na', 'nas']], ['ROWER', 'rower', 'tw-1f6b2', ['ro', 'wer']],
+  ['MEDAL', 'medal', 'tw-1f3c5', ['me', 'dal']], ['MLEKO', 'mleko', 'tw-1f95b', ['mle', 'ko']], ['KOSMOS', 'kosmos', 'tw-1fa90', ['kos', 'mos']]].forEach(([W2, w, pic, syl]) => LETTERS.push(Object.assign({
   id: 'l-slowo-' + w, name: W2, topic: 'Słowa', tag: 'słowo', pic, word: W2, syl,
   say: `Napisz słowo ${w}. Litera po literze, od zielonej kropki.` }, writePaths(W2))));
 LEVELS.letters = LETTERS.map((t) => Object.assign({ theme: 'czysty', demo: true }, t));
@@ -414,7 +438,27 @@ const WORDS = {
   'tw-1f3ce': ['bolid', 'b', 'bo-lid'], 'tw-1f41e': ['biedronka', 'b', 'bie-dron-ka'], 'tw-1f9c1': ['babeczka', 'b', 'ba-becz-ka'],
   'tw-1f692': ['wóz strażacki', 'w', ''], 'tw-1f433': ['wieloryb', 'w', 'wie-lo-ryb'], 'tw-1f30b': ['wulkan', 'w', 'wul-kan'],
   'tw-1f6f8': ['ufo', 'u', 'u-fo'], 'tw-1f47d': ['ufoludek', 'u', 'u-fo-lu-dek'],
-  'tw-1f984': ['jednorożec', 'j', 'jed-no-ro-żec'], 'tw-1f681': ['helikopter', 'h', 'he-li-kop-ter'], 'tw-1f344': ['grzybek', 'g', 'grzy-bek']
+  'tw-1f984': ['jednorożec', 'j', 'jed-no-ro-żec'], 'tw-1f681': ['helikopter', 'h', 'he-li-kop-ter'], 'tw-1f344': ['grzybek', 'g', 'grzy-bek'],
+  /* zwierzęta */
+  'tw-1f42f': ['tygrys', 't', 'ty-grys'], 'tw-1f435': ['małpka', 'm', 'małp-ka'], 'tw-1f992': ['żyrafa', 'ż', 'ży-ra-fa'], 'tw-1f430': ['królik', 'k', 'kró-lik'],
+  'tw-1f43b': ['miś', 'm', 'miś'], 'tw-1f43c': ['panda', 'p', 'pan-da'], 'tw-1f42e': ['krowa', 'k', 'kro-wa'], 'tw-1f437': ['świnka', 'ś', 'świn-ka'],
+  'tw-1f42d': ['myszka', 'm', 'mysz-ka'], 'tw-1f43f': ['wiewiórka', 'w', 'wie-wiór-ka'], 'tw-1f98f': ['nosorożec', 'n', 'no-so-ro-żec'], 'tw-1f42c': ['delfin', 'd', 'del-fin'],
+  /* kosmos */
+  'tw-1f319': ['księżyc', 'k', 'księ-życ'], 'tw-2b50': ['gwiazdka', 'g', 'gwiazd-ka'], 'tw-2604': ['kometa', 'k', 'ko-me-ta'], 'tw-1f6f0': ['satelita', 's', 'sa-te-li-ta'],
+  'tw-1f30d': ['Ziemia', 'ź', 'zie-mia'], 'tw-1f52d': ['teleskop', 't', 'te-les-kop'], 'tw-1f320': ['spadająca gwiazda', 's', ''],
+  /* jedzenie */
+  'tw-1f34e': ['jabłko', 'j', 'jabł-ko'], 'tw-1f34c': ['banan', 'b', 'ba-nan'], 'tw-1f349': ['arbuz', 'a', 'ar-buz'], 'tw-1f955': ['marchewka', 'm', 'mar-chew-ka'],
+  'tw-1f350': ['gruszka', 'g', 'grusz-ka'], 'tw-1f347': ['winogrona', 'w', 'wi-no-gro-na'], 'tw-1f354': ['hamburger', 'h', 'ham-bur-ger'], 'tw-1f966': ['brokuł', 'b', 'bro-kuł'],
+  'tw-1f352': ['wiśnie', 'w', 'wiś-nie'], 'tw-1f34d': ['ananas', 'a', 'a-na-nas'], 'tw-1f95d': ['kiwi', 'k', 'ki-wi'], 'tw-1f9c0': ['ser', 's', 'ser'],
+  'tw-1f95b': ['mleko', 'm', 'mle-ko'], 'tw-1f33d': ['kukurydza', 'k', 'ku-ku-ry-dza'],
+  /* przyroda */
+  'tw-1f33b': ['słonecznik', 's', 'sło-necz-nik'], 'tw-1f333': ['drzewo', 'd', 'drze-wo'], 'tw-1f332': ['choinka', 'h', 'cho-in-ka'], 'tw-1f337': ['tulipan', 't', 'tu-li-pan'],
+  'tw-1f335': ['kaktus', 'k', 'kak-tus'], 'tw-26c4': ['bałwan', 'b', 'bał-wan'], 'tw-1f40c': ['ślimak', 'ś', 'śli-mak'], 'tw-1f343': ['liście', 'l', 'liś-cie'],
+  'tw-1f338': ['kwiatek', 'k', 'kwia-tek'],
+  /* sport */
+  'tw-1f3be': ['piłka tenisowa', 'p', ''], 'tw-1f3d0': ['piłka do siatkówki', 'p', ''], 'tw-1f3c6': ['puchar', 'p', 'pu-char'], 'tw-1f947': ['złoty medal', 'z', ''],
+  'tw-1f3c5': ['medal', 'm', 'me-dal'], 'tw-1f6b2': ['rower', 'r', 'ro-wer'], 'tw-1f6f9': ['deskorolka', 'd', 'des-ko-rol-ka'], 'tw-1f945': ['bramka', 'b', 'bram-ka'],
+  'tw-1f3d3': ['ping-pong', 'p', ''], 'tw-1f6f7': ['sanki', 's', 'san-ki'], 'tw-26f8': ['łyżwa', 'ł', 'łyż-wa']
 };
 /* id obrazka po słowie, żeby poziomy dało się czytać */
 const WID = (w) => Object.keys(WORDS).find((id) => WORDS[id][0] === w);
@@ -461,6 +505,21 @@ const LISTEN = [
       { s: 'a', ref: 'arbuz', c: 'yellow', cards: Ws('auto, rybka, autobus, lew, pingwin, statek') },
       { s: 'u', ref: 'ul', c: 'purple', cards: Ws('ufo, kotek, palma, ufoludek, smok, tęcza') },
       { s: 'o', ref: 'oko', c: 'orange', cards: Ws('ośmiornica, robot, lis, żaba, korona, piesek') }] },
+  { id: 's-gloska-6', name: 'W zoo', topic: 'Głoski', kind: 'sound', tag: 'zwierzęta', palette: ['red', 'blue', 'green', 'yellow'],
+    rounds: [
+      { s: 'm', ref: 'mama', c: 'red', cards: Ws('małpka, panda, miś, krowa, myszka, tygrys') },
+      { s: 'k', ref: 'kura', c: 'blue', cards: Ws('królik, delfin, krowa, świnka, kotek, żyrafa') },
+      { s: 'p', ref: 'pomidor', c: 'green', cards: Ws('panda, nosorożec, piesek, wiewiórka, pingwin, lew') }] },
+  { id: 's-gloska-7', name: 'Na talerzu', topic: 'Głoski', kind: 'sound', tag: 'jedzenie', palette: ['orange', 'green', 'red', 'purple'],
+    rounds: [
+      { s: 'b', ref: 'balon', c: 'orange', cards: Ws('banan, kiwi, brokuł, ser, babeczka, mleko') },
+      { s: 'k', ref: 'kura', c: 'green', cards: Ws('kiwi, arbuz, kukurydza, gruszka, jabłko, tort') },
+      { s: 'm', ref: 'mama', c: 'red', cards: Ws('marchewka, pizza, mleko, wiśnie, hamburger, lody') }] },
+  { id: 's-gloska-8', name: 'Kosmos i sport', topic: 'Głoski', kind: 'sound', tag: 'kosmos i sport', palette: ['blue', 'yellow', 'red', 'green'],
+    rounds: [
+      { s: 's', ref: 'sok', c: 'blue', cards: Ws('satelita, puchar, sanki, kometa, ser, medal') },
+      { s: 'p', ref: 'pomidor', c: 'yellow', cards: Ws('puchar, rower, planeta, księżyc, piłka, bramka') },
+      { s: 't', ref: 'tata', c: 'red', cards: Ws('teleskop, łyżwa, tulipan, deskorolka, tygrys, rakieta') }] },
   { id: 's-gloska-5', name: 'S, Z czy Ż?', topic: 'Głoski', kind: 'sound', tag: 'podobne głoski', palette: ['blue', 'green', 'red', 'yellow'],
     rounds: [
       { s: 's', ref: 'sok', c: 'blue', cards: Ws('słoń, zamek, sowa, żaba, smok, żółw') },
@@ -479,6 +538,12 @@ const LISTEN = [
       { t: [{ s: 'b', ref: 'banan', c: 'red' }, { s: 'p', ref: 'pomidor', c: 'yellow' }], cards: Ws('bolid, pizza, biedronka, planeta, babeczka, piłka') },
       { t: [{ s: 'w', ref: 'woda', c: 'blue' }, { s: 'l', ref: 'lampa', c: 'green' }], cards: Ws('wieloryb, lokomotywa, wulkan, lew, wóz strażacki, lis') }] },
 
+  { id: 's-dwie-3', name: 'Owoce i warzywa', topic: 'Dwie głoski naraz', kind: 'sound', tag: 'sortowanie', palette: ['orange', 'green', 'yellow', 'purple'],
+    rounds: [
+      { t: [{ s: 'm', ref: 'mama', c: 'orange' }, { s: 'k', ref: 'kura', c: 'green' }], cards: Ws('marchewka, kiwi, mleko, kukurydza, myszka, kaktus') },
+      { t: [{ s: 'b', ref: 'balon', c: 'yellow' }, { s: 'g', ref: 'góra', c: 'purple' }], cards: Ws('brokuł, gruszka, bałwan, gwiazdka, bramka, grzybek') },
+      { t: [{ s: 'w', ref: 'woda', c: 'green' }, { s: 'ś', ref: 'śnieg', c: 'orange' }], cards: Ws('wiśnie, świnka, winogrona, ślimak, wiewiórka, wulkan') }] },
+
   /* --- Co nie pasuje? Trzy obrazki zaczynają się tak samo, jeden inaczej --- */
   { id: 's-odd-1', name: 'Co nie pasuje?', topic: 'Co nie pasuje?', kind: 'sound', odd: true, tag: 'jeden inny', palette: ['red', 'blue', 'yellow', 'green'],
     rounds: [
@@ -492,10 +557,19 @@ const LISTEN = [
       { c: 'orange', cards: Ws('piesek, bolid, pingwin, palma') },
       { c: 'green', cards: Ws('krab, korona, kotek, grzybek') },
       { c: 'red', cards: Ws('wulkan, wieloryb, motyl, wóz strażacki') }] },
+  { id: 's-odd-3', name: 'Zoo, kosmos, sport', topic: 'Co nie pasuje?', kind: 'sound', odd: true, tag: 'jeden inny', palette: ['red', 'blue', 'yellow', 'green'],
+    rounds: [
+      { c: 'red', cards: Ws('tygrys, tulipan, teleskop, panda') },
+      { c: 'blue', cards: Ws('medal, mleko, małpka, rower') },
+      { c: 'yellow', cards: Ws('sanki, ser, satelita, bałwan') },
+      { c: 'green', cards: Ws('kiwi, kaktus, królik, delfin') }] },
 
   /* --- Sylaby: ile razy klaśniesz? --- */
   { id: 's-syl-1', name: 'Klaszczemy', topic: 'Sylaby', kind: 'syll', tag: 'sylaby', words: Ws('lis, sowa, rakieta, tort, palma, samolot') },
   { id: 's-syl-2', name: 'Długie słowa', topic: 'Sylaby', kind: 'syll', tag: 'sylaby', words: Ws('krokodyl, smok, helikopter, motyl, biedronka, ośmiornica') },
+  { id: 's-syl-3', name: 'Owoce i warzywa', topic: 'Sylaby', kind: 'syll', tag: 'sylaby', words: Ws('ser, banan, winogrona, gruszka, marchewka, kiwi') },
+  { id: 's-syl-4', name: 'Zoo i sport', topic: 'Sylaby', kind: 'syll', tag: 'sylaby', words: Ws('miś, puchar, nosorożec, żyrafa, panda, deskorolka') },
+  { id: 's-syl-5', name: 'Kosmos i przyroda', topic: 'Sylaby', kind: 'syll', tag: 'sylaby', words: Ws('kometa, ślimak, satelita, księżyc, tulipan, choinka') },
 
   /* --- Mieszanie farb --- */
   { id: 's-mix-stego', name: 'Stegozaur', topic: 'Mieszanie farb', kind: 'mix', scheme: 'stego1',
@@ -536,5 +610,18 @@ LEVELS.count = [
   { id: 'l-dwie-cechy', name: 'Dwie cechy', topic: 'Sortowanie', board: 'park', sort: 'two' },
   { id: 'l-parada-dino', name: 'Parada: auta i dinozaury', topic: 'Sortowanie', board: 'parade', units: ['AB', 'ABC', 'AAB'], kinds: true },
   { id: 'l-liscie20', name: 'Liście do 20', topic: 'Liczę do 20', board: 'feed', max: 20, big: true },
-  { id: 'l-park20', name: 'Parking do 15', topic: 'Liczę do 20', board: 'park', max: 15, big: true }
+  { id: 'l-park20', name: 'Parking do 15', topic: 'Liczę do 20', board: 'park', max: 15, big: true },
+  /* parady obrazków z tematów: zwierzęta, kosmos, jedzenie, przyroda, sport */
+  { id: 'l-parada-owoce', name: 'Parada owoców', topic: 'Parady obrazków', board: 'parade', units: ['AB', 'ABC'], pics: Ws('jabłko, banan, gruszka, wiśnie') },
+  { id: 'l-parada-zoo', name: 'Parada w zoo', topic: 'Parady obrazków', board: 'parade', units: ['AB', 'AAB', 'ABB'], pics: Ws('lew, małpka, żyrafa, panda') },
+  { id: 'l-parada-kosmos', name: 'Parada w kosmosie', topic: 'Parady obrazków', board: 'parade', units: ['ABC', 'AAB', 'ABB'], pics: Ws('rakieta, planeta, księżyc, ufo') },
+  { id: 'l-parada-las', name: 'Parada w ogrodzie', topic: 'Parady obrazków', board: 'parade', units: ['AB', 'ABC', 'ABB'], pics: Ws('tulipan, słonecznik, ślimak, biedronka') },
+  { id: 'l-parada-sport', name: 'Parada sportowa', topic: 'Parady obrazków', board: 'parade', units: ['ABC', 'AAB', 'ABB'], pics: Ws('piłka, puchar, medal, rower') },
+  /* karmienie zwierzaków: więcej, mniej, tyle samo */
+  { id: 'l-marchewki', name: 'Marchewki do 5', topic: 'Karmienie zwierzaków', board: 'feed', max: 5,
+    feed: { a: Ws('królik, świnka'), food: WID('marchewka'), who: 'zwierzak', whoAcc: 'zwierzaka', whoDat: 'zwierzakom', gen: 'marchewek', acc: 'marchewkę', it: 'ją' } },
+  { id: 'l-banany', name: 'Banany do 10', topic: 'Karmienie zwierzaków', board: 'feed', max: 10,
+    feed: { a: Ws('małpka, miś'), food: WID('banan'), who: 'zwierzak', whoAcc: 'zwierzaka', whoDat: 'zwierzakom', gen: 'bananów', acc: 'banana', it: 'go' } },
+  { id: 'l-ser', name: 'Ser do 10', topic: 'Karmienie zwierzaków', board: 'feed', max: 10,
+    feed: { a: Ws('myszka, kotek'), food: WID('ser'), who: 'zwierzak', whoAcc: 'zwierzaka', whoDat: 'zwierzakom', gen: 'kawałków sera', acc: 'kawałek sera', it: 'go' } }
 ].map((l) => Object.assign({ theme: 'warsztat' }, l));
