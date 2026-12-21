@@ -204,6 +204,18 @@ const MIX = {
   'black+white': 'grey', 'black+red': 'darkred', 'black+blue': 'navy', 'black+yellow': 'darkgreen', 'white+yellow': 'yellow'
 };
 const MIX_BASE = ['red', 'yellow', 'blue', 'white', 'black'];
+/* Kolory z trzech kropli (tylko w kubku na trzy krople). */
+const MIX3 = { brown: ['blue', 'red', 'yellow'] };
+/* Wynik mieszania dowolnej liczby kropli; reszta mieszanin to błotny brąz, jak w prawdziwych farbach. */
+const mixAll = (drops) => {
+  const u = [...new Set(drops)].sort();
+  if (u.length === 1) return u[0];
+  const three = Object.keys(MIX3).find((k) => MIX3[k].join('+') === u.join('+'));
+  if (three) return three;
+  return u.length === 2 ? MIX[u.join('+')] || 'brown' : 'brown';
+};
+/* Przepis: z jakich farb bazowych zrobić kolor. */
+const recipe = (c) => MIX3[c] || (Object.keys(MIX).find((x) => MIX[x] === c && !x.split('+').includes(c)) || '').split('+');
 
 /* Nazwy części własnych obrazków w bierniku ("Pomaluj karoserię..."). */
 const PART_NAMES = {
@@ -337,17 +349,29 @@ LETTERS.push(Object.assign({ id: 'r-leon', name: 'LEON', topic: 'Moje imię', ta
 LEVELS.letters = LETTERS.map((t) => Object.assign({ theme: 'czysty', demo: true }, t));
 
 /* ---------- Słuchaj i maluj ---------- */
-/* Słowa do zabawy w pierwszą głoskę: obrazek Twemoji → [słowo, głoska]. */
+/* Słowa do zabawy w głoski: obrazek Twemoji → [słowo, pierwsza głoska, sylaby]. */
 const WORDS = {
-  'tw-1f418': ['słoń', 's'], 'tw-1f989': ['sowa', 's'], 'tw-1f31e': ['słońce', 's'], 'tw-1f6a2': ['statek', 's'], 'tw-2708': ['samolot', 's'], 'tw-1f409': ['smok', 's'],
-  'tw-1f382': ['tort', 't'], 'tw-1f69c': ['traktor', 't'], 'tw-1f308': ['tęcza', 't'], 'tw-1f353': ['truskawka', 't'],
-  'tw-1f431': ['kotek', 'k'], 'tw-1f980': ['krab', 'k'], 'tw-1f451': ['korona', 'k'], 'tw-1f40a': ['krokodyl', 'k'],
-  'tw-1f981': ['lew', 'l'], 'tw-1f98a': ['lis', 'l'], 'tw-1f366': ['lody', 'l'], 'tw-1f682': ['lokomotywa', 'l'],
-  'tw-1f988': ['rekin', 'r'], 'tw-1f420': ['rybka', 'r'], 'tw-1f680': ['rakieta', 'r'], 'tw-1f916': ['robot', 'r'],
-  'tw-1f436': ['piesek', 'p'], 'tw-1f427': ['pingwin', 'p'], 'tw-1f369': ['pączek', 'p'], 'tw-1f334': ['palma', 'p'],
-  'tw-1f98b': ['motyl', 'm'], 'tw-1f438': ['żaba', 'ż'], 'tw-1f422': ['żółw', 'ż'],
-  'tw-1f697': ['auto', 'a'], 'tw-1f68c': ['autobus', 'a'], 'tw-1f419': ['ośmiornica', 'o'], 'tw-1f3f0': ['zamek', 'z']
+  'tw-1f418': ['słoń', 's', 'słoń'], 'tw-1f989': ['sowa', 's', 'so-wa'], 'tw-1f31e': ['słońce', 's', 'słoń-ce'], 'tw-1f6a2': ['statek', 's', 'sta-tek'],
+  'tw-2708': ['samolot', 's', 'sa-mo-lot'], 'tw-1f409': ['smok', 's', 'smok'],
+  'tw-1f382': ['tort', 't', 'tort'], 'tw-1f69c': ['traktor', 't', 'trak-tor'], 'tw-1f308': ['tęcza', 't', 'tę-cza'], 'tw-1f353': ['truskawka', 't', 'trus-kaw-ka'],
+  'tw-1f996': ['tyranozaur', 't', ''],
+  'tw-1f431': ['kotek', 'k', 'ko-tek'], 'tw-1f980': ['krab', 'k', 'krab'], 'tw-1f451': ['korona', 'k', 'ko-ro-na'], 'tw-1f40a': ['krokodyl', 'k', 'kro-ko-dyl'],
+  'tw-1f981': ['lew', 'l', 'lew'], 'tw-1f98a': ['lis', 'l', 'lis'], 'tw-1f366': ['lody', 'l', 'lo-dy'], 'tw-1f682': ['lokomotywa', 'l', 'lo-ko-mo-ty-wa'],
+  'tw-1f988': ['rekin', 'r', 're-kin'], 'tw-1f420': ['rybka', 'r', 'ryb-ka'], 'tw-1f680': ['rakieta', 'r', 'ra-kie-ta'], 'tw-1f916': ['robot', 'r', 'ro-bot'],
+  'tw-1f693': ['radiowóz', 'r', ''],
+  'tw-1f436': ['piesek', 'p', 'pie-sek'], 'tw-1f427': ['pingwin', 'p', 'ping-win'], 'tw-1f369': ['pączek', 'p', 'pą-czek'], 'tw-1f334': ['palma', 'p', 'pal-ma'],
+  'tw-1f355': ['pizza', 'p', 'piz-za'], 'tw-1fa90': ['planeta', 'p', 'pla-ne-ta'], 'tw-26bd': ['piłka', 'p', 'pił-ka'],
+  'tw-1f98b': ['motyl', 'm', 'mo-tyl'], 'tw-1f438': ['żaba', 'ż', 'ża-ba'], 'tw-1f422': ['żółw', 'ż', 'żółw'], 'tw-26f5': ['żaglówka', 'ż', 'żag-lów-ka'],
+  'tw-1f697': ['auto', 'a', ''], 'tw-1f68c': ['autobus', 'a', ''], 'tw-1f419': ['ośmiornica', 'o', 'oś-mior-ni-ca'],
+  'tw-1f3f0': ['zamek', 'z', 'za-mek'], 'tw-1f995': ['zauropod', 'z', ''],
+  'tw-1f3ce': ['bolid', 'b', 'bo-lid'], 'tw-1f41e': ['biedronka', 'b', 'bie-dron-ka'], 'tw-1f9c1': ['babeczka', 'b', 'ba-becz-ka'],
+  'tw-1f692': ['wóz strażacki', 'w', ''], 'tw-1f433': ['wieloryb', 'w', 'wie-lo-ryb'], 'tw-1f30b': ['wulkan', 'w', 'wul-kan'],
+  'tw-1f6f8': ['ufo', 'u', 'u-fo'], 'tw-1f47d': ['ufoludek', 'u', 'u-fo-lu-dek'],
+  'tw-1f984': ['jednorożec', 'j', 'jed-no-ro-żec'], 'tw-1f681': ['helikopter', 'h', 'he-li-kop-ter'], 'tw-1f344': ['grzybek', 'g', 'grzy-bek']
 };
+/* id obrazka po słowie, żeby poziomy dało się czytać */
+const WID = (w) => Object.keys(WORDS).find((id) => WORDS[id][0] === w);
+const Ws = (s) => s.split(',').map((w) => WID(w.trim()));
 const LISTEN = [
   { id: 's-auto', name: 'Auto', topic: 'Jedno polecenie', kind: 'say', scheme: 'auto1', palette: ['red', 'yellow', 'sky', 'black', 'green', 'blue'],
     tasks: [{ p: 'body', c: 'green' }, { p: 'windows', c: 'sky' }, { p: 'wheels', c: 'black' }, { p: 'stripe', c: 'yellow' }, { p: 'hubs', c: 'red' }] },
@@ -368,6 +392,8 @@ const LISTEN = [
       { p: 'tail', c: 'brown', say: 'Pomaluj na brązowo to, co jest z tyłu dinozaura.' },
       { p: 'belly', c: 'orange', say: 'Pomaluj na pomarańczowo to, co jest na dole, między nogami.' },
       { p: 'body', c: 'green', say: 'Pomaluj na zielono to, co zostało: szyję, głowę i nogi.' }] },
+
+  /* --- Głoski: pierwsza głoska jak w słowie wzorcowym --- */
   { id: 's-gloska-1', name: 'Pierwsza głoska', topic: 'Głoski', kind: 'sound', palette: ['green', 'yellow', 'blue', 'red'],
     rounds: [
       { s: 't', ref: 'tata', c: 'green', cards: ['tw-1f382', 'tw-1f98a', 'tw-1f69c', 'tw-1f989', 'tw-1f308', 'tw-1f420'] },
@@ -378,10 +404,75 @@ const LISTEN = [
       { s: 's', ref: 'sok', c: 'blue', cards: ['tw-1f418', 'tw-1f989', 'tw-1f98a', 'tw-1f980', 'tw-1f6a2', 'tw-1f369'] },
       { s: 'k', ref: 'kura', c: 'red', cards: ['tw-1f980', 'tw-1f451', 'tw-1f981', 'tw-1f436', 'tw-1f431', 'tw-1f382'] },
       { s: 'p', ref: 'pomidor', c: 'orange', cards: ['tw-1f436', 'tw-1f427', 'tw-1f366', 'tw-1f420', 'tw-1f334', 'tw-1f916'] }] },
+  { id: 's-gloska-3', name: 'Nowe głoski', topic: 'Głoski', kind: 'sound', palette: ['red', 'blue', 'green', 'yellow'],
+    rounds: [
+      { s: 'b', ref: 'banan', c: 'red', cards: Ws('bolid, lis, biedronka, rekin, babeczka, kotek') },
+      { s: 'w', ref: 'woda', c: 'blue', cards: Ws('wieloryb, piesek, wulkan, tort, wóz strażacki, sowa') },
+      { s: 'ż', ref: 'żyrafa', c: 'green', cards: Ws('żaba, motyl, żółw, lody, żaglówka, krab') }] },
+  { id: 's-gloska-4', name: 'A, U, O', topic: 'Głoski', kind: 'sound', tag: 'samogłoski', palette: ['yellow', 'purple', 'orange', 'blue'],
+    rounds: [
+      { s: 'a', ref: 'arbuz', c: 'yellow', cards: Ws('auto, rybka, autobus, lew, pingwin, statek') },
+      { s: 'u', ref: 'ul', c: 'purple', cards: Ws('ufo, kotek, palma, ufoludek, smok, tęcza') },
+      { s: 'o', ref: 'oko', c: 'orange', cards: Ws('ośmiornica, robot, lis, żaba, korona, piesek') }] },
+  { id: 's-gloska-5', name: 'S, Z czy Ż?', topic: 'Głoski', kind: 'sound', tag: 'podobne głoski', palette: ['blue', 'green', 'red', 'yellow'],
+    rounds: [
+      { s: 's', ref: 'sok', c: 'blue', cards: Ws('słoń, zamek, sowa, żaba, smok, żółw') },
+      { s: 'z', ref: 'zupa', c: 'green', cards: Ws('zamek, sowa, żaba, zauropod, statek, żółw') },
+      { s: 'ż', ref: 'żyrafa', c: 'red', cards: Ws('żaba, słoń, żółw, zamek, żaglówka, zauropod') }] },
+
+  /* --- Dwie głoski naraz: każda karta ma swój kolor --- */
+  { id: 's-dwie-1', name: 'Dwa kolory', topic: 'Dwie głoski naraz', kind: 'sound', tag: 'sortowanie', palette: ['blue', 'red', 'yellow', 'green'],
+    rounds: [
+      { t: [{ s: 's', ref: 'sok', c: 'blue' }, { s: 'k', ref: 'kura', c: 'red' }], cards: Ws('słoń, kotek, sowa, krab, statek, korona') },
+      { t: [{ s: 't', ref: 'tata', c: 'green' }, { s: 'l', ref: 'lampa', c: 'yellow' }], cards: Ws('tort, lew, traktor, lis, tęcza, lody') },
+      { t: [{ s: 'p', ref: 'pomidor', c: 'red' }, { s: 'r', ref: 'rower', c: 'blue' }], cards: Ws('piesek, rekin, pingwin, rakieta, palma, robot') }] },
+  { id: 's-dwie-2', name: 'Trudniejsze pary', topic: 'Dwie głoski naraz', kind: 'sound', tag: 'sortowanie', palette: ['green', 'blue', 'red', 'yellow'],
+    rounds: [
+      { t: [{ s: 's', ref: 'sok', c: 'blue' }, { s: 'ż', ref: 'żyrafa', c: 'green' }], cards: Ws('smok, żaba, samolot, żółw, słońce, żaglówka') },
+      { t: [{ s: 'b', ref: 'banan', c: 'red' }, { s: 'p', ref: 'pomidor', c: 'yellow' }], cards: Ws('bolid, pizza, biedronka, planeta, babeczka, piłka') },
+      { t: [{ s: 'w', ref: 'woda', c: 'blue' }, { s: 'l', ref: 'lampa', c: 'green' }], cards: Ws('wieloryb, lokomotywa, wulkan, lew, wóz strażacki, lis') }] },
+
+  /* --- Co nie pasuje? Trzy obrazki zaczynają się tak samo, jeden inaczej --- */
+  { id: 's-odd-1', name: 'Co nie pasuje?', topic: 'Co nie pasuje?', kind: 'sound', odd: true, tag: 'jeden inny', palette: ['red', 'blue', 'yellow', 'green'],
+    rounds: [
+      { c: 'red', cards: Ws('słoń, sowa, kotek, smok') },
+      { c: 'blue', cards: Ws('rekin, lis, rakieta, robot') },
+      { c: 'yellow', cards: Ws('tort, tęcza, piesek, traktor') },
+      { c: 'green', cards: Ws('żaba, lody, lew, lis') }] },
+  { id: 's-odd-2', name: 'Uważne ucho', topic: 'Co nie pasuje?', kind: 'sound', odd: true, tag: 'jeden inny', palette: ['purple', 'orange', 'green', 'red'],
+    rounds: [
+      { c: 'purple', cards: Ws('żaba, żółw, zamek, żaglówka') },
+      { c: 'orange', cards: Ws('piesek, bolid, pingwin, palma') },
+      { c: 'green', cards: Ws('krab, korona, kotek, grzybek') },
+      { c: 'red', cards: Ws('wulkan, wieloryb, motyl, wóz strażacki') }] },
+
+  /* --- Sylaby: ile razy klaśniesz? --- */
+  { id: 's-syl-1', name: 'Klaszczemy', topic: 'Sylaby', kind: 'syll', tag: 'sylaby', words: Ws('lis, sowa, rakieta, tort, palma, samolot') },
+  { id: 's-syl-2', name: 'Długie słowa', topic: 'Sylaby', kind: 'syll', tag: 'sylaby', words: Ws('krokodyl, smok, helikopter, motyl, biedronka, ośmiornica') },
+
+  /* --- Mieszanie farb --- */
   { id: 's-mix-stego', name: 'Stegozaur', topic: 'Mieszanie farb', kind: 'mix', scheme: 'stego1',
     tasks: [{ p: 'body', c: 'green' }, { p: 'plates', c: 'orange' }, { p: 'belly', c: 'pink' }, { p: 'egg', c: 'sky' }] },
   { id: 's-mix-auto', name: 'Auto', topic: 'Mieszanie farb', kind: 'mix', scheme: 'auto1',
-    tasks: [{ p: 'body', c: 'purple' }, { p: 'windows', c: 'sky' }, { p: 'stripe', c: 'orange' }, { p: 'wheels', c: 'grey' }] }
+    tasks: [{ p: 'body', c: 'purple' }, { p: 'windows', c: 'sky' }, { p: 'stripe', c: 'orange' }, { p: 'wheels', c: 'grey' }] },
+  { id: 's-mix-truck', name: 'Ciężarówka', topic: 'Mieszanie farb', kind: 'mix', scheme: 'truck1',
+    tasks: [{ p: 'cargo', c: 'green' }, { p: 'cab', c: 'orange' }, { p: 'band', c: 'pink' }, { p: 'window', c: 'sky' }, { p: 'wheels', c: 'grey' }] },
+  { id: 's-mix-diplo', name: 'Diplodok', topic: 'Mieszanie farb', kind: 'mix', scheme: 'diplo1',
+    tasks: [{ p: 'sun', c: 'orange' }, { p: 'body', c: 'green' }, { p: 'tail', c: 'purple' }, { p: 'belly', c: 'pink' }] },
+  { id: 's-co-wyjdzie', name: 'Co wyjdzie?', topic: 'Zgadnij kolor', kind: 'guess', tag: 'zgadywanie', dots: ['red', 'yellow', 'orange'],
+    rounds: [{ a: 'red', b: 'yellow' }, { a: 'blue', b: 'yellow' }, { a: 'red', b: 'blue' }, { a: 'red', b: 'white' }, { a: 'black', b: 'white' }] },
+  { id: 's-z-czego', name: 'Z czego to?', topic: 'Zgadnij kolor', kind: 'guess', tag: 'przepis na kolor', dots: ['blue', 'yellow', 'green'],
+    rounds: [{ r: 'orange' }, { r: 'green' }, { r: 'purple' }, { r: 'pink' }, { r: 'grey' }, { r: 'sky' }] },
+  { id: 's-mix-race', name: 'Wyścigówka', topic: 'Jasne i ciemne', kind: 'mix', scheme: 'race1',
+    tasks: [{ p: 'body', c: 'darkred' }, { p: 'spoiler', c: 'navy' }, { p: 'windows', c: 'sky' }, { p: 'disc', c: 'pink' }, { p: 'wheels', c: 'grey' }] },
+  { id: 's-mix-stego2', name: 'Stegozaur nocą', topic: 'Jasne i ciemne', kind: 'mix', scheme: 'stego2',
+    tasks: [{ p: 'body', c: 'darkgreen' }, { p: 'plates', c: 'darkred' }, { p: 'belly', c: 'pink' }, { p: 'egg', c: 'sky' }, { p: 'spots', c: 'navy' }] },
+  { id: 's-lab-1', name: 'Pracownia: tęcza', topic: 'Pracownia kolorów', kind: 'lab', tag: 'odkrywanie', targets: ['orange', 'green', 'purple'] },
+  { id: 's-lab-2', name: 'Pracownia: jasne', topic: 'Pracownia kolorów', kind: 'lab', tag: 'odkrywanie', targets: ['pink', 'sky', 'grey', 'orange'] },
+  { id: 's-lab-3', name: 'Pracownia: ciemne', topic: 'Pracownia kolorów', kind: 'lab', tag: 'odkrywanie', targets: ['darkred', 'navy', 'darkgreen', 'grey'] },
+  { id: 's-lab-4', name: 'Trzy farby', topic: 'Pracownia kolorów', kind: 'lab', tag: 'trzy krople', three: true, targets: ['brown', 'green', 'purple', 'orange', 'pink'] },
+  { id: 's-mix-brown', name: 'Brązowy diplodok', topic: 'Pracownia kolorów', kind: 'mix', three: true, scheme: 'diplo2',
+    tasks: [{ p: 'body', c: 'brown' }, { p: 'tail', c: 'darkgreen' }, { p: 'belly', c: 'orange' }, { p: 'sun', c: 'pink' }] }
 ];
 LEVELS.listen = LISTEN.map((l) => Object.assign({ theme: 'dzungla' }, l));
 
