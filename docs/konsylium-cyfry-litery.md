@@ -4,6 +4,8 @@
 
 > **Status:** wdrożone razem z tym dokumentem. Konsylium jest symulowane przez AI (Claude odgrywa role specjalistów) i nie zastępuje rozmowy z prawdziwym logopedą czy nauczycielem.
 
+> **Zmiana 24 grudnia 2026:** na prośbę Rafała litery mają krój polskiego pisma szkolnego, są też małe litery, a słowa pisze się łącznie. Zasada nr 4 (tylko wielkie drukowane) już nie obowiązuje.
+
 Rafał poprosił o wyodrębnienie z „Trasy po śladzie” dwóch nowych trybów: **cyfry, liczby i jednostki** oraz **litery, głoski i słowa**. Konsylium zaleca, żeby oba tryby korzystały z tej samej mechaniki śladu (Leon już ją zna), ale każde ćwiczenie kończyło się **znaczeniem**: cyfra zamienia się w tyle aut, ile pokazuje, litera w obrazek, a słowo jest czytane sylabami. „Trasa po śladzie” zostaje przy liniach, łukach i szlaczkach, czyli przy czystej grafomotoryce.
 
 ## Skład konsylium

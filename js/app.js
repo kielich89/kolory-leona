@@ -788,8 +788,8 @@
     const list = el(`<div class="levels${tiles ? ' topics' : ''}"></div>`);
     if (tiles) topics.forEach((t) => {
       const mine = ids.filter((i) => topicOf(levels[i]) === t), done = mine.filter((i) => progress[levels[i].id]).length;
-      const pics = mine.filter((i) => levels[i].scheme).slice(0, 3);
-      const c = el(`<button class="level-card topic-card"><div class="topic-pics">${pics.length ? pics.map((i) => pictureSVG(SCHEMES[levels[i].scheme])).join('') : thumbFor(modeId, levels[mine[Math.min(1, mine.length - 1)]])}</div><div class="level-name"></div>${modeId === 'free' ? '' : `<div class="topic-done" aria-label="Ukończone: ${done} z ${mine.length}"><span class="pbar"><i style="width:${Math.round(done / mine.length * 100)}%"></i></span></div>`}</button>`);
+      const pics = mine.filter((i) => levels[i].scheme || levels[i].paths).slice(0, levels[mine[0]].paths ? 2 : 3);
+      const c = el(`<button class="level-card topic-card"><div class="topic-pics">${pics.length ? pics.map((i) => levels[i].paths ? traceThumb(levels[i]) : pictureSVG(SCHEMES[levels[i].scheme])).join('') : thumbFor(modeId, levels[mine[Math.min(1, mine.length - 1)]])}</div><div class="level-name"></div>${modeId === 'free' ? '' : `<div class="topic-done" aria-label="Ukończone: ${done} z ${mine.length}"><span class="pbar"><i style="width:${Math.round(done / mine.length * 100)}%"></i></span></div>`}</button>`);
       c.querySelector('.level-name').textContent = t;
       c.onclick = () => { sfx.pick(); showLevels(modeId, t); speak(t); };
       list.append(c);

@@ -15,8 +15,8 @@
      o: { f, svg, info, paths, w, color, idx }; done(napisane) po stuknięciu przycisku. */
   function playSolo(lv, o, done) {
     const { f, svg, info } = o, box = svg.querySelector('.trails').getBBox(), m = 40, NS = 'http://www.w3.org/2000/svg';
-    const PEN = Math.round(lv.w * 0.42), [top, base] = lv.lines;
-    const sheet = el(`<svg class="solo" viewBox="0 0 1000 600" role="img" aria-label="Pusta kartka"><rect width="1000" height="600" fill="#ffffff"/><g fill="none" stroke="#9db4d6" stroke-width="4"><path d="M20 ${base}H980"/><path d="M20 ${top}H980" stroke-dasharray="14 14"/></g><g class="ink" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="${PEN}"></g></svg>`);
+    const PEN = Math.round(lv.w * 0.42), rules = ['top', 'mid', 'base', 'low'].map((k) => [k, lv.lines[k]]).filter(([, y]) => y > 8 && y < 592);
+    const sheet = el(`<svg class="solo" viewBox="0 0 1000 600" role="img" aria-label="Pusta kartka"><rect width="1000" height="600" fill="#ffffff"/><g fill="none" stroke="#9db4d6" stroke-width="4">${rules.map(([k, y]) => `<path d="M20 ${y.toFixed(1)}H980"${k === 'base' ? '' : ' stroke-dasharray="14 14"'}/>`).join('')}</g><g class="ink" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="${PEN}"></g></svg>`);
     const side = el(`<div class="panel solo-side"><div class="panel-title">Wzór</div><svg class="solo-pattern" aria-hidden="true" viewBox="${box.x - m} ${box.y - m} ${box.width + 2 * m} ${box.height + 2 * m}"><g fill="none" stroke="#1f2733" stroke-width="${PEN}" stroke-linecap="round" stroke-linejoin="round">${lv.paths.map((d) => `<path d="${d}"/>`).join('')}</g></svg>
       <div class="solo-btns"><button class="tool" aria-label="Cofnij kreskę">${L.IC.undo}</button><button class="wide-btn solo-ok"></button></div></div>`);
     const hidden = [svg, info, f.side.querySelector('.write-pic')].filter(Boolean); // wzór wystarczy, a na telefonie liczy się miejsce
@@ -47,7 +47,7 @@
       if (saved || !wrote()) return; saved = true;
       const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 800; c.height = 480; g.scale(0.8, 0.8);
       g.fillStyle = '#ffffff'; g.fillRect(0, 0, 1000, 600); g.strokeStyle = '#9db4d6'; g.lineWidth = 4;
-      [[base, []], [top, [14, 14]]].forEach(([y, dash]) => { g.setLineDash(dash); g.beginPath(); g.moveTo(20, y); g.lineTo(980, y); g.stroke(); });
+      rules.forEach(([k, y]) => { g.setLineDash(k === 'base' ? [] : [14, 14]); g.beginPath(); g.moveTo(20, y); g.lineTo(980, y); g.stroke(); });
       g.setLineDash([]); g.lineCap = g.lineJoin = 'round'; g.lineWidth = PEN;
       [...ink.children].forEach((p) => { g.strokeStyle = p.getAttribute('stroke'); g.stroke(new Path2D(p.getAttribute('d'))); });
       L.gallery.add({ img: c.toDataURL('image/jpeg', 0.82), name: L.levelName(lv), level: lv.id, solo: true }).catch(() => {});
@@ -72,10 +72,10 @@
     const f = L.frame(modeId, lv, write ? 'Piszę' : ride ? 'Przygoda' : dino ? 'Śladami dinozaura' : 'Trasa');
     const info = el(`<div class="panel"><div class="panel-title">${n > 1 || write ? 'Kreska' : 'Trasa'}</div><div class="big-num">1 / ${n}</div><div class="note">${write ? 'Pisz palcem od zielonej kropki, w stronę strzałek. Nie odrywaj palca w środku kreski!' : `Prowadź palcem ${who} od zielonej kropki do mety. Nie odrywaj palca!`}</div></div>`);
     let picBox = null;
-    if (lv.pic) {
-      picBox = el(`<div class="panel write-pic"><div class="write-pics">${L.pictureSVG(SCHEMES[lv.pic])}</div><div class="write-word"></div></div>`);
+    if (lv.pic || lv.label) {
+      picBox = el(`<div class="panel write-pic"><div class="write-pics">${lv.pic ? L.pictureSVG(SCHEMES[lv.pic]) : ''}</div><div class="write-word"></div></div>`);
       const ww = picBox.querySelector('.write-word');
-      if (lv.label) { const b = document.createElement('b'); b.textContent = lv.word.charAt(0); ww.append(b, lv.word.slice(1)); } else ww.textContent = lv.word;
+      if (lv.label) { const b = document.createElement('b'), m = lv.mark; b.textContent = lv.word.charAt(m); ww.append(lv.word.slice(0, m), b, lv.word.slice(m + 1)); } else ww.textContent = lv.word;
       f.side.append(picBox);
     }
     f.side.append(info);
@@ -96,7 +96,7 @@
     let arrows = '', prints = '', marks = '';
     pts.forEach((arr, s) => {
       const tot = arr[arr.length - 1].l;
-      for (let l = 70; l < tot - 40; l += 130) { const j = Math.round(l / STEP), p = arr[j]; arrows += `<path d="M-9 -11 L7 0 L-9 11" transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${angleAt(arr, j).toFixed(1)}) scale(${Math.max(0.7, k)})" fill="none" stroke="${dino ? '#c9a96a' : '#ffffff'}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`; }
+      for (let l = write ? 46 : 70; l < tot - (write ? 24 : 40); l += write ? 90 : 130) { const j = Math.round(l / STEP), p = arr[j]; arrows += `<path data-s="${s}" data-l="${l}" d="M-9 -11 L7 0 L-9 11" transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${angleAt(arr, j).toFixed(1)}) scale(${Math.max(write ? 0.55 : 0.7, k)})" fill="none" stroke="${dino ? '#c9a96a' : '#ffffff'}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`; }
       if (dino) for (let l = 30, side = 1; l < tot; l += 46, side = -side) {
         const j = Math.round(l / STEP), p = arr[j], a = angleAt(arr, j) * Math.PI / 180, ox = -Math.sin(a) * W * 0.18 * side, oy = Math.cos(a) * W * 0.18 * side;
         prints += `<g transform="translate(${(p.x + ox).toFixed(1)} ${(p.y + oy).toFixed(1)}) rotate(${(a * 180 / Math.PI + 90).toFixed(1)}) scale(${k * 0.9})" fill="#d7bd84"><ellipse cx="0" cy="4" rx="7" ry="6"/><circle cx="-7" cy="-5" r="3"/><circle cx="0" cy="-8" r="3"/><circle cx="7" cy="-5" r="3"/></g>`;
@@ -127,6 +127,8 @@
       const doneLen = pts.slice(0, si).reduce((a, x) => a + x[x.length - 1].l, 0) + p.l;
       f.setProgress(Math.round(doneLen / totalLen * 100) + '%');
       svg.querySelectorAll('.start').forEach((m) => m.classList.toggle('current', +m.dataset.s === si));
+      // w piśmie kreska często wraca po sobie, więc strzałki widać tylko tuż przed autem
+      if (write) svg.querySelectorAll('.arrows path').forEach((a) => { const l = a.dataset.l - p.l; a.style.display = +a.dataset.s === si && l > W * 0.4 && l < 290 ? '' : 'none'; });
       info.querySelector('.big-num').textContent = `${Math.min(si + 1, n)} / ${n}`;
     }
     place();
@@ -173,9 +175,9 @@
           () => { const t = q > 10 ? `${cap(NUM_WORDS[q])} to dziesięć i jeszcze ${NUM_WORDS[q - 10]}.` : `${cap(NUM_WORDS[q])} ${plForm(q, lv.qtyForms || ['auto', 'auta', 'aut'])}!`; f.say(t); speak(t); wait(1800); }), q > 10 ? 1100 : 300);
         return;
       }
-      if (lv.syl) { const t = lv.syl.join('... ') + '... ' + lv.word.toLowerCase() + '!'; f.say(lv.syl.join(' – ').toUpperCase() + '  →  ' + lv.word); speak(t, { rate: 0.75 }); wait(900 * lv.syl.length + 1500); return; }
+      if (lv.syl) { const t = lv.syl.join('... ') + '... ' + lv.word.toLowerCase() + '!'; f.say(lv.syl.join(' – ') + '  →  ' + lv.word); speak(t, { rate: 0.75 }); wait(900 * lv.syl.length + 1500); return; }
       if (lv.sound) {
-        const ids = Object.keys(WORDS).filter((id) => WORDS[id][1] === lv.sound && WORDS[id][0] !== lv.label && SCHEMES[id]).slice(0, 3);
+        const ids = Object.keys(WORDS).filter((id) => WORDS[id][1] === lv.sound && WORDS[id][0].charAt(0) === lv.sound && WORDS[id][0] !== lv.label && SCHEMES[id]).slice(0, 3);
         if (picBox) picBox.querySelector('.write-pics').insertAdjacentHTML('beforeend', ids.map((id) => L.pictureSVG(SCHEMES[id])).join(''));
         const t = ids.length ? `${cap(lv.label)}, ${ids.map((id) => WORDS[id][0]).join(', ')}. Zaczynają się tak samo!` : `${cap(lv.label)}!`;
         f.say(t); speak(t); wait(1200 + t.length * 60); return;
@@ -191,20 +193,21 @@
     // nie da się przeskoczyć pętli. Dalszy kawałek (ścięty zakręt, bardzo szybki palec) liczy się dopiero,
     // gdy palec przebył w tym czasie przynajmniej 0,6 długości tego odcinka drogi.
     let head = 0, from = null, travel = 0;
-    const LOOK = Math.ceil(W * 1.1 / STEP), FAR = Math.ceil(W * 9 / STEP);
+    const R = Math.max(W, 46); // wąska droga w wyrazach nie znaczy, że palec ma być dokładniejszy
+    const LOOK = Math.ceil(R * 1.1 / STEP), FAR = Math.ceil(R * 9 / STEP);
     function track(x, y) {
       const arr = pts[si], near = Math.min(arr.length - 1, head + LOOK); let best = head, bd = 1e9;
       const seek = (a, b) => { for (let j = a; j <= b; j++) { const d = dist(arr[j], x, y); if (d < bd) { bd = d; best = j; } } };
       seek(head, near); // zawsze do przodu, także gdy kreska wraca po sobie
-      if (bd >= W * 0.75) {
+      if (bd >= R * 0.75) {
         const ahead = bd; seek(Math.max(0, head - 2 * LOOK), head - 1);
-        if (bd < W * 0.75) best = head; // palec cofnął się po drodze: auto czeka
+        if (bd < R * 0.75) best = head; // palec cofnął się po drodze: auto czeka
         else { bd = ahead; best = head; seek(near + 1, Math.min(arr.length - 1, head + FAR, head + Math.floor(travel / 0.6 / STEP))); }
       }
-      if (bd < W * 0.75) {
+      if (bd < R * 0.75) {
         head = best; travel = 0;
         if (off) { off = false; f.say(pick(PRAISE.small)); }
-      } else if (!off && bd > W * 1.05) { off = true; strays++; sfx.soft(); f.say(`Wróć na drogę, tam gdzie ${whoN}!`); pulse(pbox); }
+      } else if (!off && bd > R * 1.05) { off = true; strays++; sfx.soft(); f.say(`Wróć na drogę, tam gdzie ${whoN}!`); pulse(pbox); }
     }
     /* auto dogania palec po kawałku */
     const drive = () => { if (head > i) i = Math.min(head, i + Math.ceil(W * 2.2 / STEP)); };
@@ -253,7 +256,7 @@
       if (active !== null) { if (e.pointerType === 'pen') active = null; else return; } // rysik przejmuje od dłoni
       activeType = e.pointerType;
       const [x, y] = pt(e); lastXY = null;
-      if (dist(pts[si][i], x, y) < W * 0.95) {
+      if (dist(pts[si][i], x, y) < R * 0.95) {
         active = e.pointerId; off = false; head = i; from = [pts[si][i].x, pts[si][i].y]; travel = 0; try { svg.setPointerCapture(e.pointerId); } catch (x2) { /* nic */ }
         if (i === 0) trails[si].setAttribute('stroke', hex(pal.key));
       } else { sfx.soft(); f.say(`Zacznij tam, gdzie stoi ${whoN}!`); pulse(pbox); }
