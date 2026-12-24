@@ -207,7 +207,7 @@ const T = {
   },
   'wygrana: obrazek ożywa w swoich kolorach': async (p) => {
     for (const [m, id, k] of [['tap', 't-auto1', 'right'], ['paint', 'p-stego2', 'stomp'], ['tap', 't-tw-1f680', 'fly']]) {
-      await play(p, m, id); await p.evaluate(([m, id]) => Leon.finish(m, LEVELS[m].findIndex((l) => l.id === id), { kind: 'careful', bonus: true }), [m, id]); need(await p.locator('.live-' + k + ' svg').count() === 1, id);
+      await play(p, m, id); await p.evaluate(([m, id]) => Leon.finish(m, LEVELS[m].findIndex((l) => l.id === id), { kind: 'careful', bonus: true }), [m, id]); need(await p.locator('.live-' + k + ' .live-in svg').count() === 1, id);
       for (const [w, h] of [[1180, 820], [1024, 600], [915, 412], [412, 915]]) {
         await p.setViewportSize({ width: w, height: h }); await wait(450); const r = await p.locator('.win').evaluate((e) => { const b = e.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight && b.left >= 0 && b.right <= innerWidth; }); need(r, `${id}: okno wygranej nie mieści się w ${w}×${h}`);
       }
@@ -229,6 +229,51 @@ const T = {
     await play(p, 'tap', 't-stego1'); await p.evaluate(() => Leon.finishSoon(10, 'tap', LEVELS.tap.findIndex((l) => l.id === 't-stego1'), { kind: 'careful', bonus: false, mistakes: 4 })); await wait(100); await p.evaluate(() => Leon.showParent());
     const t = await p.locator('.stats').innerText(), h = await p.locator('.phelp').innerText();
     need(/Stuknij i pomaluj.*1\s+1/s.test(t) && /Stegozaur \(1 z 1/.test(h), t + ' | ' + h);
+  },
+  'świat: pomalowane auto przyjeżdża do garażu': async (p) => {
+    const i = await p.evaluate(() => { const i = LEVELS.tap.findIndex((l) => l.id === 't-tw-1f693'); Leon.play('tap', i); return i; });
+    await said(p); await p.evaluate((i) => Leon.finish('tap', i, { kind: 'careful', bonus: true }), i); await wait(100);
+    need((await said(p)).some((x) => /Teraz do garażu!/.test(x.text)), 'lektor nie zaprasza do garażu');
+    await tap(p, '.w-door'); await wait(300);
+    need(await p.locator('.overlay').count() === 0 && await p.locator('.w-come').count() === 1, 'auto nie wjeżdża');
+    await wait(3400); const s = (await said(p)).map((x) => x.text);
+    need(await p.locator('.w-come').count() === 0 && await p.locator('[data-pic="tw-1f693"].wait').count() === 0 && await p.locator('.w-item.wait').count() === 13, 'auto nie stoi w garażu');
+    need(s.includes('Radiowóz jest już w garażu!'), JSON.stringify(s));
+    await tap(p, '[data-pic="tw-1f693"]'); await wait(200); need(await p.evaluate(() => document.querySelector('[data-pic="tw-1f693"] .w-pic').getAnimations().length) === 1, 'auto nie jedzie po stuknięciu');
+    // wyjście w trakcie przyjazdu nic nie zostawia
+    await p.evaluate(() => { Leon.showWorld('garaz', 'tw-1f693'); Leon.showMenu(); }); await said(p); await wait(3400); need(await p.locator('.world').count() === 0 && !(await said(p)).length, 'świat odzywa się w menu');
+  },
+  'świat: biały obrazek otwiera malowanie i wraca do świata': async (p) => {
+    await tap(p, '.world-card'); await wait(200); need(await p.locator('.w-item.hint').count() === 1 && await p.locator('.w-item').count() === 14, 'brak podpowiedzi przy pierwszej wizycie');
+    await tap(p, '[data-w="dolina"]'); await wait(200); await tap(p, '[data-pic="tw-1f996"]'); await wait(200);
+    need(await p.locator('.stage svg .part').count() > 0, 'malowanie się nie otworzyło'); await tap(p, '.bar-left .icon-btn'); await wait(200);
+    need(await p.locator('[data-pic="tw-1f996"].wait').count() === 1, 'strzałka nie wraca do doliny');
+    // zwykłe wejście z listy wraca na listę, nie do świata
+    await play(p, 'tap', 't-auto1'); await wait(150); await tap(p, '.bar-left .icon-btn'); await wait(150); need(await p.locator('.levels').count() === 1, 'strzałka nie wraca na listę');
+    // kolory z ostatniego malowania; wyczyszczenie gwiazdek opróżnia świat
+    await p.evaluate(() => { for (const id of ['p-auto1', 'p-auto2']) Leon.award('paint', LEVELS.paint.findIndex((l) => l.id === id), {}); Leon.showWorld('garaz'); });
+    const want = await p.evaluate(() => Leon.hex(SCHEMES.auto2.map.body)); need(await p.locator(`[data-pic="auto"] path[fill="${want}"]`).count() > 0, 'nie te kolory');
+    // tryby malowania wyłączone przez rodzica: nie ma wejścia
+    await store(p, { 'leon-ustawienia': { modesOff: ['tap', 'paint'] } }); need(await p.locator('.world-card').count() === 0, 'karta mimo wyłączonych trybów');
+  },
+  'świat: wszystko widać w całości na każdym ekranie': async (p) => {
+    for (const [w, h] of [[1180, 820], [1024, 768], [1280, 800], [1024, 600], [800, 1280], [915, 412], [412, 915], [360, 640], [640, 360]]) {
+      await p.setViewportSize({ width: w, height: h });
+      for (const place of ['garaz', 'dolina']) {
+        await p.evaluate((x) => Leon.showWorld(x), place); await wait(80);
+        const off = await p.evaluate(() => {
+          const R = (e) => e.getBoundingClientRect(), bar = [...document.querySelectorAll('.bar button')].map(R), out = [];
+          document.querySelectorAll('.w-item').forEach((e) => {
+            const r = R(e.querySelector('.w-pic')), t = R(e), id = e.dataset.pic, top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            if (r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight) out.push(id + ' ucięte');
+            if (Math.min(t.width, t.height) < 60) out.push(id + ' za małe pole dotyku');
+            if (bar.some((q) => q.left < r.right - 6 && q.right > r.left + 6 && q.top < r.bottom - 6 && q.bottom > r.top + 6)) out.push(id + ' pod przyciskiem');
+            if (!top || top.closest('.w-item') !== e) out.push(id + ' zasłonięte');
+          }); return out;
+        });
+        need(!off.length, `${place} ${w}×${h}: ${off.join(', ')}`);
+      }
+    }
   },
   'ekrany: telefon w pionie mieści się': async (p) => {
     await p.setViewportSize({ width: 412, height: 915 });

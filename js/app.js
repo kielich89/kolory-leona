@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   // Wersja widoczna w stopce menu. Zmieniaj razem z VERSION w sw.js (ten sam numer; pilnuje tego tools/test/offline.js).
-  const GAME_VERSION = 28, GAME_DATE = '24.12.2026';
+  const GAME_VERSION = 29, GAME_DATE = '24.12.2026';
   const app = document.getElementById('app');
   const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
   const hex = (c) => c[0] === '#' ? c : C[c][0];
@@ -637,6 +637,9 @@
       c.onclick = () => { sfx.pick(); play(lm.id, li); };
       s.querySelector('.modes').before(c);
     }
+    // obok „Graj dalej”: wejście do „Świata Leona”
+    const wc = WORLD.menuCard && WORLD.menuCard();
+    if (wc) { const row = el('<div class="menu-top"></div>'), c = s.querySelector('.continue'); s.querySelector('.modes').before(row); if (c) row.append(c); row.append(wc); }
     // wybór wyglądu gry
     const lk = el('<div class="looks" role="group" aria-label="Wygląd gry"><span class="look-label">Wygląd:</span></div>');
     ['zeszyt', 'kosmos', 'plastelina'].concat(look() === 'klasyczny' ? ['klasyczny'] : []).forEach((k) => {
@@ -696,6 +699,8 @@
     if (modeId === 'listen') return { say: lv.per === 2 ? 'dwa polecenia' : 'słuchaj', sound: 'głoski', mix: 'mieszanie farb', syll: 'sylaby', guess: 'zgadywanie', lab: 'odkrywanie' }[lv.kind];
     return '';
   }
+  const WORLD = {}; // „Świat Leona” (js/swiat.js): menuCard, winDoor, painted, show
+  let fromWorld = ''; // malowanie otwarte ze świata wraca do świata
   const SCREENS = {}, THUMBS = {}, PANEL = []; // tryby z osobnych plików: własny ekran zamiast listy, miniatura, sekcja panelu rodzica
   const listAt = {}; // tryb i temat → miejsce na liście poziomów, do którego wracamy po grze
   const topicOf = (lv) => lv.topic || (lv.memory ? 'Z pamięci' : lv.precise ? 'Precyzja' : 'Na początek');
@@ -738,7 +743,8 @@
   function frame(modeId, lv, badge) {
     mode = modeId;
     const s = el(`<div class="screen"></div>`);
-    s.append(bar(levelName(lv), () => showLevels(modeId, topicOf(lv)), `<button class="icon-btn ear" aria-label="Powtórz polecenie">${IC.speaker}</button><span class="badge">${badge}</span><span class="progress"></span>`));
+    const back = fromWorld;
+    s.append(bar(levelName(lv), () => (back ? WORLD.show(back) : showLevels(modeId, topicOf(lv))), `<button class="icon-btn ear" aria-label="Powtórz polecenie">${IC.speaker}</button><span class="badge">${badge}</span><span class="progress"></span>`));
     const main = el(`<div class="game-main"><div class="side"></div><div class="stage-wrap"><div class="prompt"></div><div class="stage"></div></div><div class="tray"></div></div>`);
     s.append(main);
     show(s, lv.theme);
@@ -819,6 +825,7 @@
   function award(modeId, idx, o) {
     const lv = LEVELS[modeId][idx], stars = o.free ? 0 : o.bonus ? 3 : 2;
     noteWin(modeId, lv, o);
+    if (WORLD.painted) WORLD.painted(modeId, lv);
     if (stars) { progress[lv.id] = Math.max(progress[lv.id] || 0, stars); save('leon-postepy', progress); }
     touchSession(); sess.levels++; sess.stars += stars; save('leon-sesja', sess); noteDay(1, stars, 0);
     return stars;
@@ -831,8 +838,8 @@
   /* Pomalowany obrazek ożywa: auto odjeżdża, dinozaur tupie, rakieta startuje (MOTION w data.js). */
   const motionFor = (modeId, lv) => ((modeId === 'tap' || modeId === 'paint') && lv.scheme ? motionOf(SCHEMES[lv.scheme].pic) : '');
   const livePicture = (modeId, lv) => { const k = motionFor(modeId, lv); return k ? `<div class="live live-${k}" aria-hidden="true"><div class="live-in">${pictureSVG(SCHEMES[lv.scheme], { ink: getInk(lv.theme) })}</div></div>` : ''; };
-  function liveSound(modeId, lv) {
-    const k = motionFor(modeId, lv), T = 0.75; // po fanfarze
+  const liveSound = (modeId, lv) => moveSound(motionFor(modeId, lv), 0.75); // po fanfarze
+  function moveSound(k, T) {
     if (k === 'left' || k === 'right') [90, 100, 115, 130, 150, 175].forEach((f, i) => tone(f, 0.16, 'sawtooth', T + i * 0.13, 0.05));
     else if (k === 'stomp') [0, 1, 2, 3].forEach((i) => tone(i % 2 ? 62 : 74, 0.18, 'triangle', T + i * 0.4, 0.3));
     else if (k === 'fly') [160, 210, 280, 370, 490, 650].forEach((f, i) => tone(f, 0.2, 'triangle', T + i * 0.12, 0.08));
@@ -851,6 +858,8 @@
     o2.querySelector('.bonus-line').textContent = bt;
     if (o.extra) o2.querySelector('.bonus-line').after(o.extra);
     const sayEnd = (post) => { if (o.sayParts) speakSeq(o.sayParts.concat(post || [])); else if (EN_MODES.includes(modeId) && EN.praise()) speakSeq([o.say || text, { en: 'Great job, Leon!' }, post]); else speak(post ? `${o.say || text} ${post}` : (o.say || text)); };
+    const live = o2.querySelector('.live'), door = !sleepy && live && WORLD.winDoor ? WORLD.winDoor(modeId, LEVELS[modeId][idx]) : null;
+    if (door) door.dress(live, () => o2.remove());
     const btns = o2.querySelector('.win-btns');
     const add = (label, primary, fn) => { const b = el(`<button class="${primary ? 'primary' : ''}"></button>`); b.textContent = label; b.onclick = () => { o2.remove(); fn(); }; btns.append(b); };
     if (sleepy) {
@@ -864,7 +873,7 @@
       if (next !== undefined) add('Dalej', true, () => play(modeId, next));
       add('Jeszcze raz', false, () => play(modeId, idx));
       add('Menu', false, showMenu);
-      sayEnd();
+      sayEnd(door ? door.say : '');
     }
     document.body.append(o2);
     const prev = cleanup; cleanup = () => { o2.remove(); if (prev) prev(); };
@@ -893,6 +902,7 @@
     const lv = LEVELS[modeId][idx];
     save('leon-ostatni', { mode: modeId, id: lv.id });
     game = { m: modeId, id: lv.id, s: 0, last: Date.now(), moves: 0, shown: false, done: false };
+    fromWorld = (extra && extra.world) || '';
     intro = SAY_NAME.includes(modeId) ? levelName(lv) + '. ' : '';
     PLAYERS[modeId](lv, idx, extra);
   }
@@ -1500,7 +1510,7 @@
     screen: (id, fn) => { SCREENS[id] = fn; }, thumb: (id, fn) => { THUMBS[id] = fn; }, panel: (fn) => { PANEL.push(fn); },
     showParent, showNode: (node, theme) => show(node, theme),
     onLeave: (fn) => { const prev = cleanup; cleanup = () => { fn(); if (prev) prev(); }; },
-    stats, endGame, draft,
+    stats, endGame, draft, world: WORLD, bar, svgIcon, moveSound, confetti,
     clearStars: (id) => { delete progress[id]; save('leon-postepy', progress); },
     play, showMenu, showLevels // także dla testów automatycznych
   };
