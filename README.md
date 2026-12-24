@@ -94,6 +94,13 @@ Każda zmiana zapisuje się od razu, nie trzeba niczego zatwierdzać.
 
 Pod ustawieniami jest lista poznanych słów (z przyciskiem odsłuchu, znaczeniem i stanem: nowe, ćwiczone, umie) i karty „Zróbcie razem” z zabawami na co dzień, w których Leon mówi na głos do taty, a nie do mikrofonu. Słowa wracają w powtórkach po 1, 3, 7 i 14 dniach. Przycisk „Wyzeruj postęp angielskiego” (trzeba stuknąć dwa razy) usuwa poznane słowa i gwiazdki z lekcji.
 
+**Głos taty:** 31 głosek i 5 pochwał nagranych przez rodzica. Syntezator umie powiedzieć tylko nazwę litery („em”), a w szkole uczy się głosek („mmm”).
+
+- **Zacznij nagrywać** otwiera okno, które pokazuje po kolei, co powiedzieć, z przykładem („mmm”, jak w słowie „motyl”). Po nagraniu gra od razu je odtwarza. Można nagrać jeszcze raz, pominąć i wrócić później. Gra sama ucina ciszę i wyrównuje głośność. Przycisk z głoską otwiera ją do odsłuchu albo poprawki.
+- **Gdzie słychać:** w „Literach i słowach” po napisaniu litery, w zabawach z pierwszą głoską w „Słuchaj i maluj” przed poleceniem, a pochwała co trzecią wygraną (oprócz angielskiego). Nienagrane głoski niczego nie zmieniają. „Używaj nagrań w grze” wyłącza wszystkie naraz.
+- **Drugi tablet albo telefon:** „Zapisz do pliku” i „Wczytaj z pliku” (`glos-taty.txt`).
+- Nagrania zostają na urządzeniu (IndexedDB `leon-tata`), gra ich nigdzie nie wysyła. Nie dodawaj pliku z nagraniami do tego repozytorium: jest publiczne.
+
 **Inne:**
 
 - **Pokaż, jak trzymać rysik:** obrazek z chwytem trzema palcami. Pokazuje się sam przy pierwszym wejściu do „Maluj palcem”, tutaj można go wyświetlić jeszcze raz.
@@ -200,6 +207,7 @@ Gra otwiera się z pamięci urządzenia, dlatego działa od razu, także przy s�
 - `js/pictures-twemoji.js`: obrazki z Twemoji, wygenerowane automatycznie (nie edytować ręcznie).
 - `js/app.js`: logika gry i pierwsze cztery tryby, panel rodzica, galeria.
 - `js/swiat.js`: „Mój świat” (garaż i dolina).
+- `js/glos-taty.js`: „Głos taty” (nagrywanie i odtwarzanie głosek i pochwał).
 - `js/tryby-nowe.js`: tryby Trasa po śladzie, Cyfry i liczby, Litery i słowa (ta sama mechanika śladu), Słuchaj i maluj, Rytmy i liczenie.
 - `js/angielski-dane.js`: słowa, jednostki i lekcje kursu angielskiego.
 - `js/angielski.js`: tryb „Angielski z Maxem” (droga lekcji, ćwiczenia, album słówek, część panelu rodzica, lektor „Słowa z kursu”).
@@ -238,7 +246,7 @@ Czcionki są w folderze `fonts/`, więc gra działa bez internetu. Wszystkie na 
 
 ## TODO
 
-Stan na 24 grudnia 2026, wersja 35. Po zrobieniu zadania usuń je stąd i dopisz wersję w [historii](docs/historia.md).
+Stan na 24 grudnia 2026, wersja 36. Po zrobieniu zadania usuń je stąd i dopisz wersję w [historii](docs/historia.md).
 
 ### W toku
 
@@ -251,13 +259,10 @@ Stan na 24 grudnia 2026, wersja 35. Po zrobieniu zadania usuń je stąd i dopisz
 - [ ] iPad: czy dźwięk wraca po rozmowie, Siri i zablokowaniu ekranu.
 - [ ] iPad: Apple Pencil, także z dłonią opartą o ekran.
 - [ ] iPad: zapis obrazka do Zdjęć i drukowanie z galerii rodzica.
+- [ ] iPad i telefon: nagranie głosu taty (zgoda na mikrofon, głośność, czy „s” i „ś” są wyraźne) i przeniesienie pliku na drugie urządzenie.
 - [ ] iPad: jak brzmi polski i angielski głos, zwłaszcza sylaby i szybkie liczenie.
 - [ ] Telefon: czy długie słowa do pisania (np. „kosmos”) nie są za małe.
 - [ ] Kolejność kresek w wielkich literach: porównać z elementarzem, z którego uczy szkoła.
-
-### Do decyzji
-
-- [ ] **Głos taty:** około 30 głosek i kilka pochwał nagrywanych w panelu rodzica. Nagrania zostają na urządzeniu i nie trafiają do repozytorium. Gra powie wtedy samą głoskę („mmm”), czego syntezator nie umie.
 
 ### Do zrobienia
 

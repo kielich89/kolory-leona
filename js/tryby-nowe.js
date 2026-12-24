@@ -159,7 +159,9 @@
     }
     // Po napisaniu: znaczenie. Cyfra → tyle aut; liczba > 10 → rząd dziesięciu i dokładane jedności; litera → słowa na tę głoskę; słowo → sylaby.
     function outro(next) {
-      const wait = (ms) => after(next, ms);
+      // głoska głosem taty, jeśli ją nagrał: litera to znak z podpisu pod obrazkiem albo litera imienia
+      const ch = lv.label ? lv.word.charAt(lv.mark) : lv.tag === 'imię' && !lv.syl ? lv.name.slice(-1) : '', dad = modeId === 'letters' && ch ? L.dad.sound(ch.toLowerCase()) : '';
+      const wait = (ms) => after(next, ms + (dad ? L.dad.ms(dad) + 700 : 0)), tell = (t) => (dad ? L.speakSeq([{ dad }, t]) : speak(t));
       if (lv.qty !== undefined) {
         const q = lv.qty, rv = svg.querySelector('.reveal'), c = hex(pal.key);
         svg.querySelector('g[fill="none"]').style.opacity = '.25'; svg.querySelector('.trails').style.opacity = '.3'; mover.style.display = 'none';
@@ -180,9 +182,10 @@
         const ids = Object.keys(WORDS).filter((id) => WORDS[id][1] === lv.sound && WORDS[id][0].charAt(0) === lv.sound && WORDS[id][0] !== lv.label && SCHEMES[id]).slice(0, 3);
         if (picBox) picBox.querySelector('.write-pics').insertAdjacentHTML('beforeend', ids.map((id) => L.pictureSVG(SCHEMES[id])).join(''));
         const t = ids.length ? `${cap(lv.label)}, ${ids.map((id) => WORDS[id][0]).join(', ')}. Zaczynają się tak samo!` : `${cap(lv.label)}!`;
-        f.say(t); speak(t); wait(1200 + t.length * 60); return;
+        f.say(t); tell(t); wait(1200 + t.length * 60); return;
       }
-      if (lv.after) { f.say(lv.after); speak(lv.after); wait(1000 + lv.after.length * 60); return; }
+      if (lv.after) { f.say(lv.after); tell(lv.after); wait(1000 + lv.after.length * 60); return; }
+      if (dad) { L.speakSeq([{ dad }]); wait(0); return; }
       next();
     }
     const pt = (e) => { const m = svg.getScreenCTM().inverse(), p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m); return [p.x, p.y]; };
@@ -380,6 +383,8 @@
     const board = el('<div class="cards"></div>'); f.stage.append(board);
     let ri = 0, mistakes = 0, busy = false, stopNames = null, turn = 0; const tries = {};
     const ws = (id) => WORDS[id][1];
+    /* [głoska, zdanie]...: z nagraniami taty przed każdym zdaniem słychać głoskę, bez nich zostaje samo polecenie */
+    const heard = (...a) => { const ids = a.map(([s]) => L.dad.sound(s)); return ids.every(Boolean) ? a.flatMap(([, t], j) => [{ dad: ids[j] }, t]) : a.map(([, t]) => t).join(' '); };
     function round() {
       const r = lv.rounds[ri];
       let targets, odd = null;
@@ -396,7 +401,7 @@
         if (!t.ref) return;
         const b = el(`<button class="key-row"><span class="key-sw"></span><span class="key-word"></span></button>`);
         L.paintBg(b.querySelector('.key-sw'), t.c, lv.palette, 18); b.querySelector('.key-word').textContent = t.ref;
-        b.onclick = () => { sfx.pick(); speak(`Jak ${t.ref}: ${C_NA[t.c]}.`, { force: true }); };
+        b.onclick = () => { sfx.pick(); const dad = L.dad.sound(t.s); L.speakSeq([dad && { dad }, `Jak ${t.ref}: ${C_NA[t.c]}.`], { force: true }); };
         keyBox.append(b);
       });
       board.innerHTML = ''; board.classList.toggle('four', r.cards.length === 4);
@@ -448,11 +453,11 @@
         f.repeat = () => readAll(true);
       } else if (targets.length === 1) {
         f.instruct(`Znajdź obrazki, które zaczynają się jak „${r.ref}”. Pomaluj je ${C_NA[r.c]}.`,
-          `Znajdź obrazki, które zaczynają się tak samo, jak słowo: ${r.ref}. Pomaluj je ${C_NA[r.c]}.`);
+          heard([r.s, `Znajdź obrazki, które zaczynają się tak samo, jak słowo: ${r.ref}. Pomaluj je ${C_NA[r.c]}.`]));
       } else {
         const [a, b] = targets;
         f.instruct(`Jak „${a.ref}”: ${C_NA[a.c]}. Jak „${b.ref}”: ${C_NA[b.c]}.`,
-          `Obrazki, które zaczynają się jak słowo ${a.ref}, pomaluj ${C_NA[a.c]}. A te, które zaczynają się jak słowo ${b.ref}, pomaluj ${C_NA[b.c]}.`);
+          heard([a.s, `Obrazki, które zaczynają się jak słowo ${a.ref}, pomaluj ${C_NA[a.c]}.`], [b.s, `A te, które zaczynają się jak słowo ${b.ref}, pomaluj ${C_NA[b.c]}.`]));
       }
     }
     round();

@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   // Wersja widoczna w stopce menu. Zmieniaj razem z VERSION w sw.js (ten sam numer; pilnuje tego tools/test/offline.js).
-  const GAME_VERSION = 35, GAME_DATE = '24.12.2026';
+  const GAME_VERSION = 36, GAME_DATE = '24.12.2026';
   const app = document.getElementById('app');
   const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
   const hex = (c) => c[0] === '#' ? c : C[c][0];
@@ -85,7 +85,7 @@
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* tryb prywatny */ } };
   const progress = load('leon-postepy', {});
-  const settings = Object.assign({ voice: true, symbols: false, sessionMin: 20, maxNum: 10, modesOff: [], memSec: 15, gripShown: false, look: 'zeszyt', enVoice: 'kurs', enVoiceName: '', diff: { paint: 3, write: 3, think: 3 } }, load('leon-ustawienia', {})); // diff: gra sprzed strony startowej ma wszystko
+  const settings = Object.assign({ voice: true, symbols: false, sessionMin: 20, maxNum: 10, modesOff: [], memSec: 15, gripShown: false, look: 'zeszyt', enVoice: 'kurs', enVoiceName: '', dad: true, diff: { paint: 3, write: 3, think: 3 } }, load('leon-ustawienia', {})); // diff: gra sprzed strony startowej ma wszystko
   const saveSettings = () => save('leon-ustawienia', settings);
 
   /* ---------- wygląd gry (wybierany w menu): zeszyt w kratkę, kosmos, plastelina albo klasyczny ---------- */
@@ -244,6 +244,8 @@
   let screenId = 0;
   /* setTimeout, który nic nie robi, gdy w międzyczasie zmienił się ekran */
   function after(fn, ms) { const id = screenId; return setTimeout(() => { if (id === screenId) fn(); }, ms); }
+  /* nagrany głos taty (js/glos-taty.js podstawia tu swoje funkcje): sound(głoska) = id nagrania albo '' */
+  const DAD = { sound: () => '', praise: () => null, ms: () => 0, play: (id, end) => end(), stop: () => {}, clear: () => Promise.resolve() };
   function silence(leaving) {
     const q = queue; queue = null;
     if (q) { q.stop(); if (!leaving && q.done) after(q.done, 900); }
@@ -256,12 +258,12 @@
     silence();
     try { speechSynthesis.speak(utter(text, o.rate)); } catch (e) { /* brak lektora */ }
   }
-  /* Kilka wypowiedzi po kolei, po polsku i po angielsku (Max). parts: 'tekst' albo { pl }, { en }, { wait: ms }.
+  /* Kilka wypowiedzi po kolei, po polsku i po angielsku (Max). parts: 'tekst' albo { pl }, { en }, { dad: id nagrania }, { wait: ms }.
      Polski lektor nigdy nie czyta angielskich słów: każda część ma swój głos. Zwraca funkcję przerywającą. */
   function speakSeq(parts, o) {
     o = o || {}; let ended = false; const timers = [];
     silence();
-    const me = queue = { stop: () => { ended = true; timers.forEach(clearTimeout); }, done: o.done };
+    const me = queue = { stop: () => { ended = true; timers.forEach(clearTimeout); DAD.stop(); }, done: o.done };
     const cancel = () => { if (ended) return; me.stop(); if (queue === me) { queue = null; try { speechSynthesis.cancel(); } catch (e) { /* nic */ } } };
     const finished = () => { ended = true; if (queue === me) queue = null; if (o.done) o.done(); };
     const list = parts.filter(Boolean).map((p) => typeof p === 'string' ? { pl: p } : p);
@@ -272,6 +274,7 @@
       if (i >= list.length) { finished(); return; }
       const p = list[i++];
       if (p.wait) { timers.push(setTimeout(next, p.wait)); return; }
+      if (p.dad) { let went = false; const go = () => { if (went) return; went = true; timers.push(setTimeout(next, 300)); }; timers.push(setTimeout(go, DAD.ms(p.dad) + 1200)); try { DAD.play(p.dad, go); } catch (e) { go(); } return; }
       const text = p.en || p.pl, u = utter(text, p.rate || o.rate, !!p.en);
       let went = false; const go = () => { if (went) return; went = true; timers.push(setTimeout(next, 220)); };
       u.onend = go; u.onerror = go; if (p.start) u.onstart = p.start;
@@ -755,9 +758,9 @@
       say: (t) => { q('.prompt').textContent = t; },
       setProgress: (t) => progressView(q('.progress'), t),
       shake: () => { const st = q('.stage'); st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake'); },
-      /* polecenie: pokazane i powiedziane; przycisk z uchem je powtarza */
-      instruct: (text, spoken) => { q('.prompt').textContent = text; lastSpoken = spoken || text; speak(intro + lastSpoken); intro = ''; },
-      repeat: (slow) => speak(lastSpoken, { force: true, rate: slow ? 0.78 : 0.9 }),
+      /* polecenie: pokazane i powiedziane (tekst albo części dla speakSeq); przycisk z uchem je powtarza */
+      instruct: (text, spoken) => { q('.prompt').textContent = text; lastSpoken = spoken || text; if (Array.isArray(lastSpoken)) speakSeq([intro].concat(lastSpoken)); else speak(intro + lastSpoken); intro = ''; },
+      repeat: (slow) => (Array.isArray(lastSpoken) ? speakSeq : speak)(lastSpoken, { force: true, rate: slow ? 0.78 : 0.9 }),
       get lastSpoken() { return lastSpoken; }
     };
     q('.ear').onclick = () => { sfx.pick(); f.repeat(); };
@@ -848,7 +851,8 @@
   function finish(modeId, idx, o) {
     o = o || {};
     const stars = award(modeId, idx, o);
-    const text = o.text || praiseFor(o), bt = o.free ? '' : (BONUS[o.kind] || BONUS.careful)[o.bonus ? 0 : 1];
+    const dad = o.say || o.sayParts || modeId === 'english' ? null : DAD.praise(); // co jakiś czas chwali tata, nie lektor
+    const text = o.text || (dad ? dad.text : praiseFor(o)), bt = o.free ? '' : (BONUS[o.kind] || BONUS.careful)[o.bonus ? 0 : 1];
     const sleepy = sleepyNow();
     sfx.win(); confetti(); liveSound(modeId, LEVELS[modeId][idx]);
     const vis = visible(modeId), next = vis.find((i) => i > idx);
@@ -857,7 +861,7 @@
     o2.querySelector('h2').textContent = text;
     o2.querySelector('.bonus-line').textContent = bt;
     if (o.extra) o2.querySelector('.bonus-line').after(o.extra);
-    const sayEnd = (post) => { if (o.sayParts) speakSeq(o.sayParts.concat(post || [])); else if (EN_MODES.includes(modeId) && EN.praise()) speakSeq([o.say || text, { en: `Great job, ${KID.name}!` }, post]); else speak(post ? `${o.say || text} ${post}` : (o.say || text)); };
+    const sayEnd = (post) => { if (dad) speakSeq([{ wait: 600 }, { dad: dad.id }, post]); else if (o.sayParts) speakSeq(o.sayParts.concat(post || [])); else if (EN_MODES.includes(modeId) && EN.praise()) speakSeq([o.say || text, { en: `Great job, ${KID.name}!` }, post]); else speak(post ? `${o.say || text} ${post}` : (o.say || text)); };
     const live = o2.querySelector('.live'), door = !sleepy && live && WORLD.winDoor ? WORLD.winDoor(modeId, LEVELS[modeId][idx]) : null;
     if (door) door.dress(live, () => o2.remove());
     const btns = o2.querySelector('.win-btns');
@@ -1432,7 +1436,7 @@
   const MEM_SEC = [20, 15, 12]; // czas patrzenia na wzór na początek; potem gra dopasowuje go sama
   function resetAll() {
     const wipe = () => { try { Object.keys(localStorage).filter((k) => k.startsWith('leon-')).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* tryb prywatny */ } location.reload(); };
-    Promise.race([gallery.clear().catch(() => {}), new Promise((ok) => setTimeout(ok, 2000))]).then(wipe);
+    Promise.race([Promise.all([gallery.clear(), DAD.clear()].map((x) => x.catch(() => {}))), new Promise((ok) => setTimeout(ok, 2000))]).then(wipe);
   }
   function showSetup(edit) {
     edit = edit === true;
@@ -1572,7 +1576,7 @@
       { label: 'Nie', primary: true },
       { label: 'Tak, usuń', action: () => gallery.clear().then(() => notice('Galeria jest pusta.')).catch(() => {}) }
     ]));
-    btn('Wyczyść wszystko i zacznij od nowa', () => notice('Usunąć wszystko: imię, ustawienia, gwiazdki, obrazki i postępy w angielskim? Gra zacznie się od strony startowej, jak nowa. Tego nie da się cofnąć.', [
+    btn('Wyczyść wszystko i zacznij od nowa', () => notice('Usunąć wszystko: imię, ustawienia, gwiazdki, obrazki, nagrania głosu taty i postępy w angielskim? Gra zacznie się od strony startowej, jak nowa. Tego nie da się cofnąć.', [
       { label: 'Nie', primary: true }, { label: 'Tak, usuń wszystko', action: resetAll }
     ]));
     box.append(el('<p class="pnote">Wszystko zapisuje się tylko na tym urządzeniu. Gra nie wysyła żadnych danych.</p>'));
@@ -1583,7 +1587,7 @@
   window.Leon = {
     el, hex, inkFor, pick, shuffle, colorName, speak, speakList, voiceOn, sfx, tone, IC, frame, palette, scaffold, finish, finishSoon, award, after, fit, pour, nudge, inputOk,
     settings, pictureSVG, svgFill, paintBg, analyze, getInk, starsHTML,
-    speakSeq, enVoice, voicesEn: () => { loadVoices(); return voicesEn.slice(); }, EN, load, save, saveSettings,
+    speakSeq, dad: DAD, audio: () => { unlock(); return actx; }, notice, enVoice, voicesEn: () => { loadVoices(); return voicesEn.slice(); }, EN, load, save, saveSettings,
     stars: (id) => progress[id] || 0, today,
     register: (id, fn) => { PLAYERS[id] = fn; },
     screen: (id, fn) => { SCREENS[id] = fn; }, thumb: (id, fn) => { THUMBS[id] = fn; }, panel: (fn) => { PANEL.push(fn); },
