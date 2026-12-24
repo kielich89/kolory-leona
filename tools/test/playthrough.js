@@ -189,6 +189,8 @@ const PLAY = {
   },
   /* Rytmy i liczenie: robi zawsze to, co teraz widać na ekranie; dobre odpowiedzi mają data-good */
   async count(p, i) {
+    // ekran może się zmienić między sprawdzeniem a stuknięciem (gra sama przechodzi dalej): wtedy patrzymy jeszcze raz
+    const tapSel = async (p, sel, n = 0) => { const box = await p.locator(sel).nth(n).boundingBox({ timeout: 1000 }).catch(() => null); if (box) await tapAt(p, box.x + box.width / 2, box.y + box.height / 2); };
     const lv = await p.evaluate((i) => LEVELS.count[i], i), has = (s) => p.locator(s).count();
     let dragged = false, own = [], quiet = 0; const end = Date.now() + 150000;
     while (Date.now() < end) {
