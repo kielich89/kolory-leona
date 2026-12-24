@@ -307,7 +307,6 @@ Stan na 24 grudnia 2026, wersja 37. Po zrobieniu zadania usuń je stąd i dopisz
 - [ ] iPad: czy nagrania pobierają się w tle i działają bez internetu.
 - [ ] iPad: jak brzmi angielski głos Maxa.
 - [ ] Rytmy i liczenie: czy wyścig z dinozaurem bawi, gdy dinozaur wygrywa, i od którego kroku dziecko powinno zaczynać.
-- [ ] Telefon Samsung: czy rysik S Pen naciska farby i przyciski (poprawka z wersji 28).
 - [ ] Telefon: czy długie słowa do pisania (np. „kosmos”) nie są za małe.
 - [ ] Kolejność kresek w wielkich literach: porównać z elementarzem, z którego uczy szkoła.
 
