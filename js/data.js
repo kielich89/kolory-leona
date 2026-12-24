@@ -221,7 +221,18 @@ const MODES = [
   { id: 'listen', name: 'Słuchaj i maluj', desc: 'Maluj to, co usłyszysz', color: '#0f9fb0' },
   { id: 'count', name: 'Rytmy i liczenie', desc: 'Licz, parkuj, układaj', color: '#c2185b' }
 ];
-const FREE_COLORS = ['red', 'orange', 'yellow', 'green', 'sky', 'blue', 'purple', 'pink', 'brown', 'black'];
+const FREE_COLORS = ['red', 'orange', 'yellow', 'green', 'sky', 'blue', 'purple', 'pink', 'brown', 'black', 'grey', 'white'];
+/* Jak pomalowany obrazek ożywa na ekranie wygranej: temat → ruch, a niżej wyjątki dla pojedynczych obrazków.
+   left / right: odjeżdża w tę stronę, w którą patrzy; fly: startuje; hover: unosi się; stomp: tupie; hop: podskakuje; swim: płynie; roll: toczy się; sway: buja się; shine: błyszczy. */
+const MOTION = {
+  topic: { 'Pojazdy': 'left', 'Dinozaury': 'stomp', 'Maszyny i pociągi': 'left', 'Kosmos': 'hover', 'Zwierzęta': 'hop', 'Ocean': 'swim', 'Bajki': 'shine', 'Piraci i statki': 'swim', 'Przyroda': 'sway', 'Jedzenie': 'shine', 'Sport': 'shine' },
+  auto: 'right', wyscigowka: 'right', ciezarowka: 'right', stegozaur: 'stomp', diplodok: 'stomp',
+  'tw-1f681': 'hover', 'tw-2708': 'fly', 'tw-1f3d7': 'sway', 'tw-1f680': 'fly', 'tw-1f916': 'stomp', 'tw-1f47d': 'hop', 'tw-1f52d': 'sway',
+  'tw-1f418': 'stomp', 'tw-1f98f': 'stomp', 'tw-1f992': 'stomp', 'tw-1f984': 'hop', 'tw-1f334': 'sway', 'tw-1f30b': 'stomp',
+  'tw-1f98b': 'hover', 'tw-1f41d': 'hover', 'tw-1f41e': 'hop', 'tw-26c4': 'hop', 'tw-1f31e': 'shine',
+  'tw-26bd': 'roll', 'tw-1f3c0': 'roll', 'tw-1f3be': 'roll', 'tw-1f3d0': 'roll', 'tw-1f6b2': 'left', 'tw-1f6f7': 'left'
+};
+const motionOf = (picId) => MOTION[picId] || MOTION.topic[PICTURES[picId].topic] || 'hop';
 
 /* ===================== Rozwój przez zabawę (plan konsylium) ===================== */
 

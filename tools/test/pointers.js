@@ -31,10 +31,11 @@ const { chromium } = require('playwright');
   R.ringVisible = await p.evaluate(() => getComputedStyle(document.querySelector('.hover-ring')).display);
   await fire('pointerdown', 0.2, 0.4, { pointerId: 21, pointerType: 'mouse' }); await fire('pointermove', 0.3, 0.4, { pointerId: 21, pointerType: 'mouse' }); await fire('pointerup', 0.3, 0.4, { pointerId: 21, pointerType: 'mouse', buttons: 0 });
   R.leftClick = await ink(0.25, 0.4);
-  // wstecz systemu: gra -> lista poziomów -> menu
+  // wstecz systemu: gra -> lista poziomów -> tematy -> menu
   await p.evaluate(() => Leon.play('tap', 0)); await p.waitForTimeout(200);
   await p.goBack().catch(() => {}); await p.waitForTimeout(300); R.afterBack1 = await p.locator('.levels').count() ? 'lista' : (await p.locator('.menu').count() ? 'menu' : 'gra');
-  await p.goBack().catch(() => {}); await p.waitForTimeout(300); R.afterBack2 = await p.locator('.menu').count() ? 'menu' : 'inne';
+  await p.goBack().catch(() => {}); await p.waitForTimeout(300); R.afterBack2 = await p.locator('.topic-card').count() ? 'tematy' : 'inne';
+  await p.goBack().catch(() => {}); await p.waitForTimeout(300); R.afterBack3 = await p.locator('.menu').count() ? 'menu' : 'inne';
   await p.evaluate(() => Leon.showLevels('tap')); await p.keyboard.press('Escape'); await p.waitForTimeout(200); R.esc = await p.locator('.menu').count() ? 'menu' : 'inne';
   R.errors = errs;
   console.log(JSON.stringify(R, null, 1)); await b.close();

@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   // Wersja widoczna w stopce menu. Zmieniaj razem z VERSION w sw.js (ten sam numer; pilnuje tego tools/test/offline.js).
-  const GAME_VERSION = 26, GAME_DATE = '24.12.2026';
+  const GAME_VERSION = 27, GAME_DATE = '24.12.2026';
   const app = document.getElementById('app');
   const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
   const hex = (c) => c[0] === '#' ? c : C[c][0];
@@ -116,6 +116,44 @@
   const dayStats = () => { const d = load('leon-dzis', null); return d && d.date === today() ? d : { date: today(), levels: 0, stars: 0, pictures: 0 }; };
   function noteDay(levels, stars, pictures) { const d = dayStats(); d.levels += levels; d.stars += stars; d.pictures += pictures; save('leon-dzis', d); }
   const sleepyNow = () => settings.sessionMin > 0 && sess && Date.now() - sess.start > settings.sessionMin * 60e3 && Date.now() - (sess.nudged || 0) > 10 * 60e3;
+
+  /* ---------- niedokończone obrazki: { id poziomu: { d: gotowe części albo kafelki, m: pomyłki, s: wyjechania, t: czas } } ---------- */
+  const DRAFTS = 'leon-wtoku';
+  const draft = {
+    get: (id) => load(DRAFTS, {})[id] || null,
+    set: (id, d, m, s) => {
+      const all = load(DRAFTS, {}); all[id] = { d, m, s: s || 0, t: Date.now() };
+      Object.keys(all).sort((x, y) => all[y].t - all[x].t).slice(12).forEach((k) => delete all[k]); // pamiętamy 12 ostatnich
+      save(DRAFTS, all);
+    },
+    del: (id) => { const all = load(DRAFTS, {}); if (all[id]) { delete all[id]; save(DRAFTS, all); } }
+  };
+
+  /* ---------- w co Leon gra (tylko dla panelu rodzica, zostaje na urządzeniu) ----------
+     days: dzień → tryb → { s: sekundy, d: ukończone, u: przerwane }; help: poziom → { m: tryb, n: ukończenia, h: z podpowiedzią, t } */
+  const STATS = 'leon-statystyki', DAY = 864e5;
+  const dayKey = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const stats = () => Object.assign({ days: {}, help: {} }, load(STATS, {}));
+  let game = null; // otwarty poziom: { m, id, s, last, moves, shown, done }
+  const tick = () => { if (!game) return; const now = Date.now(); game.s += Math.min(30, (now - game.last) / 1000); game.last = now; }; // przerwa liczy się najwyżej jako 30 s
+  document.addEventListener('pointerdown', () => { if (game) { tick(); game.moves++; } }, true);
+  function noteWin(modeId, lv, o) {
+    if (!game || game.id !== lv.id || game.done) return;
+    game.done = true;
+    const st = stats(), h = st.help[lv.id] || { m: modeId, n: 0, h: 0 };
+    h.n++; h.t = Date.now(); if ((o.mistakes || 0) >= 3 || (!o.bonus && (o.kind === 'english' || o.kind === 'memory'))) h.h++;
+    if (!o.free) st.help[lv.id] = h;
+    save(STATS, st);
+  }
+  function endGame() {
+    if (!game) return;
+    tick(); const g = game, st = stats(), now = Date.now(), day = st.days[dayKey(now)] = st.days[dayKey(now)] || {}, x = day[g.m] = day[g.m] || { s: 0, d: 0, u: 0 };
+    game = null;
+    x.s += Math.round(g.s); if (g.done) x.d++; else if (g.moves > 1) x.u++;
+    Object.keys(st.days).forEach((k) => { if (k < dayKey(now - 14 * DAY)) delete st.days[k]; });
+    Object.keys(st.help).forEach((k) => { if (now - st.help[k].t > 30 * DAY) delete st.help[k]; });
+    save(STATS, st);
+  }
 
   /* ---------- dźwięk i lektor ---------- */
   let actx = null;
@@ -516,7 +554,9 @@
       t.oncomplete = () => res(req && req.result); t.onerror = () => rej(t.error);
     }));
     return {
-      add: (img, name) => run('readwrite', (s) => s.add({ img, name, date: Date.now() })),
+      // level i layer (sama farba, bez linii) pozwalają potem dokończyć rysunek
+      add: (r) => run('readwrite', (s) => s.add(Object.assign({ date: Date.now() }, r))),
+      put: (r) => run('readwrite', (s) => s.put(Object.assign({ date: Date.now() }, r))),
       all: () => run('readonly', (s) => s.getAll()).then((a) => (a || []).reverse()),
       del: (id) => run('readwrite', (s) => s.delete(id)),
       clear: () => run('readwrite', (s) => s.clear())
@@ -539,6 +579,7 @@
   function show(node, theme) {
     if (cleanup) { cleanup(); cleanup = null; }
     screenId++; silence(true);
+    if (game && game.shown) endGame(); else if (game) game.shown = true; // pierwszy show() po play() to sam poziom
     document.querySelectorAll('body > .overlay').forEach((o) => o.remove());
     fitters = [];
     const sk = skinned();
@@ -571,12 +612,17 @@
       const b = el(`<button class="mode-card"><span class="mode-icon" style="background:${sk ? L.icons[MODES.indexOf(m) % L.icons.length] : m.color};color:#fff">${icons[m.id]}</span>
         <span class="mode-txt"><span class="mode-name">${m.name}</span><span class="mode-desc">${m.desc}</span>
         ${m.id === 'free' ? '' : starTxt}</span></button>`);
-      b.onclick = () => { sfx.pick(); showLevels(m.id); };
+      b.onclick = () => { sfx.pick(); showLevels(m.id); if (!SCREENS[m.id]) speak(m.name); };
       s.querySelector('.modes').append(b);
     });
     // „Graj dalej”: ostatnio grany poziom (albo pierwszy poziom pierwszego trybu)
     let last = load('leon-ostatni', null), lm = last && MODES.find((m) => m.id === last.mode && modeOn(m)), li = lm ? LEVELS[lm.id].findIndex((x) => x.id === last.id) : -1;
     if (li < 0 || !levelOn(lm.id, LEVELS[lm.id][li])) { last = null; lm = MODES.find(modeOn); li = visible(lm.id)[0]; }
+    // ukończony poziom: proponujemy następny jeszcze nieukończony z tego samego trybu
+    else if (last && progress[last.id]) {
+      const ids = visible(lm.id), todo = ids.filter((i) => !progress[LEVELS[lm.id][i].id]), nx = todo.find((i) => i > li);
+      if (todo.length) li = nx !== undefined ? nx : todo[0];
+    }
     if (lm && li !== undefined && li >= 0) {
       const lv = LEVELS[lm.id][li];
       const c = el(`<button class="continue"><span class="c-pic">${thumbFor(lm.id, lv)}</span><span class="c-txt"><span class="c-title">${last ? 'Graj dalej' : 'Zacznij zabawę'}</span><span class="c-sub"></span></span><span class="c-play">${IC.play}</span></button>`);
@@ -645,35 +691,48 @@
     return '';
   }
   const SCREENS = {}, THUMBS = {}, PANEL = []; // tryby z osobnych plików: własny ekran zamiast listy, miniatura, sekcja panelu rodzica
-  const listAt = {}; // tryb → miejsce na liście poziomów, do którego wracamy po grze
-  function showLevels(modeId) {
+  const listAt = {}; // tryb i temat → miejsce na liście poziomów, do którego wracamy po grze
+  const topicOf = (lv) => lv.topic || (lv.memory ? 'Z pamięci' : lv.precise ? 'Precyzja' : 'Na początek');
+  /* Długie listy obrazków (ponad 60 poziomów) zaczynają się od dużych kafli z tematami. */
+  const byTopic = (modeId) => visible(modeId).length > 60;
+  function showLevels(modeId, topic) {
     if (SCREENS[modeId]) { SCREENS[modeId](); return; }
-    const mode = MODES.find((m) => m.id === modeId);
+    const mode = MODES.find((m) => m.id === modeId), ids = visible(modeId), levels = LEVELS[modeId];
+    const topics = [...new Set(ids.map((i) => topicOf(levels[i])))], tiles = byTopic(modeId) && !topics.includes(topic);
+    const inTopic = byTopic(modeId) && !tiles, key = modeId + (inTopic ? '/' + topic : '');
     const s = el('<div class="screen"></div>');
-    s.append(bar(mode.name, showMenu));
-    const list = el('<div class="levels"></div>');
-    const topicOf = (lv) => lv.topic || (lv.memory ? 'Z pamięci' : lv.precise ? 'Precyzja' : 'Na początek');
-    const ids = visible(modeId);
-    const many = new Set(ids.map((i) => topicOf(LEVELS[modeId][i]))).size > 1; let lastTopic = null;
-    ids.forEach((i) => {
-      const lv = LEVELS[modeId][i];
-      if (many && topicOf(lv) !== lastTopic) { lastTopic = topicOf(lv); const h = el('<h2 class="topic"></h2>'); h.textContent = lastTopic; list.append(h); }
-      const c = el(`<button class="level-card"><div class="thumb">${thumbFor(modeId, lv)}</div><div class="level-name"></div><div class="level-tag">${tagFor(modeId, lv)}</div>${modeId === 'free' ? '' : starsHTML(progress[lv.id] || 0)}</button>`);
-      c.querySelector('.level-name').textContent = levelName(lv);
-      c.onclick = () => { sfx.pick(); play(modeId, i); };
+    s.append(bar(inTopic ? topic : mode.name, inTopic ? () => showLevels(modeId) : showMenu));
+    const list = el(`<div class="levels${tiles ? ' topics' : ''}"></div>`);
+    if (tiles) topics.forEach((t) => {
+      const mine = ids.filter((i) => topicOf(levels[i]) === t), done = mine.filter((i) => progress[levels[i].id]).length;
+      const pics = mine.filter((i) => levels[i].scheme).slice(0, 3);
+      const c = el(`<button class="level-card topic-card"><div class="topic-pics">${pics.map((i) => pictureSVG(SCHEMES[levels[i].scheme])).join('')}</div><div class="level-name"></div>${modeId === 'free' ? '' : `<div class="topic-done" aria-label="Ukończone: ${done} z ${mine.length}"><span class="pbar"><i style="width:${Math.round(done / mine.length * 100)}%"></i></span></div>`}</button>`);
+      c.querySelector('.level-name').textContent = t;
+      c.onclick = () => { sfx.pick(); showLevels(modeId, t); speak(t); };
       list.append(c);
     });
+    else {
+      const mine = ids.filter((i) => !inTopic || topicOf(levels[i]) === topic); let lastTopic = null;
+      mine.forEach((i) => {
+        const lv = levels[i];
+        if (!inTopic && topics.length > 1 && topicOf(lv) !== lastTopic) { lastTopic = topicOf(lv); const h = el('<h2 class="topic"></h2>'); h.textContent = lastTopic; list.append(h); }
+        const c = el(`<button class="level-card"><div class="thumb">${thumbFor(modeId, lv)}</div><div class="level-name"></div><div class="level-tag">${tagFor(modeId, lv)}</div>${modeId === 'free' ? '' : starsHTML(progress[lv.id] || 0)}${draft.get(lv.id) ? `<span class="in-progress" aria-label="Zaczęte">${IC.brush}</span>` : ''}</button>`);
+        c.querySelector('.level-name').textContent = levelName(lv);
+        c.onclick = () => { sfx.pick(); play(modeId, i); };
+        list.append(c);
+      });
+    }
     s.append(list);
     show(s, 'warsztat');
-    list.scrollTop = listAt[modeId] || 0;
-    list.addEventListener('scroll', () => { listAt[modeId] = list.scrollTop; });
+    list.scrollTop = listAt[key] || 0;
+    list.addEventListener('scroll', () => { listAt[key] = list.scrollTop; });
   }
 
   /* ---------- wspólna rama gry ---------- */
   function frame(modeId, lv, badge) {
     mode = modeId;
     const s = el(`<div class="screen"></div>`);
-    s.append(bar(levelName(lv), () => showLevels(modeId), `<button class="icon-btn ear" aria-label="Powtórz polecenie">${IC.speaker}</button><span class="badge">${badge}</span><span class="progress"></span>`));
+    s.append(bar(levelName(lv), () => showLevels(modeId, topicOf(lv)), `<button class="icon-btn ear" aria-label="Powtórz polecenie">${IC.speaker}</button><span class="badge">${badge}</span><span class="progress"></span>`));
     const main = el(`<div class="game-main"><div class="side"></div><div class="stage-wrap"><div class="prompt"></div><div class="stage"></div></div><div class="tray"></div></div>`);
     s.append(main);
     show(s, lv.theme);
@@ -685,7 +744,7 @@
       setProgress: (t) => progressView(q('.progress'), t),
       shake: () => { const st = q('.stage'); st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake'); },
       /* polecenie: pokazane i powiedziane; przycisk z uchem je powtarza */
-      instruct: (text, spoken) => { q('.prompt').textContent = text; lastSpoken = spoken || text; speak(lastSpoken); },
+      instruct: (text, spoken) => { q('.prompt').textContent = text; lastSpoken = spoken || text; speak(intro + lastSpoken); intro = ''; },
       repeat: (slow) => speak(lastSpoken, { force: true, rate: slow ? 0.78 : 0.9 }),
       get lastSpoken() { return lastSpoken; }
     };
@@ -753,22 +812,34 @@
   /* zapisuje ukończenie poziomu: gwiazdki, sesja, podsumowanie dnia */
   function award(modeId, idx, o) {
     const lv = LEVELS[modeId][idx], stars = o.free ? 0 : o.bonus ? 3 : 2;
+    noteWin(modeId, lv, o);
     if (stars) { progress[lv.id] = Math.max(progress[lv.id] || 0, stars); save('leon-postepy', progress); }
     touchSession(); sess.levels++; sess.stars += stars; save('leon-sesja', sess); noteDay(1, stars, 0);
     return stars;
   }
   /* Ekran wygranej po chwili. Gdy dziecko w tym czasie wyjdzie z poziomu, gwiazdki się zapiszą, ale nic nie wyskoczy. */
   function finishSoon(ms, modeId, idx, o) {
-    const id = screenId; setTimeout(() => { if (id === screenId) finish(modeId, idx, o); else award(modeId, idx, o || {}); }, ms);
+    const id = screenId; noteWin(modeId, LEVELS[modeId][idx], o || {});
+    setTimeout(() => { if (id === screenId) finish(modeId, idx, o); else award(modeId, idx, o || {}); }, ms);
+  }
+  /* Pomalowany obrazek ożywa: auto odjeżdża, dinozaur tupie, rakieta startuje (MOTION w data.js). */
+  const motionFor = (modeId, lv) => ((modeId === 'tap' || modeId === 'paint') && lv.scheme ? motionOf(SCHEMES[lv.scheme].pic) : '');
+  const livePicture = (modeId, lv) => { const k = motionFor(modeId, lv); return k ? `<div class="live live-${k}" aria-hidden="true"><div class="live-in">${pictureSVG(SCHEMES[lv.scheme], { ink: getInk(lv.theme) })}</div></div>` : ''; };
+  function liveSound(modeId, lv) {
+    const k = motionFor(modeId, lv), T = 0.75; // po fanfarze
+    if (k === 'left' || k === 'right') [90, 100, 115, 130, 150, 175].forEach((f, i) => tone(f, 0.16, 'sawtooth', T + i * 0.13, 0.05));
+    else if (k === 'stomp') [0, 1, 2, 3].forEach((i) => tone(i % 2 ? 62 : 74, 0.18, 'triangle', T + i * 0.4, 0.3));
+    else if (k === 'fly') [160, 210, 280, 370, 490, 650].forEach((f, i) => tone(f, 0.2, 'triangle', T + i * 0.12, 0.08));
+    else if (k === 'hop' || k === 'roll') [0, 1, 2].forEach((i) => { tone(330, 0.07, 'sine', T + i * 0.5, 0.1); tone(440, 0.09, 'sine', T + i * 0.5 + 0.07, 0.1); });
   }
   function finish(modeId, idx, o) {
     o = o || {};
     const stars = award(modeId, idx, o);
     const text = o.text || praiseFor(o), bt = o.free ? '' : (BONUS[o.kind] || BONUS.careful)[o.bonus ? 0 : 1];
     const sleepy = sleepyNow();
-    sfx.win(); confetti();
+    sfx.win(); confetti(); liveSound(modeId, LEVELS[modeId][idx]);
     const vis = visible(modeId), next = vis.find((i) => i > idx);
-    const o2 = el(`<div class="overlay"><div class="win"><h2></h2>${stars ? starsHTML(stars) : ''}<div class="bonus-line"></div><div class="sleepy"></div>
+    const o2 = el(`<div class="overlay"><div class="win">${livePicture(modeId, LEVELS[modeId][idx])}<h2></h2>${stars ? starsHTML(stars) : ''}<div class="bonus-line"></div><div class="sleepy"></div>
       <div class="win-btns"></div></div></div>`);
     o2.querySelector('h2').textContent = text;
     o2.querySelector('.bonus-line').textContent = bt;
@@ -809,10 +880,15 @@
   }
 
   const PLAYERS = {};
-  function play(modeId, idx) {
-    touchSession();
-    save('leon-ostatni', { mode: modeId, id: LEVELS[modeId][idx].id });
-    PLAYERS[modeId](LEVELS[modeId][idx], idx);
+  const SAY_NAME = ['mosaic', 'tap', 'paint', 'free', 'trace']; // w pozostałych trybach polecenie samo mówi, o co chodzi (a gołej litery lektor nie mówi)
+  let intro = ''; // nazwa poziomu, dopowiadana przed pierwszym poleceniem
+  function play(modeId, idx, extra) {
+    touchSession(); endGame();
+    const lv = LEVELS[modeId][idx];
+    save('leon-ostatni', { mode: modeId, id: lv.id });
+    game = { m: modeId, id: lv.id, s: 0, last: Date.now(), moves: 0, shown: false, done: false };
+    intro = SAY_NAME.includes(modeId) ? levelName(lv) + '. ' : '';
+    PLAYERS[modeId](lv, idx, extra);
   }
 
   /* ---------- TRYB 1: mozaika ---------- */
@@ -826,14 +902,20 @@
     const pal = palette(f.tray, m.colors, numbers);
     const grid = el(`<div class="grid${lv.mirror ? ' mirror' : ''}" style="grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr)"></div>`);
     if (lv.mirror) grid.style.setProperty('--frac', String((cols / 2) / cols));
+    const was = draft.get(lv.id); // niedokończona mozaika z poprzedniego razu
     const tiles = target.map((t, i) => {
       const d = el(`<div class="tile" data-i="${i}">${numbers ? t + 1 : ''}</div>`);
+      if (was && was.d.includes(i) && !preset(i)) { d.classList.add('done'); paintBg(d, m.colors[t], m.colors, 18); d.textContent = ''; }
       if (preset(i)) { d.classList.add('done', 'preset'); paintBg(d, m.colors[t], m.colors, 18); }
       grid.append(d); return d;
     });
     f.stage.append(grid);
     const total = target.filter((t, i) => !preset(i)).length, tries = {};
-    let done = 0, mistakes = 0, dragging = false, finished = false;
+    const mineDone = () => tiles.map((t, i) => i).filter((i) => !preset(i) && tiles[i].classList.contains('done'));
+    let done = mineDone().length, mistakes = was ? was.m : 0, dragging = false, finished = false;
+    const keep = () => { if (done) draft.set(lv.id, mineDone(), mistakes); };
+    const spent = (k) => !tiles.some((x, j) => target[j] === k && !x.classList.contains('done'));
+    if (was) m.colors.forEach((c, k) => { if (spent(k)) pal.used(c); });
     const upd = () => f.setProgress(done + ' / ' + total);
     upd();
     /* Duża siatka: gdy kafelki byłyby mniejsze niż palec, maluje się ją kawałkami (część wierszy i kolumn naraz).
@@ -881,7 +963,8 @@
       }
       const next = []; split(rows, pr).forEach(([r0, r1]) => split(cols, pc).forEach(([c0, c1]) => next.push([r0, r1, c0, c1])));
       const old = bands[band]; bands = next;
-      showBand(Math.max(0, bands.findIndex((b) => old[0] >= b[0] && old[0] < b[1] && old[2] >= b[2] && old[2] < b[3])));
+      const at = Math.max(0, bands.findIndex((b) => old[0] >= b[0] && old[0] < b[1] && old[2] >= b[2] && old[2] < b[3])), open = bands.findIndex((b, j) => !bandDone(j));
+      showBand(bandDone(at) && open >= 0 ? open : at);
     }
     upBtn.onclick = () => { sfx.pick(); showBand(band - 1); };
     downBtn.onclick = () => { sfx.pick(); showBand(band + 1); };
@@ -891,7 +974,8 @@
       const c = cells[lv.mirror ? rowOf(i) * cols + (cols - 1 - i % cols) : i]; if (!c) return;
       c.classList.remove('spot'); void c.offsetWidth; c.classList.add('spot');
     }
-    f.instruct(lv.mirror ? 'Dokończ drugą połowę, jak w lustrze!' : 'Ułóż mozaikę tak jak na wzorze!',
+    if (was && !lv.mirror) f.instruct('Dokończ mozaikę!', 'Dokończ mozaikę tak jak na wzorze.');
+    else f.instruct(lv.mirror ? 'Dokończ drugą połowę, jak w lustrze!' : 'Ułóż mozaikę tak jak na wzorze!',
       lv.mirror ? 'Dokończ drugą połowę obrazka. Ma wyglądać jak w lustrze.' : 'Ułóż mozaikę tak jak na wzorze.');
     function paint(i, strict) {
       const t = tiles[i]; if (!t || t.classList.contains('done') || finished) return;
@@ -899,9 +983,9 @@
       if (strict && numbers) { const en = EN.num(target[i] + 1); if (en) speakSeq([{ en }]); else speak(NUM_WORDS[target[i] + 1]); }
       if (pal.index === target[i]) {
         t.classList.add('done', 'pop'); paintBg(t, m.colors[target[i]], m.colors, 18); t.textContent = ''; done++; upd();
-        if (!tiles.some((x, j) => target[j] === target[i] && !x.classList.contains('done'))) pal.used(m.colors[target[i]]);
+        if (spent(target[i])) pal.used(m.colors[target[i]]);
         tone(500 + (done % 8) * 40, 0.06, 'sine', 0, 0.08); if (done % 5 === 0) f.say(pick(PRAISE.small));
-        if (done === total) { finished = true; finishSoon(350, 'mosaic', idx, { kind: 'careful', bonus: mistakes <= 2, mistakes }); }
+        if (done === total) { finished = true; draft.del(lv.id); finishSoon(350, 'mosaic', idx, { kind: 'careful', bonus: mistakes <= 2, mistakes }); }
         else if (bands.length > 1 && bandDone(band)) {
           const b = band, nextBand = bands.findIndex((x, j) => j > b && !bandDone(j)), go = nextBand >= 0 ? nextBand : bands.findIndex((x, j) => !bandDone(j));
           after(() => { if (band !== b || finished) return; dragging = false; activeId = null; showBand(go); f.say('Brawo! Teraz następny kawałek.'); speak('Brawo! Teraz następny kawałek.'); }, 600);
@@ -925,7 +1009,7 @@
         lastXY = [x1, y1];
       }
     });
-    const stop = (e) => { if (e && e.pointerId !== activeId) return; activeId = null; dragging = false; lastXY = null; };
+    const stop = (e) => { if (e && e.pointerId !== activeId) return; activeId = null; dragging = false; lastXY = null; if (!finished) keep(); };
     window.addEventListener('pointerup', stop); window.addEventListener('pointercancel', stop);
     cleanup = () => { window.removeEventListener('pointerup', stop); window.removeEventListener('pointercancel', stop); };
   }
@@ -942,7 +1026,8 @@
     const auto = new Set(analyze(pic).parts.filter((p) => p.auto).map((p) => p.k)), total = pic.parts.length - auto.size;
     f.stage.innerHTML = pictureSVG(sc, { blank: true, ink: ink, sw: 7, auto: auto, sym: sc.colors });
     const svg = f.stage.firstElementChild;
-    const filled = new Set(), tries = {}; let mistakes = 0, peeks = 0, hidden = false, timer = null, finished = false;
+    const was = lv.memory ? null : draft.get(lv.id); // niedokończony obrazek z poprzedniego razu
+    const filled = new Set(was ? was.d.filter((k) => sc.map[k] && !auto.has(k)) : []), tries = {}; let mistakes = was ? was.m : 0, peeks = 0, hidden = false, timer = null, finished = false;
     const memSec = settings.memSec || 15;
     const upd = () => { left.querySelector('.big-num').textContent = total - filled.size; f.setProgress(filled.size + ' / ' + total); };
     function showPreview(again) {
@@ -962,8 +1047,11 @@
       b.onclick = () => { peeks++; sfx.pick(); showPreview(true); };
       pv.append(b); f.instruct('Pomaluj z pamięci!', 'Wzór się schował. Pomaluj obrazek z pamięci.');
     }
+    const spent = (k) => !pic.parts.some((q) => !auto.has(q.k) && !filled.has(q.k) && sc.map[q.k] === sc.map[k]);
+    filled.forEach((k) => { const p = svg.querySelector(`.part[data-k="${k}"]`); if (p) p.setAttribute('fill', svgFill(svg, sc.map[k], sc.colors)); if (spent(k)) pal.used(sc.map[k]); });
     showPreview(); upd();
-    if (!lv.memory) f.instruct('Pomaluj tak jak na wzorze!', 'Pomaluj obrazek tak jak na wzorze.');
+    if (was) f.instruct('Dokończ obrazek tak jak na wzorze!', 'Dokończ obrazek tak jak na wzorze.');
+    else if (!lv.memory) f.instruct('Pomaluj tak jak na wzorze!', 'Pomaluj obrazek tak jak na wzorze.');
     else f.instruct('Zapamiętaj kolory!', `Zapamiętaj kolory. Powiedz je na głos, wtedy łatwiej zapamiętać. Masz ${memSec} sekund.`);
     svg.addEventListener('pointerdown', (e) => {
       const p = e.target.closest && e.target.closest('.part'); if (!p || finished || !inputOk(e)) return;
@@ -971,7 +1059,8 @@
       const k = p.dataset.k; if (filled.has(k)) return;
       if (sc.map[k] === pal.key) {
         filled.add(k); pour(svg, p, svgFill(svg, pal.key, sc.colors), e); sfx.ok(); upd(); f.say(pick(PRAISE.small));
-        if (!pic.parts.some((q) => !auto.has(q.k) && !filled.has(q.k) && sc.map[q.k] === sc.map[k])) pal.used(sc.map[k]);
+        if (spent(k)) pal.used(sc.map[k]);
+        if (!lv.memory) { if (filled.size === total) draft.del(lv.id); else draft.set(lv.id, [...filled], mistakes); }
         if (filled.size === total) {
           finished = true;
           if (lv.memory) { settings.memSec = peeks === 0 ? Math.max(8, memSec - 2) : Math.min(20, memSec + 2); saveSettings(); }
@@ -1067,7 +1156,8 @@
       for (let i = parts.length - 1; i >= 0; i--) if (hit.isPointInPath(parts[i].path, x, y, parts[i].rule)) return parts[i];
       return null;
     };
-    let cur = null, last = null, mistakes = 0, slips = 0, streak = 0, outside = false, lastCheck = 0, finished = false;
+    const was = draft.get(lv.id); // zamalowane części z poprzedniego razu
+    let cur = null, last = null, mistakes = was ? was.m : 0, slips = was ? was.s : 0, streak = 0, outside = false, lastCheck = 0, finished = false;
     const tries = {};
     const upd = () => { const tot = todo.reduce((a, p) => a + (p.done ? 1 : Math.min(p.ratio / p.need, 1)), 0); f.setProgress(Math.round(tot / todo.length * 100) + '%'); };
     function check(p, force) {
@@ -1076,6 +1166,7 @@
       if (p.ratio >= p.need && !p.done) {
         p.done = true; if (cur === p) cur = null; streak = 0; sfx.ok(); f.say('Super, zamalowane!');
         if (todo.every((x) => x.done || x.key !== p.key)) pal.used(p.key);
+        if (todo.every((x) => x.done)) draft.del(lv.id); else draft.set(lv.id, todo.filter((x) => x.done).map((x) => x.k), mistakes, slips);
         if (todo.every((x) => x.done) && !finished) {
           finished = true;
           finishSoon(450, 'paint', idx, lv.precise ? { kind: 'precise', bonus: slips <= 2, mistakes: mistakes + slips } : { kind: 'careful', bonus: mistakes <= 2, mistakes });
@@ -1083,12 +1174,17 @@
       }
       upd();
     }
+    if (was) {
+      todo.forEach((p) => { if (was.d.includes(p.k)) { p.done = true; p.ratio = 1; } });
+      todo.forEach((p) => { if (todo.every((x) => x.done || x.key !== p.key)) pal.used(p.key); });
+      if (lv.precise) slipBox.querySelector('.big-num').textContent = slips;
+    }
     upd(); draw();
     f.instruct(lv.precise ? 'Maluj powoli i trzymaj się w liniach!' : 'Zamaluj palcem każdą część obrazka!',
       (lv.precise ? 'Maluj powoli i nie wyjeżdżaj za linie.' : 'Zamaluj palcem każdą część, tak jak na wzorze.') + ' Maluj od lewej do prawej, z góry na dół.');
     // podpowiedź kierunku na największej części: od lewej do prawej, z góry na dół
     const showDirection = () => {
-      const big = todo.slice().sort((a, b) => b.area - a.area)[0]; if (!big || !cv.clientWidth) return;
+      const big = todo.filter((p) => !p.done).sort((a, b) => b.area - a.area)[0]; if (!big || !cv.clientWidth) return;
       const sx = cv.clientWidth / vw, sy = cv.clientHeight / vh, ox = cv.offsetLeft, oy = cv.offsetTop;
       const [x0, y0, x1, y1] = big.box, w = (x1 - x0) * sx, h = (y1 - y0) * sy;
       // osobne kreski od lewej do prawej (bez ukośnych powrotów), rysowane po kolei
@@ -1143,7 +1239,8 @@
   }
 
   /* ---------- TRYB 4: swobodne malowanie ---------- */
-  function playFree(lv, idx) {
+  /* resume: rysunek z galerii ({ id, layer }), który Leon chce dokończyć */
+  function playFree(lv, idx, resume) {
     const sc = lv.blank ? null : SCHEMES[lv.scheme], pic = sc ? PICTURES[sc.pic] : { vb: [600, 400], parts: [], decor: [] }, [vw, vh] = pic.vb, ink = getInk(lv.theme), S = 2;
     const f = frame('free', lv, 'Bez zasad');
     let brush = SIZES[1], tool = 'brush';
@@ -1151,7 +1248,7 @@
     const sizes = sizeTools((w) => { brush = w; if (tool !== 'eraser') setTool('brush'); }); tp.append(sizes.node);
     const row = el(`<div class="tools"><button class="tool" data-t="eraser" aria-label="Gumka">${IC.eraser}</button><button class="tool" data-t="undo" aria-label="Cofnij">${IC.undo}</button><button class="tool" data-t="clear" aria-label="Wyczyść">${IC.trash}</button></div>`);
     tp.append(row);
-    const sp = el(`<div class="panel"><div class="panel-title">Pieczątki</div><div class="tools"><button class="tool" data-t="star" aria-label="Gwiazdka">${IC.star}</button><button class="tool" data-t="paw" aria-label="Łapa dinozaura">${IC.paw}</button><button class="tool" data-t="heart" aria-label="Serce">${IC.heart}</button></div></div>`);
+    const sp = el(`<div class="panel"><div class="panel-title">Pieczątki</div><div class="tools"><button class="tool" data-t="star" aria-label="Gwiazdka">${IC.star}</button><button class="tool" data-t="paw" aria-label="Łapa dinozaura">${IC.paw}</button><button class="tool" data-t="heart" aria-label="Serce">${IC.heart}</button><button class="tool pic" data-t="auto" aria-label="Auto">${pictureSVG(SCHEMES.auto1)}</button><button class="tool pic" data-t="dino" aria-label="Dinozaur">${pictureSVG(SCHEMES.stego1, { skip: ['egg', 'eggspots'] })}</button></div></div>`);
     const doneBtn = el('<button class="wide-btn">Gotowe! Zapisz</button>');
     f.side.append(tp, sp, doneBtn);
     const pal = palette(f.tray, FREE_COLORS, false, () => { if (tool === 'eraser') setTool('brush'); });
@@ -1160,6 +1257,7 @@
     const cv = paper.querySelector('.paint'), g = cv.getContext('2d', { willReadFrequently: true }), lcv = paper.querySelector('.lines'), lg = lcv.getContext('2d');
     lg.drawImage(outlineCanvas(pic, ink, S), 0, 0);
     g.setTransform(S, 0, 0, S, 0, 0); g.lineCap = 'round'; g.lineJoin = 'round';
+    if (resume) { const im = new Image(); im.onload = () => { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-over'; g.drawImage(im, 0, 0, cv.width, cv.height); g.restore(); }; im.src = resume.layer; }
     const hist = [];
     const snap = () => { hist.push(g.getImageData(0, 0, cv.width, cv.height)); if (hist.length > 10) hist.shift(); };
     function setTool(t) {
@@ -1177,7 +1275,14 @@
       g.globalCompositeOperation = 'source-over'; g.fillStyle = col; const r = 16 + brush * 0.6; g.beginPath();
       if (kind === 'star') { for (let i = 0; i < 10; i++) { const a = Math.PI / 5 * i - Math.PI / 2, rr = i % 2 ? r * 0.45 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fill(); }
       else if (kind === 'heart') { g.moveTo(x, y + r * 0.9); g.bezierCurveTo(x - r * 1.6, y - r * 0.2, x - r * 0.7, y - r * 1.2, x, y - r * 0.4); g.bezierCurveTo(x + r * 0.7, y - r * 1.2, x + r * 1.6, y - r * 0.2, x, y + r * 0.9); g.fill(); }
-      else { g.ellipse(x, y + r * 0.3, r * 0.65, r * 0.55, 0, 0, 7); g.fill(); [[-0.7, -0.4], [0, -0.8], [0.7, -0.4]].forEach((o) => { g.beginPath(); g.arc(x + o[0] * r, y + o[1] * r, r * 0.28, 0, 7); g.fill(); }); }
+      else if (kind === 'auto' || kind === 'dino') {
+        // cały obrazek, a jego główna część w wybranym kolorze
+        const sc2 = kind === 'auto' ? SCHEMES.auto1 : SCHEMES.stego1, p2 = PICTURES[sc2.pic], k = r * 4.4 / p2.vb[0];
+        g.save(); g.translate(x - p2.vb[0] * k / 2, y - p2.vb[1] * k / 2); g.scale(k, k); g.lineWidth = 9; g.strokeStyle = ink;
+        p2.parts.filter((p) => !/^egg/.test(p.k)).forEach((p) => { const d = new Path2D(p.d); g.fillStyle = p.k === 'body' ? col : hex(sc2.map[p.k]); g.fill(d, p.rule || 'nonzero'); g.stroke(d); });
+        g.fillStyle = ink; p2.decor.forEach((d) => { g.beginPath(); g.arc(d[0], d[1], d[2], 0, 7); g.fill(); });
+        g.restore();
+      } else { g.ellipse(x, y + r * 0.3, r * 0.65, r * 0.55, 0, 0, 7); g.fill(); [[-0.7, -0.4], [0, -0.8], [0.7, -0.4]].forEach((o) => { g.beginPath(); g.arc(x + o[0] * r, y + o[1] * r, r * 0.28, 0, 7); g.fill(); }); }
     }
     const pt = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * vw, (e.clientY - r.top) / r.height * vh]; };
     // Linia jest wygładzana (krzywe przez środki odcinków), a rysik Apple Pencil maluje grubiej przy mocniejszym nacisku.
@@ -1196,7 +1301,7 @@
         else return; // drugi palec lub dłoń są ignorowane
       }
       const [x, y] = pt(e); snap(); touched = true; erasing = tool === 'eraser' || eraserTip(e);
-      if (!erasing && (tool === 'star' || tool === 'paw' || tool === 'heart')) { stamp(tool, x, y, hex(pal.key)); sfx.ok(); return; }
+      if (!erasing && tool !== 'brush' && tool !== 'eraser') { stamp(tool, x, y, hex(pal.key)); sfx.ok(); return; }
       try { cv.setPointerCapture(e.pointerId); } catch (x2) { /* nic */ }
       activeType = e.pointerType;
       g.globalCompositeOperation = erasing ? 'destination-out' : 'source-over';
@@ -1227,10 +1332,13 @@
       const out = document.createElement('canvas'); out.width = vw; out.height = vh; const o = out.getContext('2d');
       o.fillStyle = '#ffffff'; o.fillRect(0, 0, vw, vh); o.drawImage(cv, 0, 0, vw, vh); o.drawImage(lcv, 0, 0, vw, vh);
       saved = true;
-      return gallery.add(out.toDataURL('image/jpeg', 0.82), levelName(lv)).then(() => noteDay(0, 0, 1));
+      const rec = { img: out.toDataURL('image/jpeg', 0.82), name: levelName(lv), level: lv.id, layer: cv.toDataURL('image/png') };
+      if (resume) return gallery.put(Object.assign({ id: resume.id }, rec));
+      return gallery.add(rec).then(() => noteDay(0, 0, 1));
     };
     doneBtn.onclick = () => {
       if (saved) return;
+      if (resume && !touched) { showGallery(); return; } // nic nowego: rysunek już jest w galerii
       if (empty()) { sfx.soft(); const t = 'Tu jeszcze nic nie ma. Namaluj coś, a potem stuknij Gotowe.'; f.say(t); speak(t); return; }
       const id = screenId;
       const end2 = (ok) => { if (id === screenId) finish('free', idx, {
@@ -1245,15 +1353,29 @@
       const nextScreen = screenId + 1;
       store().then(() => { if (screenId === nextScreen) speak('Zapisałem Twój obrazek.'); }).catch(() => {});
     };
-    f.setProgress('Zabawa'); setTool('brush'); f.instruct('Maluj, jak chcesz!');
+    f.setProgress('Zabawa'); setTool('brush'); f.instruct(resume ? 'Dokończ swój rysunek!' : 'Maluj, jak chcesz!');
   }
 
   /* ---------- Moje obrazki ---------- */
+  /* Obrazek jako plik. Na iPadzie okno udostępniania ma „Zachowaj obraz” (do Zdjęć) i „Drukuj”. */
+  function pictureFile(it) {
+    const [head, data] = it.img.split(','), bin = atob(data), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+    return new File([a], `leon-${dayKey(it.date)}.jpg`, { type: head.match(/:(.*?);/)[1] });
+  }
+  const shareable = (it) => { try { return !!(navigator.canShare && matchMedia('(pointer: coarse)').matches && navigator.canShare({ files: [pictureFile(it)] })); } catch (e) { return false; } };
+  function savePicture(it, share) {
+    const file = pictureFile(it);
+    if (share) { navigator.share({ files: [file] }).catch(() => {}); return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+  function printPicture(it) {
+    const p = el('<img class="print-only" alt="">'); p.onload = () => { window.print(); setTimeout(() => p.remove(), 1000); }; p.src = it.img; document.body.append(p);
+  }
   // Usuwanie jest tylko dla rodzica: ten sam ekran otwarty z panelu rodzica.
   function showGallery(parent) {
     parent = parent === true;
     const s = el('<div class="screen"></div>');
-    s.append(bar(parent ? 'Usuwanie obrazków' : 'Moje obrazki', parent ? showParent : showMenu));
+    s.append(bar(parent ? 'Obrazki Leona' : 'Moje obrazki', parent ? showParent : showMenu));
     const list = el('<div class="levels gallery"></div>'); s.append(list);
     show(s, 'warsztat');
     gallery.all().then((items) => {
@@ -1265,7 +1387,14 @@
         c.onclick = () => {
           sfx.pick();
           const big = el('<img class="pic-big" alt="">'); big.src = it.img;
-          notice(it.name || 'Mój obrazek', [{ label: 'Zamknij', primary: true }].concat(parent ? [{ label: 'Usuń', action: () => notice('Usunąć ten obrazek? Tego nie da się cofnąć.', [{ label: 'Nie', primary: true }, { label: 'Tak, usuń', action: () => gallery.del(it.id).then(() => showGallery(true)) }]) }] : []), big);
+          const at = LEVELS.free.findIndex((l) => l.id === it.level), btns = [{ label: 'Zamknij', primary: parent || at < 0 }];
+          if (parent) {
+            // zapis i druk są u rodzica: okno udostępniania prowadzi poza grę
+            const share = shareable(it); btns.push({ label: share ? 'Zapisz lub wydrukuj' : 'Zapisz', action: () => savePicture(it, share) });
+            if (!share) btns.push({ label: 'Wydrukuj', action: () => printPicture(it) });
+            btns.push({ label: 'Usuń', action: () => notice('Usunąć ten obrazek? Tego nie da się cofnąć.', [{ label: 'Nie', primary: true }, { label: 'Tak, usuń', action: () => gallery.del(it.id).then(() => showGallery(true)) }]) });
+          } else if (at >= 0 && it.layer) btns.unshift({ label: 'Dokończ', primary: true, action: () => play('free', at, { id: it.id, layer: it.layer }) });
+          notice(it.name || 'Mój obrazek', btns, big);
           if (!parent) speak('Opowiedz, co tu namalowałeś!');
         };
         list.append(c);
@@ -1275,6 +1404,7 @@
 
   /* ---------- panel rodzica ---------- */
   function showParent() {
+    endGame();
     const s = el('<div class="screen"></div>');
     s.append(bar('Panel rodzica', showMenu));
     const box = el('<div class="scroll parent"></div>'); s.append(box);
@@ -1287,6 +1417,21 @@
     };
     const s1 = sec('Dzisiaj');
     s1.append(el(`<div class="prow"><div>Ukończone poziomy: <b>${d.levels}</b> · gwiazdki: <b>${d.stars}</b> · obrazki: <b>${d.pictures}</b> · obecna sesja: <b>${mins} min</b></div></div>`));
+    // ostatnie 7 dni: czas, ukończone i przerwane poziomy, a niżej poziomy, w których potrzebne były podpowiedzi
+    const s7 = sec('Ostatnie 7 dni'), st7 = stats(), sum7 = {};
+    Object.keys(st7.days).filter((k) => k > dayKey(Date.now() - 7 * DAY)).forEach((k) => Object.entries(st7.days[k]).forEach(([m, x]) => { const y = sum7[m] = sum7[m] || { s: 0, d: 0, u: 0 }; y.s += x.s; y.d += x.d; y.u += x.u; }));
+    const rows7 = MODES.filter((m) => sum7[m.id]).sort((x, y) => sum7[y.id].s - sum7[x.id].s), most = rows7.length ? Math.max(1, sum7[rows7[0].id].s) : 1;
+    if (!rows7.length) s7.append(el('<div class="prow"><div>Tu pojawi się, w co Leon gra najchętniej i gdzie potrzebuje podpowiedzi. Zagrajcie w kilka poziomów.</div></div>'));
+    else {
+      const t7 = el('<table class="ptable stats"><tr><th>Tryb</th><th>Czas gry</th><th>Ukończone</th><th>Przerwane</th></tr></table>');
+      rows7.forEach((m) => { const x = sum7[m.id], mn = Math.round(x.s / 60), tr = el(`<tr><td></td><td><span class="tbar"><i style="width:${Math.round(x.s / most * 100)}%"></i></span> ${mn < 1 ? 'poniżej 1' : mn} min</td><td>${x.d}</td><td>${x.u}</td></tr>`); tr.firstChild.textContent = m.name; t7.append(tr); });
+      s7.append(t7);
+      const hard = Object.entries(st7.help).filter(([, h]) => h.h > 0 && MODES.some((m) => m.id === h.m)).sort(([, x], [, y]) => y.h - x.h || y.t - x.t).slice(0, 6);
+      const box7 = el('<div class="prow"><div class="plabel">Gdzie Leon potrzebował podpowiedzi (ostatnie 30 dni)</div><ul class="phelp"></ul></div>');
+      hard.forEach(([id, h]) => { const lv = LEVELS[h.m].find((l) => l.id === id); if (!lv) return; const li = el('<li></li>'); li.textContent = `${MODES.find((m) => m.id === h.m).name}: ${levelName(lv)} (${h.h} z ${h.n} ${h.n === 1 ? 'ukończenia' : 'ukończeń'})`; box7.querySelector('ul').append(li); });
+      if (!hard.length) box7.querySelector('ul').replaceWith(el('<div>Na razie nigdzie.</div>'));
+      s7.append(box7);
+    }
     const s2 = sec('Postępy w trybach');
     const tbl = el('<table class="ptable"><tr><th>Tryb</th><th>Ukończone poziomy</th><th>Gwiazdki</th></tr></table>');
     MODES.filter((m) => m.id !== 'free').forEach((m) => {
@@ -1330,7 +1475,7 @@
       { label: 'Nie', primary: true },
       { label: 'Tak, wyczyść', action: () => { Object.keys(progress).forEach((k) => delete progress[k]); save('leon-postepy', progress); notice('Gotowe! Postępy zostały wyczyszczone.'); } }
     ]));
-    btn('Usuń wybrane obrazki', () => showGallery(true));
+    btn('Obrazki: zapisz, wydrukuj, usuń', () => showGallery(true));
     btn('Usuń wszystkie obrazki', () => notice('Usunąć wszystkie obrazki z galerii? Tego nie da się cofnąć.', [
       { label: 'Nie', primary: true },
       { label: 'Tak, usuń', action: () => gallery.clear().then(() => notice('Galeria jest pusta.')).catch(() => {}) }
@@ -1349,6 +1494,7 @@
     screen: (id, fn) => { SCREENS[id] = fn; }, thumb: (id, fn) => { THUMBS[id] = fn; }, panel: (fn) => { PANEL.push(fn); },
     showParent, showNode: (node, theme) => show(node, theme),
     onLeave: (fn) => { const prev = cleanup; cleanup = () => { fn(); if (prev) prev(); }; },
+    stats, endGame, draft,
     clearStars: (id) => { delete progress[id]; save('leon-postepy', progress); },
     play, showMenu, showLevels // także dla testów automatycznych
   };
