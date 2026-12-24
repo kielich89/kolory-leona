@@ -12,3 +12,5 @@ Automatyczne przejście poziomów (tylko do rozwoju, gra tego nie ładuje).
 Każdy poziom ma się skończyć ekranem wygranej, bez błędów w konsoli. Test sprawdza też
 szybkie przeciąganie w mozaice i przeciąganie auta na parking.
 - `node tools/test/pointers.js` — rysik (dłoń ignorowana, gumka na końcu rysika), myszka (tylko lewy przycisk), przycisk „wstecz” i Esc.
+- `node tools/test/offline.js` — otwieranie gry przy błędzie serwera, wiszącym Wi-Fi i bez internetu oraz aktualizacja (ma własny serwer, port 8123).
+- `node tools/test/regresje.js` — błędy z audytu z grudnia 2026: szybkie stuknięcia, wyjście w trakcie, dwa palce naraz, ucięty głos, skróty na trasie. Lektor jest udawany, ale mówi tak długo jak prawdziwy. Jeden test: `node tools/test/regresje.js "trasa"`.
