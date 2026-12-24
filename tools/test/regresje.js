@@ -210,9 +210,9 @@ const T = {
   },
   'ekrany: liczenie po pomyłce można przerwać': async (p) => {
     await store(p, { 'leon-ustawienia': { maxNum: 20 } }); const id = await p.evaluate(() => LEVELS.count.find((l) => l.board === 'feed' && l.max > 10).id);
-    await play(p, 'count', id); await wait(300); const n = await p.evaluate(() => [...document.querySelectorAll('.leaves')].map((x) => x.children.length));
-    await p.locator('.dino-btn').nth(n[0] > n[1] ? 1 : 0).click(); await wait(800); await p.locator('.dino-btn').nth(n[0] > n[1] ? 0 : 1).click(); await wait(1700);
-    need(/2 \/ 3/.test(await p.locator('.side .big-num').first().textContent()), 'trzeba czekać do końca liczenia');
+    await play(p, 'count', id); await wait(300); await p.locator('.dino-btn:not([data-good])').click(); await wait(1200);
+    await tap(p, '.stage'); await wait(500); await p.locator('.dino-btn[data-good]').click(); await wait(500);
+    need(/^\D*1 /.test(await progress(p)), 'trzeba czekać do końca liczenia: ' + await progress(p));
   },
   'ekrany: panel kawałków, liczba aut i podobne farby': async (p) => {
     await play(p, 'mosaic', await p.evaluate(() => LEVELS.mosaic[0].id)); await wait(200); need(!await p.locator('.band-nav').isVisible(), 'panel „Kawałek 1 z 1”');
@@ -221,6 +221,49 @@ const T = {
     await p.locator('.big-ok').click(); await wait(600); await p.locator('.big-ok').click(); await wait(300);
     if (same - want > 1) need(!/Jedno/.test(await p.locator('.prompt').textContent()), 'zła liczba aut do wyprowadzenia');
     need(await p.evaluate(() => SCHEMES['tw-1f6f7'].colors.length) === 5, 'dwa takie same brązy w sankach');
+  },
+  'liczenie: zgadywanie nie daje trzeciej gwiazdki, a gra i tak się kończy': async (p) => {
+    // dwa razy zgaduje źle, potem odpowiada dobrze
+    await store(p, { 'leon-ustawienia': { voice: false } }); await play(p, 'count', 'l-garaz6'); const end = Date.now() + 90000; let bad = 0;
+    while (Date.now() < end && !await p.locator('.overlay .win').count()) {
+      if (await p.locator('.num-tile[data-good]:not(.good)').count()) await p.evaluate((wrong) => [...document.querySelectorAll('.num-tile')].find((x) => wrong !== !!x.dataset.good).click(), bad++ < 2);
+      await wait(1100); await p.locator('.stage').click({ position: { x: 8, y: 8 } }).catch(() => {}); await wait(300);
+    }
+    need(await p.locator('.overlay .win').count() === 1, 'poziom się nie kończy'); need(await p.evaluate(() => Leon.stars('l-garaz6')) === 2, 'gwiazdki: ' + await p.evaluate(() => Leon.stars('l-garaz6')));
+  },
+  'liczenie: szybkie stukanie auta parkuje je raz': async (p) => {
+    await play(p, 'count', 'l-przyjechaly'); await wait(400); const n = await p.locator('.car-btn').count(), lot = await p.locator('.lot .car-btn').count();
+    await p.evaluate(() => document.querySelectorAll('.road-area .car-btn').forEach((b) => { b.click(); b.click(); b.click(); })); await wait(900);
+    need(await p.locator('.car-btn').count() === n && await p.locator('.lot .car-btn').count() === n && n > lot, 'auta: ' + n);
+  },
+  'liczenie: po wyjściu z wyścigu, garażu i parady nic się nie odzywa': async (p) => {
+    for (const [id, sel] of [['l-tor10', '.pick-car .choice'], ['l-garaz6', null], ['l-parada-ab', '.choice'], ['l-odjechaly', '.lot .car-btn']]) {
+      await play(p, 'count', id); await wait(700); if (sel) await p.locator(sel).first().click({ force: true }); await wait(500);
+      if (id === 'l-tor10') { await p.locator('.wheel').click({ force: true }); await wait(300); }
+      await p.evaluate(() => Leon.showMenu()); await said(p); await wait(2600); const s = await said(p); need(!s.length, id + ': ' + JSON.stringify(s));
+    }
+  },
+  'głos: nagrany lektor mówi zamiast głosu urządzenia, a brakujące zdanie czyta urządzenie': async (p) => {
+    await store(p, { 'leon-ustawienia': { plVoice: 'ola' } });
+    await p.evaluate(() => { const N = AudioBufferSourceNode.prototype, st = N.start, sp = N.stop; window.__rec = []; N.start = function (...a) { if (this.buffer && this.buffer.duration > 0.2) window.__rec.push(this); return st.apply(this, a); }; N.stop = function (...a) { this.__cut = true; return sp.apply(this, a); }; });
+    await p.mouse.click(5, 5); await p.waitForFunction(() => Leon.recorded.state() > 1000, null, { timeout: 15000 });
+    const rec = () => p.evaluate(() => window.__rec.splice(0).map((n) => !!n.__cut)); await said(p);
+    await p.evaluate(() => Leon.speak('Brawo, Leon! Wybierz swoje auto!')); await wait(5000);
+    let r = await rec(); need(r.length === 2 && !r.includes(true) && !(await said(p)).length, 'dwa zdania po kolei: ' + JSON.stringify(r));
+    await p.evaluate(() => Leon.speak('Tego zdania nikt nie nagrał.')); await wait(200); need((await said(p)).length === 1 && !(await rec()).length, 'brak głosu zastępczego');
+    // inne imię: gra nagranie bez imienia; forma żeńska też jest nagrana
+    need(await p.evaluate(() => ['Brawo, Zosia! Wygrałaś wyścig!', 'Napisałaś to sama, Zosia!', 'Zaparkowałaś dwa.'].every((t) => Leon.recorded.find(t))), 'brak nagrań dla dziewczynki');
+    // nowa wypowiedź ucina poprzednią, wyjście z ekranu ucisza wszystko
+    await p.evaluate(() => Leon.speak('Zakręć kołem!')); await wait(300); await p.evaluate(() => Leon.speak('Jedź! Stukaj kolejne pola.')); await wait(300); await p.evaluate(() => Leon.showMenu()); await wait(2500);
+    r = await rec(); need(r.length === 2 && r[0] && r[1], 'głosy nakładają się: ' + JSON.stringify(r));
+    // liczenie na głos: każde słowo ma swój element, potem dalszy ciąg
+    const n = await p.evaluate(() => new Promise((ok) => { const at = []; Leon.speakList(['jeden', 'dwa', 'trzy'], (i) => at.push(i), () => ok(at.join())); })); need(n === '0,1,2', 'liczenie: ' + n);
+    // głos Maxa zostaje z urządzenia
+    await rec(); await said(p); await p.evaluate(() => new Promise((ok) => { Leon.speakSeq(['Jedno auto.', { en: 'One car!' }], { done: ok }); })); const s = await said(p); need(s.length === 1 && s[0].lang === 'en-US' && (await rec()).length === 1, 'Max: ' + JSON.stringify(s));
+  },
+  'głos: „Sam dobierz” nie pobiera nagrań poza iPadem i iPhonem': async (p) => {
+    const got = []; p.on('request', (r) => { if (r.url().includes('/glos/')) got.push(r.url()); }); await p.reload(); await p.mouse.click(5, 5); await wait(600);
+    need(!got.length && !await p.evaluate(() => Leon.recorded.wanted()), 'pobrano: ' + got.join());
   },
   'menu: „Graj dalej” idzie do następnego nieukończonego': async (p) => {
     await store(p, { 'leon-ostatni': { mode: 'tap', id: 't-auto1' }, 'leon-postepy': { 't-auto1': 3 } });

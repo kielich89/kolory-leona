@@ -236,7 +236,7 @@ const MODES = [
   { id: 'digits', name: 'Cyfry i liczby', desc: 'Pisz cyfry, licz auta', color: '#f2a20c' },
   { id: 'letters', name: 'Litery i słowa', desc: 'Pisz litery i pierwsze słowa', color: '#3f51b5' },
   { id: 'listen', name: 'Słuchaj i maluj', desc: 'Maluj to, co usłyszysz', color: '#0f9fb0' },
-  { id: 'count', name: 'Rytmy i liczenie', desc: 'Licz, parkuj, układaj', color: '#c2185b' }
+  { id: 'count', name: 'Rytmy i liczenie', desc: 'Licz, ścigaj się, układaj', color: '#c2185b' }
 ];
 const FREE_COLORS = ['red', 'orange', 'yellow', 'green', 'sky', 'blue', 'purple', 'pink', 'brown', 'black', 'grey', 'white'];
 /* Jak pomalowany obrazek ożywa na ekranie wygranej: temat → ruch, a niżej wyjątki dla pojedynczych obrazków.
@@ -310,7 +310,7 @@ const PRAISE = {
   precise: [`Pewna ręka, ${KID.name}! Prawie nie wyjeżdżał${G('eś', 'aś')}.`, `Malował${G('eś', 'aś')} powoli i dokładnie, ${KID.name}!`],
   trace: [`Równa jazda bez zatrzymywania, ${KID.name}!`, `Prowadził${G('eś', 'aś')} pewnie i spokojnie, ${KID.name}!`],
   write: [`Pisał${G('eś', 'aś')} płynnie, bez odrywania palca, ${KID.name}!`, `Pewna ręka, jak u ${G('ucznia', 'uczennicy')}, ${KID.name}!`, `Każda kreska we właściwą stronę, ${KID.name}!`],
-  listen: [`Uważnie słuchał${G('eś', 'aś')}, ${KID.name}!`, `Wszystko tak, jak mówiłem, ${KID.name}!`],
+  listen: [`Uważnie słuchał${G('eś', 'aś')}, ${KID.name}!`, `Wszystko dokładnie tak, jak w poleceniu, ${KID.name}!`],
   count: [`Dobrze policzone, ${KID.name}!`, `Ale z Ciebie ${G('matematyk', 'matematyczka')}, ${KID.name}!`],
   small: ['Świetnie!', 'Tak jest!', 'Dobrze!', 'Super!', 'Pięknie!', 'O to chodziło!']
 };
@@ -643,32 +643,54 @@ LEVELS.listen = LISTEN.map((l) => Object.assign({ theme: 'dzungla' }, l));
 
 /* ---------- Rytmy i liczenie ---------- */
 const COUNT_COLORS = ['red', 'blue', 'yellow', 'green'];
+/* Pięć zabaw (topic), w każdej kroki od łatwego do trudnego: step 1–6 to kropki na kaflu. Silnik: js/liczenie.js.
+   Stare identyfikatory poziomów zostały, żeby nie przepadły zdobyte gwiazdki. */
 LEVELS.count = [
-  { id: 'l-park5', name: 'Parking do 5', topic: 'Liczę do 10', board: 'park', max: 5 },
-  { id: 'l-parada-ab', name: 'Parada: dwa kolory', topic: 'Liczę do 10', board: 'parade', units: ['AB'] },
-  { id: 'l-liscie5', name: 'Liście do 5', topic: 'Liczę do 10', board: 'feed', max: 5 },
-  { id: 'l-park10', name: 'Parking do 10', topic: 'Liczę do 10', board: 'park', max: 10 },
-  { id: 'l-parada-abc', name: 'Parada: trzy kolory', topic: 'Liczę do 10', board: 'parade', units: ['ABC', 'AAB', 'ABB'] },
-  { id: 'l-liscie10', name: 'Liście do 10', topic: 'Liczę do 10', board: 'feed', max: 10 },
-  { id: 'l-duze-male', name: 'Duże i małe', topic: 'Sortowanie', board: 'park', sort: 'size' },
-  { id: 'l-dwie-cechy', name: 'Dwie cechy', topic: 'Sortowanie', board: 'park', sort: 'two' },
-  { id: 'l-parada-dino', name: 'Parada: auta i dinozaury', topic: 'Sortowanie', board: 'parade', units: ['AB', 'ABC', 'AAB'], kinds: true },
-  { id: 'l-liscie20', name: 'Liście do 20', topic: 'Liczę do 20', board: 'feed', max: 20, big: true },
-  { id: 'l-park20', name: 'Parking do 15', topic: 'Liczę do 20', board: 'park', max: 15, big: true },
-  /* parady obrazków z tematów: zwierzęta, kosmos, jedzenie, przyroda, sport */
-  { id: 'l-parada-owoce', name: 'Parada owoców', topic: 'Parady obrazków', board: 'parade', units: ['AB', 'ABC'], pics: Ws('jabłko, banan, gruszka, wiśnie') },
-  { id: 'l-parada-zoo', name: 'Parada w zoo', topic: 'Parady obrazków', board: 'parade', units: ['AB', 'AAB', 'ABB'], pics: Ws('lew, małpka, żyrafa, panda') },
-  { id: 'l-parada-kosmos', name: 'Parada w kosmosie', topic: 'Parady obrazków', board: 'parade', units: ['ABC', 'AAB', 'ABB'], pics: Ws('rakieta, planeta, księżyc, ufo') },
-  { id: 'l-parada-las', name: 'Parada w ogrodzie', topic: 'Parady obrazków', board: 'parade', units: ['AB', 'ABC', 'ABB'], pics: Ws('tulipan, słonecznik, ślimak, biedronka') },
-  { id: 'l-parada-sport', name: 'Parada sportowa', topic: 'Parady obrazków', board: 'parade', units: ['ABC', 'AAB', 'ABB'], pics: Ws('piłka, puchar, medal, rower') },
-  /* karmienie zwierzaków: więcej, mniej, tyle samo */
-  { id: 'l-marchewki', name: 'Marchewki do 5', topic: 'Karmienie zwierzaków', board: 'feed', max: 5,
-    feed: { a: Ws('królik, świnka'), food: WID('marchewka'), who: 'zwierzak', whoAcc: 'zwierzaka', whoDat: 'zwierzakom', gen: 'marchewek', acc: 'marchewkę', it: 'ją' } },
-  { id: 'l-banany', name: 'Banany do 10', topic: 'Karmienie zwierzaków', board: 'feed', max: 10,
-    feed: { a: Ws('małpka, miś'), food: WID('banan'), who: 'zwierzak', whoAcc: 'zwierzaka', whoDat: 'zwierzakom', gen: 'bananów', acc: 'banana', it: 'go' } },
-  { id: 'l-ser', name: 'Ser do 10', topic: 'Karmienie zwierzaków', board: 'feed', max: 10,
-    feed: { a: Ws('myszka, kotek'), food: WID('ser'), who: 'zwierzak', whoAcc: 'zwierzaka', whoDat: 'zwierzakom', gen: 'kawałków sera', acc: 'kawałek sera', it: 'go' } }
-].map((l) => Object.assign({ theme: 'warsztat' }, l));
+  /* parking na dziesięć miejsc: liczenie, sortowanie, dodawanie, odejmowanie, dopełnianie do 10 */
+  { id: 'l-park5', name: 'Policz do 5', topic: 'Parking', board: 'park', step: 1, max: 5 },
+  { id: 'l-park10', name: 'Policz do 10', topic: 'Parking', board: 'park', step: 2, diff: 2, max: 10 },
+  { id: 'l-duze-male', name: 'Duże i małe', topic: 'Parking', board: 'park', step: 2, sort: 'size' },
+  { id: 'l-dwie-cechy', name: 'Dwie cechy', topic: 'Parking', board: 'park', step: 3, sort: 'two' },
+  { id: 'l-przyjechaly', name: 'Przyjechały', topic: 'Parking', board: 'plus', step: 4, max: 10 },
+  { id: 'l-odjechaly', name: 'Odjechały', topic: 'Parking', board: 'minus', step: 5, max: 10 },
+  { id: 'l-brakuje', name: 'Ile brakuje?', topic: 'Parking', board: 'lack', step: 6, max: 10 },
+  { id: 'l-park20', name: 'Policz do 15', topic: 'Parking', board: 'park', step: 6, max: 15, big: true },
+  /* wyścig z dinozaurem po torze z liczbami. ask: 'land' = pokaż, gdzie staniesz; 'left' = ile pól do mety */
+  { id: 'l-tor5', name: 'Tor do 5', topic: 'Wyścig z dinozaurem', board: 'race', step: 1, len: 5, wheel: 2, races: 2 },
+  { id: 'l-tor10', name: 'Tor do 10', topic: 'Wyścig z dinozaurem', board: 'race', step: 2, diff: 2, len: 10, wheel: 2 },
+  { id: 'l-tor-kolo', name: 'Gdzie staniesz?', topic: 'Wyścig z dinozaurem', board: 'race', step: 3, len: 10, wheel: 3, ask: 'land' },
+  { id: 'l-tor-meta', name: 'Ile do mety?', topic: 'Wyścig z dinozaurem', board: 'race', step: 4, len: 10, wheel: 3, ask: 'left' },
+  { id: 'l-tor15', name: 'Tor do 15', topic: 'Wyścig z dinozaurem', board: 'race', step: 5, len: 15, wheel: 3, ask: 'land', big: true },
+  { id: 'l-tor20', name: 'Tor do 20', topic: 'Wyścig z dinozaurem', board: 'race', step: 6, len: 20, wheel: 4, ask: 'land', big: true },
+  /* brama otwiera się na chwilę: ile było aut? set: luz = gdziekolwiek, dice = jak na kostce, ten = rzędy po pięć, two = dwa garaże */
+  { id: 'l-garaz3', name: 'Do trzech', topic: 'Co w garażu?', board: 'peek', step: 1, min: 1, max: 3, set: 'luz' },
+  { id: 'l-garaz-kostka', name: 'Jak na kostce', topic: 'Co w garażu?', board: 'peek', step: 2, min: 2, max: 6, set: 'dice' },
+  { id: 'l-garaz6', name: 'Do sześciu', topic: 'Co w garażu?', board: 'peek', step: 3, min: 3, max: 6, set: 'luz' },
+  { id: 'l-garaz-piec', name: 'Pięć i jeszcze', topic: 'Co w garażu?', board: 'peek', step: 4, min: 5, max: 9, set: 'ten' },
+  { id: 'l-garaz10', name: 'Do dziesięciu', topic: 'Co w garażu?', board: 'peek', step: 5, min: 4, max: 10, set: 'ten' },
+  { id: 'l-garaz-dwa', name: 'Dwa garaże', topic: 'Co w garażu?', board: 'peek', step: 6, min: 3, max: 10, set: 'two' },
+  /* parady: next = kto dalej, bug = kto stoi w złym miejscu, mid = brakuje w środku, own = własna */
+  { id: 'l-parada-ab', name: 'Dwa kolory', topic: 'Parada', board: 'parade', step: 1, find: 'next', units: ['AB'] },
+  { id: 'l-parada-owoce', name: 'Parada owoców', topic: 'Parada', board: 'parade', step: 2, find: 'next', units: ['AB', 'AAB', 'ABB'], pics: Ws('jabłko, banan, gruszka, wiśnie') },
+  { id: 'l-parada-dino', name: 'Auta i dinozaury', topic: 'Parada', board: 'parade', step: 2, find: 'next', units: ['AAB', 'ABB'], kinds: true },
+  { id: 'l-parada-abc', name: 'Trzy kolory', topic: 'Parada', board: 'parade', step: 3, find: 'next', units: ['ABC'] },
+  { id: 'l-parada-zoo', name: 'Kto się pomylił?', topic: 'Parada', board: 'parade', step: 4, find: 'bug', units: ['AB', 'AAB', 'ABB'], pics: Ws('lew, małpka, żyrafa, panda') },
+  { id: 'l-parada-sport', name: 'Pomyłka w sporcie', topic: 'Parada', board: 'parade', step: 4, find: 'bug', units: ['ABC', 'AAB', 'ABB'], pics: Ws('piłka, puchar, medal, rower') },
+  { id: 'l-parada-las', name: 'Dziury w ogrodzie', topic: 'Parada', board: 'parade', step: 5, find: 'mid', units: ['AB', 'AAB', 'ABB'], pics: Ws('tulipan, słonecznik, ślimak, biedronka') },
+  { id: 'l-parada-kosmos', name: 'Dziury w kosmosie', topic: 'Parada', board: 'parade', step: 5, find: 'mid', units: ['ABC', 'AAB', 'ABB'], pics: Ws('rakieta, planeta, księżyc, ufo') },
+  { id: 'l-parada-wlasna', name: 'Twoja parada', topic: 'Parada', board: 'parade', step: 6, find: 'own' },
+  /* karmienie: more, less, equal, diff = o ile więcej, share = podziel po równo. Bez feed: dinozaury i liście */
+  { id: 'l-liscie5', name: 'Kto ma więcej?', topic: 'Karmienie', board: 'feed', step: 1, ask: ['more'], max: 5 },
+  { id: 'l-marchewki', name: 'Więcej czy mniej?', topic: 'Karmienie', board: 'feed', step: 2, ask: ['more', 'less'], max: 6,
+    feed: { a: Ws('królik, świnka'), food: WID('marchewka'), who: 'zwierzak', whoDat: 'zwierzakom', gen: 'marchewek', acc: 'marchewkę', pl: 'marchewki' } },
+  { id: 'l-banany', name: 'Tyle samo', topic: 'Karmienie', board: 'feed', step: 3, ask: ['equal'], max: 8,
+    feed: { a: Ws('małpka, miś'), food: WID('banan'), who: 'zwierzak', whoDat: 'zwierzakom', gen: 'bananów', acc: 'banana', pl: 'banany' } },
+  { id: 'l-liscie10', name: 'O ile więcej?', topic: 'Karmienie', board: 'feed', step: 4, ask: ['diff'], max: 10 },
+  { id: 'l-ser', name: 'Podziel po równo', topic: 'Karmienie', board: 'feed', step: 5, ask: ['share'], max: 10,
+    feed: { a: Ws('myszka, kotek'), food: WID('ser'), who: 'zwierzak', whoDat: 'zwierzakom', gen: 'kawałków sera', acc: 'kawałek sera', pl: 'kawałki sera' } },
+  { id: 'l-liscie20', name: 'Liście do 20', topic: 'Karmienie', board: 'feed', step: 6, ask: ['more', 'less', 'equal'], max: 20, big: true }
+/* diff: 1 = 3–4 lata, 2 = 5–6 lat, 3 = 7 lat i więcej; odejmowanie Leon już zna */
+].map((l) => Object.assign({ theme: 'warsztat', diff: l.board === 'minus' ? 2 : Math.ceil(l.step / 2) }, l));
 
 /* ---------- trudność: 1 łatwy (3–4 lata), 2 średni (5–6 lat), 3 trudny (7 lat i więcej) ----------
    Rodzic wybiera poziom osobno dla malowania, pisania i liczenia; widać poziomy o tej trudności i łatwiejsze.
@@ -690,7 +712,6 @@ function levelDiff(modeId, lv) {
       if (lv.kind === 'sound') return lv.odd || lv.rounds[0].t ? 3 : 2;
       if (lv.three || lv.topic === 'Jasne i ciemne') return 3;
       return ['s-auto', 's-stego', 's-syl-1', 's-mix-stego', 's-lab-1'].includes(lv.id) ? 1 : 2;
-    case 'count': return lv.max <= 5 || (lv.units && lv.units.join() === 'AB') ? 1 : lv.sort === 'two' ? 3 : 2;
     default: return 1;
   }
 }

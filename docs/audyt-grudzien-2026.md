@@ -2,7 +2,7 @@
 
 24 grudnia 2026 · Rafał Kieliszewski
 
-> **Status:** wszystkie 26 błędów poprawiono w [PR 14](https://github.com/kielich89/kolory-leona/pull/14) (wersja 25). Z 19 zadań gotowych jest 16, dwa są w budowie (17 i 18), a jedno czeka na Rafała (7). Konsylium było symulowane przez AI (Claude odgrywał osiem ról, w tym sceptyka) i nie zastępuje rozmowy z prawdziwym specjalistą.
+> **Status:** wszystkie 26 błędów poprawiono w [PR 14](https://github.com/kielich89/kolory-leona/pull/14) (wersja 25). Z 19 zadań gotowych jest 18, a jedno czeka na Rafała (7). Konsylium było symulowane przez AI (Claude odgrywał osiem ról, w tym sceptyka) i nie zastępuje rozmowy z prawdziwym specjalistą.
 
 Audyt objął wersję 19: 540 poziomów w 10 trybach. Automat przechodził wszystko bez błędu, bo stuka po kolei i czeka. Błędy wyszły dopiero przy zachowaniu dziecka: szybkie stukanie, wychodzenie w trakcie, dłoń oparta o ekran, słabe Wi-Fi.
 
@@ -26,8 +26,8 @@ Audyt objął wersję 19: 540 poziomów w 10 trybach. Automat przechodził wszys
 | 14 | Niedokończona mozaika i malowanie zapisują się same | wersja 27 |
 | 15 | Galeria: dokończ rysunek, zapisz do Zdjęć, wydrukuj; nowe farby i pieczątki | wersja 27 |
 | 16 | „Teraz sam”: pisanie bez śladu, bez oceniania | wersja 30 |
-| 17 | Dodawanie i odejmowanie do 10 | **w budowie**, razem z przebudową „Rytmów i liczenia” |
-| 18 | Widoczny poziom trudności, propozycja trudniejszego po trzech bezbłędnych | **w budowie**: poziom trudności na stronie startowej jest w wersji 35 ([PR 23](https://github.com/kielich89/kolory-leona/pull/23)), kropki i dopasowanie w liczeniu |
+| 17 | Dodawanie i odejmowanie do 10 | gotowe, wersja 37 ([PR 25](https://github.com/kielich89/kolory-leona/pull/25)), razem z przebudową „Rytmów i liczenia” |
+| 18 | Widoczny poziom trudności, propozycja trudniejszego po trzech bezbłędnych | gotowe: poziom trudności na stronie startowej (wersja 35, [PR 23](https://github.com/kielich89/kolory-leona/pull/23)), kropki, propozycja trudniejszego i dopasowanie liczb w „Rytmach i liczeniu” (wersja 37) |
 | 19 | Głos taty w zabawach w głoski, nagrywany w panelu rodzica | wersja 36; mikrofon i brzmienie trzeba jeszcze sprawdzić na prawdziwym iPadzie |
 
 ## Znalezione błędy
