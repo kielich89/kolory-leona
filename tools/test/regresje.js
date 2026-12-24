@@ -275,6 +275,32 @@ const T = {
       }
     }
   },
+  '„Teraz sam”: pusta kartka, zapis i pominięcie': async (p) => {
+    const trace = async (id) => { await play(p, 'digits', id); await wait(200); await p.evaluate(() => { // cały ślad prawdziwymi zdarzeniami wskaźnika
+      const svg = document.querySelector('svg.trace'), m = svg.getScreenCTM(); const send = (t, q) => { const d = new DOMPoint(q.x, q.y).matrixTransform(m); svg.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', button: 0, buttons: 1, clientX: d.x, clientY: d.y })); };
+      document.querySelectorAll('.trails path').forEach((q) => { const T = q.getTotalLength(); send('pointerdown', q.getPointAtLength(0)); for (let l = 8; l <= T + 8; l += 8) send('pointermove', q.getPointAtLength(l)); send('pointerup', q.getPointAtLength(T)); });
+    }); await p.waitForSelector('.solo', { timeout: 4000 }); };
+    const stroke = async (x) => { const b = await p.locator('.solo').boundingBox(); await p.mouse.move(b.x + b.width * x, b.y + 80); await p.mouse.down(); await p.mouse.move(b.x + b.width * x, b.y + 260, { steps: 6 }); await p.mouse.up(); };
+    const saved = () => p.evaluate(() => Leon.gallery.all().then((a) => a.filter((r) => r.solo).length));
+    await said(p); await trace('r-cyfra-1'); await wait(200); need((await said(p)).some((x) => /^Teraz sam!/.test(x.text)), 'brak polecenia');
+    need(await p.locator('.solo-ok').innerText() === 'Dalej', 'nie da się pominąć'); await stroke(.4); await stroke(.6); need(await p.locator('.solo .ink path').count() === 2, 'nie pisze');
+    await p.locator('.solo-btns .tool').click(); need(await p.locator('.solo .ink path').count() === 1, 'cofnij nie działa');
+    await p.locator('.solo-ok').click(); await p.waitForSelector('.win', { timeout: 20000 }); need(await p.locator('.paper-tip').count() === 1 && await saved() === 1, 'brak zapisu albo zachęty do kartki');
+    need((await said(p)).every((x) => !/^[A-ZĄĆĘŁŃÓŚŹŻ]\.?$/i.test(x.text)), 'goła litera');
+    // pominięcie: nic się nie zapisuje, a gwiazdki są
+    await trace('r-cyfra-0'); await p.locator('.solo-ok').click(); await p.waitForSelector('.win', { timeout: 15000 }); need(await saved() === 1 && await p.locator('.paper-tip').count() === 0, 'pusta kartka zapisana');
+    // wyjście w trakcie pisania: gwiazdki i kartka zostają
+    await trace('r-cyfra-7'); await stroke(.5); await p.evaluate(() => Leon.showMenu()); await wait(400); need(await saved() === 2 && await p.evaluate(() => Leon.stars('r-cyfra-7')) >= 2, 'wyjście gubi pismo');
+    await p.locator('#gal').click(); await wait(300); need(await p.locator('h2.topic').innerText() === 'Moje pisanie', 'brak działu w galerii');
+  },
+  '„Teraz sam”: rysik przejmuje od dłoni': async (p) => {
+    await play(p, 'letters', 'r-litera-L'); await wait(100);
+    await p.evaluate(() => { const svg = document.querySelector('svg.trace'), m = svg.getScreenCTM(); document.querySelectorAll('.trails path').forEach((q) => { const T = q.getTotalLength(); const send = (t, l) => { const z = q.getPointAtLength(l), d = new DOMPoint(z.x, z.y).matrixTransform(m); svg.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 1, pointerType: 'mouse', button: 0, buttons: 1, clientX: d.x, clientY: d.y })); }; send('pointerdown', 0); for (let l = 8; l <= T + 8; l += 8) send('pointermove', l); send('pointerup', T); }); });
+    await p.waitForSelector('.solo', { timeout: 4000 });
+    const n = await p.evaluate(() => { const s = document.querySelector('.solo'), b = s.getBoundingClientRect(), send = (t, id, type, x, y) => s.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: id, pointerType: type, button: 0, buttons: 1, clientX: b.x + x, clientY: b.y + y }));
+      send('pointerdown', 5, 'touch', 300, 300); send('pointermove', 5, 'touch', 320, 320); send('pointerdown', 6, 'pen', 100, 60); send('pointermove', 6, 'pen', 100, 200); send('pointermove', 5, 'touch', 400, 330); send('pointerup', 6, 'pen', 100, 200); send('pointerdown', 7, 'touch', 350, 300); return document.querySelectorAll('.solo .ink path').length; });
+    need(n === 1, 'zostało kresek: ' + n);
+  },
   'ekrany: telefon w pionie mieści się': async (p) => {
     await p.setViewportSize({ width: 412, height: 915 });
     for (const [m, id] of [['listen', 's-lab-4'], ['listen', 's-dwie-1'], ['mosaic', 'm-straz'], ['free', 'f-pusta'], ['tap', 't-tw-1f6a2'], ['count', 'l-parada-abc']]) {

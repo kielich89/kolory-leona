@@ -114,8 +114,13 @@ const PLAY = {
       await p.mouse.up(); await wait(50);
     }
   },
-  async digits(p) { await PLAY.trace(p); },
-  async letters(p) { await PLAY.trace(p); },
+  async digits(p) { await PLAY.trace(p); await PLAY.solo(p); },
+  async letters(p) { await PLAY.trace(p); await PLAY.solo(p); },
+  async solo(p) { // „Teraz sam”: jedna kreska na pustej kartce i „Gotowe!”
+    await p.waitForSelector('.solo'); const b = await p.locator('.solo').boundingBox();
+    await p.mouse.move(b.x + b.width * .4, b.y + b.height * .3); await p.mouse.down(); await p.mouse.move(b.x + b.width * .6, b.y + b.height * .7, { steps: 8 }); await p.mouse.up();
+    await tapSel(p, '.solo-ok');
+  },
   async listen(p, i) {
     const lv = await p.evaluate((i) => LEVELS.listen[i], i);
     const base = ['red', 'yellow', 'blue', 'white', 'black'];

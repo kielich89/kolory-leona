@@ -11,6 +11,56 @@
   /* ======================= TRASA PO ŚLADZIE ======================= */
   const TRAIL_COLORS = ['red', 'orange', 'yellow', 'green', 'blue', 'purple'];
   const STEP = 5;
+  /* „Teraz sam”: po śladzie Leon pisze to samo na pustej kartce, patrząc na wzór. Gra niczego nie ocenia, a krok można pominąć.
+     o: { f, svg, info, paths, w, color, idx }; done(napisane) po stuknięciu przycisku. */
+  function playSolo(lv, o, done) {
+    const { f, svg, info } = o, box = svg.querySelector('.trails').getBBox(), m = 40, NS = 'http://www.w3.org/2000/svg';
+    const PEN = Math.round(lv.w * 0.42), [top, base] = lv.lines;
+    const sheet = el(`<svg class="solo" viewBox="0 0 1000 600" role="img" aria-label="Pusta kartka"><rect width="1000" height="600" fill="#ffffff"/><g fill="none" stroke="#9db4d6" stroke-width="4"><path d="M20 ${base}H980"/><path d="M20 ${top}H980" stroke-dasharray="14 14"/></g><g class="ink" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="${PEN}"></g></svg>`);
+    const side = el(`<div class="panel solo-side"><div class="panel-title">Wzór</div><svg class="solo-pattern" aria-hidden="true" viewBox="${box.x - m} ${box.y - m} ${box.width + 2 * m} ${box.height + 2 * m}"><g fill="none" stroke="#1f2733" stroke-width="${PEN}" stroke-linecap="round" stroke-linejoin="round">${lv.paths.map((d) => `<path d="${d}"/>`).join('')}</g></svg>
+      <div class="solo-btns"><button class="tool" aria-label="Cofnij kreskę">${L.IC.undo}</button><button class="wide-btn solo-ok"></button></div></div>`);
+    const hidden = [svg, info, f.side.querySelector('.write-pic')].filter(Boolean); // wzór wystarczy, a na telefonie liczy się miejsce
+    hidden.forEach((x) => { x.style.display = 'none'; }); svg.after(sheet); info.after(side);
+    const ink = sheet.querySelector('.ink'), ok = side.querySelector('.solo-ok'), undo = side.querySelector('.tool');
+    let cur = null, id = null, type = '', closed = false, saved = false;
+    const wrote = () => [...ink.children].reduce((a, p) => a + p.getTotalLength(), 0) > 60; // przypadkowe dotknięcie to jeszcze nie pismo
+    const upd = () => { ok.textContent = wrote() ? 'Gotowe!' : 'Dalej'; ok.classList.toggle('ready', wrote()); undo.disabled = !ink.children.length; };
+    const point = (e) => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(sheet.getScreenCTM().inverse()); return [Math.max(0, Math.min(1000, p.x)), Math.max(0, Math.min(600, p.y))]; };
+    /* gładka linia: krzywe przez środki odcinków */
+    const smooth = (a) => { let d = `M${a[0]} ${a[1]}`; for (let j = 2; j < a.length; j += 2) d += j + 2 < a.length ? `Q${a[j]} ${a[j + 1]} ${((a[j] + a[j + 2]) / 2).toFixed(1)} ${((a[j + 1] + a[j + 3]) / 2).toFixed(1)}` : `L${a[j]} ${a[j + 1]}`; return d; };
+    const draw = () => cur.node.setAttribute('d', cur.a.length > 2 ? smooth(cur.a) : `M${cur.a[0]} ${cur.a[1]}h.1`);
+    const add = (e) => { const [x, y] = point(e), a = cur.a; if (Math.hypot(x - a[a.length - 2], y - a[a.length - 1]) >= 2) a.push(+x.toFixed(1), +y.toFixed(1)); };
+    const back = () => { if (ink.lastChild) ink.lastChild.remove(); cur = null; id = null; upd(); };
+    sheet.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); if (closed || !L.inputOk(e)) return;
+      if (e.pointerType === 'pen' && (e.button === 5 || (e.buttons & 32))) { back(); return; } // gumka na końcu rysika cofa kreskę
+      if (id !== null) { if (e.pointerType === 'pen' && type !== 'pen') back(); else return; } // rysik przejmuje od dłoni, a jej ślad znika
+      id = e.pointerId; type = e.pointerType; try { sheet.setPointerCapture(id); } catch (x) { /* nic */ }
+      const [x, y] = point(e), node = document.createElementNS(NS, 'path'); node.setAttribute('stroke', hex(o.color())); ink.append(node); cur = { node, a: [+x.toFixed(1), +y.toFixed(1)] }; draw();
+    });
+    sheet.addEventListener('pointermove', (e) => { if (!cur || e.pointerId !== id) return; const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : []; (evs.length ? evs : [e]).forEach(add); draw(); });
+    const up = (e) => { if (e.pointerId !== id) return; id = null; cur = null; upd(); };
+    sheet.addEventListener('pointerup', up); sheet.addEventListener('pointercancel', up);
+    undo.onclick = () => { sfx.pick(); back(); };
+    /* kartka trafia do „Moich obrazków” (na tym urządzeniu), także gdy Leon wyjdzie strzałką */
+    const store = () => {
+      if (saved || !wrote()) return; saved = true;
+      const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 800; c.height = 480; g.scale(0.8, 0.8);
+      g.fillStyle = '#ffffff'; g.fillRect(0, 0, 1000, 600); g.strokeStyle = '#9db4d6'; g.lineWidth = 4;
+      [[base, []], [top, [14, 14]]].forEach(([y, dash]) => { g.setLineDash(dash); g.beginPath(); g.moveTo(20, y); g.lineTo(980, y); g.stroke(); });
+      g.setLineDash([]); g.lineCap = g.lineJoin = 'round'; g.lineWidth = PEN;
+      [...ink.children].forEach((p) => { g.strokeStyle = p.getAttribute('stroke'); g.stroke(new Path2D(p.getAttribute('d'))); });
+      L.gallery.add({ img: c.toDataURL('image/jpeg', 0.82), name: L.levelName(lv), level: lv.id, solo: true }).catch(() => {});
+    };
+    L.onLeave(store);
+    ok.onclick = () => {
+      if (closed) return; closed = true; const w = wrote(); sfx.pick(); store(); undo.disabled = ok.disabled = true;
+      const end = () => { sheet.remove(); side.remove(); hidden.forEach((x) => { x.style.display = ''; }); done(w); };
+      if (!w) { end(); return; }
+      const t = 'Napisałeś to sam, Leon! Porównaj ze wzorem. Co wyszło ci najlepiej?'; side.classList.add('compare'); sfx.ok(); f.say(t); speak(t); after(end, 4600);
+    };
+    upd(); f.instruct('Teraz sam! Napisz to jeszcze raz.', 'Teraz sam! Droga zniknęła. Napisz to jeszcze raz i patrz na wzór.');
+  }
   /* modeId: 'trace' (trasy), 'digits' (cyfry i liczby), 'letters' (litery i słowa) – ta sama mechanika śladu */
   function playTrace(lv, idx, modeId) {
     modeId = modeId || 'trace';
@@ -172,9 +222,14 @@
         if (write) {
           const t = lv.name2 || pick(['Pięknie napisane!', 'Ładnie napisane!', 'Wspaniale napisane!']);
           const res = { kind: 'write', bonus: stops === 0, mistakes: stops + Math.floor(strays / 3), text: t + ' Brawo, Leon!' };
-          let shown = false;
+          const firstTime = !L.stars(lv.id); let shown = false;
           L.onLeave(() => { if (!shown) L.award(modeId, idx, res); }); // napisane: gwiazdki są nawet, gdy Leon wyjdzie przed końcem
-          after(() => outro(() => { shown = true; L.finish(modeId, idx, res); }), 500);
+          f.say(t); // chwila na obejrzenie śladu, potem „Teraz sam”, a na końcu znaczenie (auta, słowa, sylaby)
+          after(() => playSolo(lv, { f, svg, info, color: () => pal.key }, (wrote) => {
+            // zachęta do ołówka: tylko za pierwszym razem, żeby nie była natrętna
+            if (wrote && firstTime) { const tip = 'Napisz to samo ołówkiem na kartce!'; res.extra = el(`<div class="paper-tip">${L.IC.brush}<span>${tip}</span></div>`); res.say = `${res.text} A teraz: ${tip.charAt(0).toLowerCase()}${tip.slice(1)}`; }
+            outro(() => { shown = true; L.finish(modeId, idx, res); });
+          }), 900);
           return;
         }
         const t = lv.name2 || (dino ? 'Dinozaur znalazł jajo!' : 'Auto zatankowane!'); // w przygodach name2 mówi, co się udało

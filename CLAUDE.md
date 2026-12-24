@@ -60,6 +60,11 @@ The game is a plain web app (PWA) that is added to the iPad home screen from Saf
 - **Free painting:** gallery records keep `level` and `layer` (paint without lines), so "Dokończ" updates the same picture. Saving to Photos and printing are in the parent gallery only.
 - **Parent statistics** (`leon-statystyki`): time, finished and interrupted levels for 7 days, levels that needed hints. On the device only.
 
+### „Teraz sam” (`playSolo` in `tryby-nowe.js`, asked for by Rafał 24 Dec 2026)
+
+- In `digits` and `letters`, order: trace → "Teraz sam" (the same sign on an empty sheet with writing lines, pattern beside it) → meaning (`outro`) → win. Stars depend only on the trace. **The game never judges the free writing**; the voice asks Leon to compare it with the pattern himself. An empty sheet can be skipped ("Dalej").
+- The sheet is saved to the gallery (`solo: true`, section "Moje pisanie"), also when Leon leaves with the back arrow. The first time a level is finished, the win screen suggests writing the same with a pencil on paper.
+
 ### Świat Leona (`js/swiat.js`, approved by Rafał 24 Dec 2026)
 
 - Two scenes, **Garaż** (14 vehicles) and **Dolina** (6 dinosaurs), opened from the picture card in the menu (`.menu-top`, beside "Graj dalej") and from the door on the win screen (`winDoor`). No points, shop or penalties; nothing ever disappears.
