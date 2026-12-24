@@ -195,7 +195,7 @@
     svg.addEventListener('pointerdown', (e) => {
       e.preventDefault(); if (done || !L.inputOk(e)) return;
       stopDemo();
-      if (active !== null) { if (e.pointerType === 'pen' && activeType !== 'pen') active = null; else return; } // rysik przejmuje od dłoni
+      if (active !== null) { if (e.pointerType === 'pen') active = null; else return; } // rysik przejmuje od dłoni
       activeType = e.pointerType;
       const [x, y] = pt(e); lastXY = null;
       if (dist(pts[si][i], x, y) < W * 0.95) {
