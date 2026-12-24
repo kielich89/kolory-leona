@@ -573,6 +573,15 @@
     const okBtn = el('<button class="wide-btn big-ok">Gotowe!</button>');
     f.side.append(roundBox, okBtn);
     let ri = 0, mistakes = 0, busy = false, onOk = null;
+    // Długie liczenie na głos po pomyłce można przerwać: dotknięcie dowolnego przycisku kończy je i od razu działa.
+    let skip = null;
+    const countAloud = (words, onEach, msg, end) => {
+      busy = true;
+      const free = () => { skip = null; busy = false; };
+      const stop = speakList(words, onEach, () => { free(); if (end) end(); const m = msg(); f.say(m); speak(m); });
+      skip = () => { stop(); free(); f.say(msg()); };
+    };
+    ['pointerdown', 'click'].forEach((ev) => f.screen.addEventListener(ev, (e) => { if (skip && e.target.closest('button')) skip(); }, true));
     okBtn.onclick = () => { if (!busy && onOk) { sfx.pick(); onOk(); } };
     const roundWon = () => {
       sfx.ok(); busy = true; ri++; f.say(pick(PRAISE.small));
@@ -597,7 +606,7 @@
         for (let j = 0; j < rnd(2, 3); j++) cars.push({ c: pick(COUNT_COLORS.filter((x) => x !== c)), big: true });
         text = `Zaparkuj ${n} ${autaWord(n, c)}.`; say = `Zaparkuj ${numSay(n)} ${autaWord(n, c)}.`;
         ok = (parked) => parked.length === n && parked.every((x) => x.c === c);
-        var why = (parked) => { const bad = parked.filter((x) => x.c !== c); if (bad.length) return [bad, `To auto ma inny kolor. Potrzebne są ${C_AUTA[c][0]} auta.`]; return [[], parked.length < n ? `Zaparkowałeś ${parked.length}. Potrzeba ${n}. Dodaj jeszcze.` : `Zaparkowałeś ${parked.length}. Potrzeba tylko ${n}. Jedno wyprowadź.`]; };
+        var why = (parked) => { const bad = parked.filter((x) => x.c !== c); if (bad.length) return [bad, `To auto ma inny kolor. Potrzebne są ${C_AUTA[c][0]} auta.`]; return [[], parked.length < n ? `Zaparkowałeś ${parked.length}. Potrzeba ${n}. Dodaj jeszcze.` : `Zaparkowałeś ${parked.length}. Potrzeba tylko ${n}. ${parked.length - n === 1 ? 'Jedno wyprowadź.' : `Wyprowadź ${NUM_WORDS[parked.length - n]}.`}`]; };
       } else {
         const big = Math.random() < 0.5, c = pick(COUNT_COLORS), two = lv.sort === 'two';
         const match = (x) => x.big === big && (!two || x.c === c);
@@ -665,11 +674,10 @@
       onOk = () => {
         const btns = parkedList(), parked = btns.map((b) => b._car);
         if (ok(parked)) { roundWon(); return; }
-        miss(); busy = true;
+        miss();
         const [bad, msg] = why(parked);
-        const end = () => { busy = false; bad.forEach((x) => { const b = btns[parked.indexOf(x)]; if (b) pulse(b); }); f.say(msg); speak(msg); };
-        if (!btns.length) { end(); return; }
-        speakList(btns.map((b, j) => NUM_WORDS[j + 1]), (j) => pulse(btns[j]), end);
+        if (!btns.length) { f.say(msg); speak(msg); return; }
+        countAloud(btns.map((b, j) => NUM_WORDS[j + 1]), (j) => pulse(btns[j]), () => msg, () => bad.forEach((x) => { const b = btns[parked.indexOf(x)]; if (b) pulse(b); }));
       };
     }
 
@@ -734,11 +742,10 @@
       };
       drawLeaves(0); drawLeaves(1);
       if (lv.max > 10) board.classList.add('dense');
-      const countBoth = (then) => {
-        busy = true;
+      const countBoth = (msg) => {
         const l0 = [...cols[0].querySelectorAll('.leaf-btn')], l1 = [...cols[1].querySelectorAll('.leaf-btn')];
         const words = l0.map((x, j) => NUM_WORDS[j + 1]).concat(l1.map((x, j) => NUM_WORDS[j + 1]));
-        speakList(words, (j) => pulse(j < l0.length ? l0[j] : l1[j - l0.length]), () => { busy = false; then(); });
+        countAloud(words, (j) => pulse(j < l0.length ? l0[j] : l1[j - l0.length]), msg);
       };
       if (q === 'equal') {
         okBtn.style.display = '';
@@ -746,7 +753,7 @@
         cols.forEach((col, s) => { col.querySelector('.dino-btn').onclick = () => { if (busy || cnt[s] >= 20) return; cnt[s]++; sfx.pick(); drawLeaves(s); speak(NUM_WORDS[cnt[s]]); }; });
         onOk = () => {
           if (cnt[0] === cnt[1]) { roundWon(); return; }
-          miss(); countBoth(() => { const t = `Ten ma ${cnt[0]}, a ten ${cnt[1]}. Jeszcze nie tyle samo.`; f.say(t); speak(t); });
+          miss(); countBoth(() => `Ten ma ${cnt[0]}, a ten ${cnt[1]}. Jeszcze nie tyle samo.`);
         };
       } else {
         okBtn.style.display = 'none'; onOk = null;
@@ -757,7 +764,7 @@
             if (busy) return;
             const right = q === 'more' ? (cnt[s] > cnt[1 - s]) : (cnt[s] < cnt[1 - s]);
             if (right) { pulse(col.querySelector('.dino-btn')); roundWon(); return; }
-            miss(); countBoth(() => { const t = `Ten ma ${cnt[0]}, a ten ma ${cnt[1]}. Który ma ${word}?`; f.say(t); speak(t); });
+            miss(); countBoth(() => `Ten ma ${cnt[0]}, a ten ma ${cnt[1]}. Który ma ${word}?`);
           };
         });
       }

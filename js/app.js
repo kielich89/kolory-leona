@@ -38,6 +38,23 @@
     const darkAt = base === 'fioletowy' || base === 'niebieski' ? 0.34 : 0.32;
     return (l >= 0.72 ? 'jasno' : l <= darkAt ? 'ciemno' : '') + base;
   }
+  /* Prawie takie same farby w obrazkach Twemoji (np. dwa brązy w sankach) stają się jedną farbą:
+     dziecko nie rozróżni ich na wzorze. Różnica liczona w przestrzeni Lab; plik z obrazkami jest generowany, dlatego łączymy je tutaj. */
+  const SAME_PAINT = 10;
+  function lab(c) {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.substr(i, 2), 16) / 255).map((u) => u <= 0.04045 ? u / 12.92 : Math.pow((u + 0.055) / 1.055, 2.4));
+    const [x, y, z] = [(0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047, 0.2126 * r + 0.7152 * g + 0.0722 * b, (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883].map((t) => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+    return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+  }
+  Object.keys(SCHEMES).filter((id) => id.startsWith('tw-')).forEach((id) => {
+    const sc = SCHEMES[id], keep = [], to = {};
+    sc.colors.forEach((c) => {
+      const same = keep.find((k) => Math.hypot(...lab(k).map((v, i) => v - lab(c)[i])) < SAME_PAINT);
+      if (same) to[c] = same; else keep.push(c);
+    });
+    if (keep.length === sc.colors.length || keep.length < 2) return;
+    sc.colors = keep; Object.keys(sc.map).forEach((k) => { sc.map[k] = to[sc.map[k]] || sc.map[k]; });
+  });
   /* Nazwy w bieżącej palecie: gdy dwie farby z jednej rodziny (np. dwa zielone) mają tę samą nazwę,
      rodzina dostaje nazwy według jasności (jasno-, zwykły, ciemno-), żeby podpowiedź wskazywała jedną farbę.
      Przy więcej niż trzech odcieniach zostają zwykłe nazwy (pomaga migająca farba). */
@@ -626,6 +643,7 @@
     return '';
   }
   const SCREENS = {}, THUMBS = {}, PANEL = []; // tryby z osobnych plików: własny ekran zamiast listy, miniatura, sekcja panelu rodzica
+  const listAt = {}; // tryb → miejsce na liście poziomów, do którego wracamy po grze
   function showLevels(modeId) {
     if (SCREENS[modeId]) { SCREENS[modeId](); return; }
     const mode = MODES.find((m) => m.id === modeId);
@@ -645,6 +663,8 @@
     });
     s.append(list);
     show(s, 'warsztat');
+    list.scrollTop = listAt[modeId] || 0;
+    list.addEventListener('scroll', () => { listAt[modeId] = list.scrollTop; });
   }
 
   /* ---------- wspólna rama gry ---------- */
@@ -764,7 +784,7 @@
       if (o.extraBtn) add(o.extraBtn[0], false, o.extraBtn[1]);
       if (next !== undefined) add('Dalej', true, () => play(modeId, next));
       add('Jeszcze raz', false, () => play(modeId, idx));
-      add('Menu', false, () => showLevels(modeId));
+      add('Menu', false, showMenu);
       sayEnd();
     }
     document.body.append(o2);
