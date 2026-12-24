@@ -21,13 +21,13 @@ Gra na iPada: kolorowanie, pisanie, słuchanie, liczenie i angielski. Powstała 
 | **Litery i słowa** | Piszesz palcem wielkie i małe litery oraz krótkie słowa, krojem uczonym w polskich szkołach. Obrazek podpowiada słowo, lektor czyta je sylabami. | moje imię (litery imienia dziecka i całe imię; około 330 imion jest pisanych łącznie, a inne litera obok litery), 24 małe litery, 23 wielkie litery, 16 słów pisanych łącznie, polskie znaki (8 liter i 6 słów) | kształt, kolejność i kierunek kresek pisma szkolnego, płynne łączenie liter, słuch fonemowy (pierwsza głoska), czytanie sylabami |
 | **Słuchaj i maluj** | Nie ma wzoru: lektor mówi, co pomalować. | jedno polecenie, dwa polecenia naraz, „gdzie to jest?” (nad, pod, z przodu), pierwsza głoska (też samogłoski i S/Z/Ż), dwie głoski naraz, „co nie pasuje?”, sylaby (klaskanie), mieszanie farb (też jasne, ciemne i z trzech kropli), „co wyjdzie?”, „z czego to?”, pracownia kolorów | rozumienie mowy i poleceń złożonych, pamięć słuchowa, słowa miejsca (nad, pod, obok), słuch fonemowy (pierwsza głoska, różnicowanie podobnych głosek), analiza sylabowa, przyczyna i skutek oraz przewidywanie (mieszanie farb) |
 | **Rytmy i liczenie** | Pięć zabaw z autami i dinozaurami, każda w sześciu stopniach trudności (kropki na kaflach). Na parkingu stoją auta pomalowane przez dziecko. | **Parking**: licz i sortuj auta, dodawaj („Przyjechały dwa. Ile jest teraz?”), odejmuj („Odjechały trzy”), sprawdź, ile brakuje do dziesięciu; **Wyścig z dinozaurem**: zakręć kołem i jedź tyle pól; **Co w garażu?**: brama otwiera się na chwilę, ile było aut?; **Parada**: dokończ rytm, znajdź pomyłkę, ułóż własną paradę; **Karmienie**: więcej, mniej, o ile więcej, podziel po równo | liczenie i przeliczanie, dodawanie i odejmowanie do 10, dopełnianie do dziesiątki, oś liczbowa, rozpoznawanie małych liczb bez przeliczania, porównywanie i dzielenie po równo, rytmy i ciągi, klasyfikacja według jednej i dwóch cech |
-| **Angielski z Maxem** | Ścieżka lekcji jak w Duolingo: dinozaur Max (zielony, w czerwonej czapce) mówi po angielsku (akcent amerykański), polski lektor tylko tłumaczy. Najpierw poznajesz 4 słowa, potem ich słuchasz i używasz. Bez mówienia do mikrofonu. | jednostki Hello! (dom), Colors (pracownia farb), Numbers (parking), Cars (warsztat), po 4 lekcje; poznaj, posłuchaj i wskaż, co powiesz?, pomaluj na kolor, daj Maxowi tyle aut, znajdź „the red car”; album „Moje słówka” | rozumienie ze słuchu, pierwsze słowa i zwroty (hello, thank you, kolory, liczby 1–10, pojazdy), szyk „red car”, liczba mnoga -s, powtórki rozłożone w czasie |
+| **Angielski z Maxem** | Ścieżka lekcji jak w Duolingo: dinozaur Max (zielony, w czerwonej czapce) mówi po angielsku (akcent amerykański), polski lektor tylko tłumaczy. Najpierw poznajesz nowe słowa (najwyżej 4 w lekcji), potem ich słuchasz i używasz. Bez mówienia do mikrofonu. | jednostki Hello! (dom), Colors (pracownia farb), Numbers (parking), Cars (warsztat), po 4 lekcje; poznaj, posłuchaj i wskaż, co powiesz?, pomaluj na kolor, daj Maxowi tyle aut, znajdź „the red car”; album „Moje słówka” | rozumienie ze słuchu, pierwsze słowa i zwroty (hello, thank you, kolory, liczby 1–10, pojazdy), szyk „red car”, liczba mnoga -s, powtórki rozłożone w czasie |
 
 **Teraz sam** (w „Cyfrach i liczbach” oraz „Literach i słowach”): po śladzie droga znika i dziecko pisze to samo na pustej kartce z liniami, patrząc na wzór. Gra tego nie ocenia. Kartki są w „Moich obrazkach”, w dziale „Moje pisanie”.
 
 **Mój świat** (karta z obrazkiem w menu): pojazdy pomalowane w „Stuknij i pomaluj” albo „Maluj palcem” wjeżdżają do garażu, a dinozaury do doliny, w swoich kolorach. Po stuknięciu jadą, lecą albo tupią. Białe obrazki czekają na pomalowanie: stuknięcie otwiera malowanie. Nie ma tu punktów ani kar i nic nie znika.
 
-Za ukończenie poziomu są zawsze **2 gwiazdki**, a trzecia to premia trybu (np. bez podglądania, bez odrywania palca, prawie bez pomyłek). Pomyłki nie odbierają gwiazdek: po drugiej pomyłce w tym samym miejscu mruga właściwa farba, po trzeciej lektor podpowiada kolor (na łatwym poziomie o jedną pomyłkę wcześniej). Pochwały mówią, co dziecko zrobiło dobrze („Dokładnie patrzyłeś na wzór, Leon!”).
+Za ukończenie poziomu są zawsze **2 gwiazdki** (oprócz wolnego malowania, które nie ma gwiazdek), a trzecia to premia trybu (np. bez podglądania, bez odrywania palca, prawie bez pomyłek). Pomyłki nie odbierają gwiazdek: po drugiej pomyłce w tym samym miejscu mruga właściwa farba, po trzeciej lektor podpowiada kolor (na łatwym poziomie o jedną pomyłkę wcześniej). Pochwały mówią, co dziecko zrobiło dobrze („Dokładnie patrzyłeś na wzór, Leon!”).
 
 ### Rytmy i liczenie: pięć zabaw
 
@@ -41,7 +41,7 @@ Kropki na kaflu (od jednej do sześciu) pokazują, jak trudny jest krok. Kroków
 | **Parada** | dwa kolory → owoce, auta i dinozaury → trzy kolory → kto się pomylił? → dziury w paradzie → własna parada (zadanie dla taty: zgadnąć, co dalej) |
 | **Karmienie** | kto ma więcej? → więcej czy mniej? → tyle samo → o ile więcej? → podziel po równo → liście do 20* |
 
-\* po włączeniu „Do 20” w panelu rodzica. Trudniejsze kroki są ukryte, gdy rodzic ustawił łatwy albo średni poziom liczenia.
+\* przy trudnym poziomie liczenia i liczbach „Do 20” w panelu rodzica. Trudniejsze kroki są ukryte, gdy rodzic ustawił łatwy albo średni poziom liczenia.
 
 - **Po pomyłce** gra liczy na głos i daje nowe liczby, więc zgadywanie się nie opłaca. Pokaz można przerwać stuknięciem.
 - **Liczby dopasowują się same:** rosną po rundach bez pomyłki, a po dwóch pomyłkach maleją po cichu.
@@ -98,7 +98,7 @@ Każda zmiana zapisuje się od razu, nie trzeba niczego zatwierdzać.
 
 **Ostatnie 7 dni.** W co dziecko gra i jak długo, ile poziomów ukończyło, a ile przerwało. Niżej lista poziomów, w których potrzebowało podpowiedzi (co najmniej 3 pomyłki, podglądanie wzoru albo polska podpowiedź w angielskim). Przerwa w stukaniu liczy się najwyżej jako 30 sekund. Dane zostają na urządzeniu: czas z 14 dni, podpowiedzi z 30 dni.
 
-**Dziecko i poziom trudności.** Imię, forma („zrobiłeś” albo „zrobiłaś”) i poziom. „Zmień imię lub poziom” otwiera tę samą stronę, co przy pierwszym uruchomieniu; gwiazdki i obrazki zostają.
+**Dziecko i poziom trudności.** Imię, forma („zrobiłeś” albo „zrobiłaś”) i poziom. „Zmień imię lub poziom” otwiera tę samą stronę, co przy pierwszym uruchomieniu; gwiazdki i obrazki zostają. Zmiana poziomu liczenia ustawia też na nowo „Do 10” albo „Do 20”, a zmiana poziomu malowania czas na zapamiętanie wzoru.
 
 **Postępy w trybach.** Tabela: dla każdego trybu (oprócz wolnego malowania) liczba ukończonych poziomów i zdobytych gwiazdek, np. „12 / 26” i „30 / 78”. Liczone są tylko poziomy, które są widoczne przy obecnych ustawieniach (poziom trudności i liczby do 20).
 
@@ -106,24 +106,22 @@ Każda zmiana zapisuje się od razu, nie trzeba niczego zatwierdzać.
 
 | Ustawienie | Możliwości | Domyślnie | Co robi |
 |---|---|---|---|
+| Wygląd gry | Zeszyt w kratkę, Kosmos, Plastelina, Klasyczny | Zeszyt w kratkę | Kolory, tło i czcionka całej gry (więcej w części „Wygląd gry”). Pierwsze trzy dziecko może też wybrać samo przyciskami „Wygląd” w menu; „Klasyczny” jest tylko w panelu rodzica. |
 | Lektor | włączony, wyłączony | włączony | Czyta polecenia i pochwały (dźwięki działają zawsze). Bez niego dziecko, które nie czyta, nie wie, co zrobić, a „Słuchaj i maluj” i angielski są nieme. Gdy lektor jest wyłączony, w menu pojawia się przycisk „Włącz lektora”. |
+| Polski głos | Sam dobierz, Ola, Tomek, Z urządzenia | Sam dobierz | „Sam dobierz”: na iPadzie i iPhonie nagrana Ola, na innych urządzeniach głos systemu. Po wyborze słychać próbkę, gdy tylko nagrania się pobiorą (około 21 MB na głos). Więcej w części [Lektor](#lektor). |
 | Długość zabawy | bez limitu, 15, 20, 30 min | 20 min | Po tym czasie, przy najbliższym ukończonym poziomie, zamiast „Dalej” pojawia się ziewający dinozaur: „Czas na przerwę! Pokaż tacie, co dziś zrobiłeś.” Przycisk „Pokaż tacie” otwiera podsumowanie dnia. Gra niczego nie blokuje: to łagodna propozycja, a jeśli dziecko gra dalej, dinozaur przypomni po 10 minutach. |
 | Kolory ze znakami | wyłączone, włączone | wyłączone | Na farbach, kafelkach mozaiki i na wzorach pojawiają się wzory (kropka, paski, krzyżyk, trójkąt, szachownica itp.), każdy kolor palety ma swój znak. Pomaga przy słabszym rozróżnianiu barw i uczy łączyć znak z kolorem. |
-| Wygląd gry | Zeszyt w kratkę, Kosmos, Plastelina, Klasyczny | Zeszyt w kratkę | Kolory, tło i czcionka całej gry (więcej w części „Wygląd gry”). Pierwsze trzy dziecko może też wybrać samo przyciskami „Wygląd” w menu; „Klasyczny” jest tylko w panelu rodzica. |
-| Liczby w trybach „Cyfry i liczby” oraz „Rytmy i liczenie” | do 10, do 20 | do 10 (przy trudnym poziomie liczenia: do 20) | „Do 20” odsłania poziomy z liczbami powyżej 10: liczby 12, 15, 17, 20, „14 rakiet” i „12 m” w „Cyfrach i liczbach” (6 poziomów) oraz „Policz do 15”, „Tor do 15”, „Tor do 20” i „Liście do 20” w „Rytmach i liczeniu” (4 poziomy). |
-| Polski głos | Sam dobierz, Ola, Tomek, Z urządzenia | Sam dobierz | „Sam dobierz”: na iPadzie i iPhonie nagrana Ola, na innych urządzeniach głos systemu. Po wyborze słychać próbkę, gdy tylko nagrania się pobiorą (około 21 MB na głos). Więcej w części [Lektor](#lektor). |
+| Liczby w trybach „Cyfry i liczby” oraz „Rytmy i liczenie” | do 10, do 20 | do 10 (przy trudnym poziomie liczenia: do 20) | „Do 20” odsłania poziomy z liczbami powyżej 10: liczby 12, 15, 17, 20, „14 rakiet” i „12 m” w „Cyfrach i liczbach” (6 poziomów) oraz „Policz do 15”, „Tor do 15”, „Tor do 20” i „Liście do 20” w „Rytmach i liczeniu” (4 poziomy, tylko przy trudnym poziomie liczenia). |
 
 **Widoczne tryby.** Przyciski z nazwami wszystkich 10 trybów; podświetlony tryb jest widoczny w menu. Stuknięcie ukrywa albo przywraca tryb, np. żeby na początek zostawić tylko dwa najprostsze. Ostatniego trybu nie da się ukryć. Ukrycie trybu nie kasuje jego gwiazdek.
-
-**To urządzenie.** Instrukcja instalacji gry dla tego urządzenia (iPad, Android, Windows, Chromebook) albo informacja, że gra jest już zainstalowana i działa bez internetu. W Chrome i Edge jest tu też przycisk **Zainstaluj grę na tym urządzeniu** (celowo tylko w panelu rodzica, nie w menu dziecka). Poniżej krótka informacja o rysiku, dłoni i gumce.
 
 **Angielski z Maxem:**
 
 | Ustawienie | Możliwości | Domyślnie | Co robi |
 |---|---|---|---|
-| Lektor w innych trybach | Polski, Słowa z kursu | Słowa z kursu | W malowaniu i mozaice Max mówi po angielsku tylko te nazwy kolorów i liczby, które dziecko już poznało w kursie. Reszta zostaje po polsku. Nie dotyczy cyfr, liter ani głosek. |
+| Lektor w innych trybach | Polski, Słowa z kursu (zalecane) | Słowa z kursu | W malowaniu i mozaice Max mówi po angielsku tylko te nazwy kolorów i liczby, które dziecko już poznało w kursie. Reszta zostaje po polsku. Nie dotyczy cyfr, liter ani głosek. |
 | Lekcje angielskiego | Po kolei, Wszystkie otwarte | Po kolei | Po kolei: następna lekcja otwiera się po ukończeniu poprzedniej. Jednostki z rzeczami, które dziecko już zna (kolory, liczby), można przeskoczyć. |
-| Głos Maxa | lista angielskich głosów urządzenia | najlepszy amerykański | Przycisk „Posłuchaj” odtwarza próbkę. Gdy urządzenie nie ma angielskiego głosu, panel mówi, gdzie go pobrać (iPad: Ustawienia → Dostępność → Treść mówiona → Głosy → Angielski (USA)). |
+| Głos Maxa | lista angielskich głosów urządzenia | najlepszy amerykański | Przycisk „Posłuchaj” odtwarza próbkę. Gdy urządzenie nie ma angielskiego głosu, panel mówi, gdzie go pobrać (iPad: Ustawienia → Dostępność → Czytaj i mów, a w starszych systemach Treść mówiona → Głosy → Angielski (USA)). |
 
 Pod ustawieniami jest lista poznanych słów (z przyciskiem odsłuchu, znaczeniem i stanem: nowe, ćwiczone, umie) i karty „Zróbcie razem” z zabawami na co dzień, w których dziecko mówi na głos do taty, a nie do mikrofonu. Słowa wracają w powtórkach po 1, 3, 7 i 14 dniach. Przycisk „Wyzeruj postęp angielskiego” (trzeba stuknąć dwa razy) usuwa poznane słowa i gwiazdki z lekcji.
 
@@ -134,11 +132,13 @@ Pod ustawieniami jest lista poznanych słów (z przyciskiem odsłuchu, znaczenie
 - **Drugi tablet albo telefon:** „Zapisz do pliku” i „Wczytaj z pliku” (`glos-taty.txt`).
 - Nagrania zostają na urządzeniu (IndexedDB `leon-tata`), gra ich nigdzie nie wysyła. Nie dodawaj pliku z nagraniami do tego repozytorium: jest publiczne.
 
+**To urządzenie.** Instrukcja instalacji gry dla tego urządzenia (iPad, Android, Windows, Chromebook) albo informacja, że gra jest już zainstalowana i działa bez internetu. W Chrome i Edge jest tu też przycisk **Zainstaluj grę na tym urządzeniu** (celowo tylko w panelu rodzica, nie w menu dziecka). Poniżej krótka informacja o rysiku, dłoni i gumce.
+
 **Inne:**
 
 - **Pokaż, jak trzymać rysik:** obrazek z chwytem trzema palcami. Pokazuje się sam przy pierwszym wejściu do „Maluj palcem”, tutaj można go wyświetlić jeszcze raz.
 - **Podsumowanie dnia:** ten sam ekran, który pokazuje dinozaur na koniec zabawy. Lektor czyta: „Dziś ukończyłeś 5 poziomów i zdobyłeś 12 gwiazdek. Brawo, Leon! Opowiesz tacie, co było najfajniejsze?”
-- **Wyczyść gwiazdki:** usuwa wszystkie zdobyte gwiazdki (po potwierdzeniu). Nie usuwa obrazków ani ustawień. Pojazdy i dinozaury w „Moim świecie” znów czekają białe, bo świat pokazuje ukończone poziomy.
+- **Wyczyść gwiazdki:** usuwa wszystkie zdobyte gwiazdki, także z lekcji angielskiego (po potwierdzeniu). Nie usuwa obrazków, ustawień ani poznanych angielskich słów. Pojazdy i dinozaury w „Moim świecie” znów czekają białe, bo świat pokazuje ukończone poziomy.
 - **Usuń wszystkie obrazki:** czyści galerię „Moje obrazki” (po potwierdzeniu).
 - **Obrazki: zapisz, wydrukuj, usuń:** otwiera galerię dla rodzica. Na tablecie „Zapisz lub wydrukuj” otwiera okno udostępniania (na iPadzie jest tam „Zachowaj obraz” do Zdjęć i „Drukuj”), na komputerze są osobne przyciski „Zapisz” i „Wydrukuj”. „Usuń” kasuje obrazek po potwierdzeniu. W zwykłej galerii w menu nie da się nic usunąć, więc dziecko nie skasuje obrazka przez pomyłkę.
 - **Wyczyść wszystko i zacznij od nowa:** usuwa imię, ustawienia, gwiazdki, obrazki, nagrania głosu taty i postępy w angielskim (po potwierdzeniu). Gra zaczyna się od strony startowej, np. dla innego dziecka.
@@ -174,7 +174,7 @@ Wszystko zostaje na tym urządzeniu, w tej przeglądarce. Gra nic nie wysyła, n
 Warto wiedzieć:
 
 - Na iPadzie gra dodana do ekranu początkowego ma **osobne dane** niż ta sama strona otwarta w Safari. Gwiazdki zdobyte w Safari nie pojawią się w ikonie na ekranie i odwrotnie.
-- Wyczyszczenie danych witryn w Safari (Ustawienia → Safari → Wyczyść historię i dane) albo usunięcie ikony gry kasuje gwiazdki, obrazki i nagrania głosu taty.
+- Wyczyszczenie danych Safari (Ustawienia → Aplikacje → Safari → Wymaż historię i dane witryn, a w starszych systemach Ustawienia → Safari) albo usunięcie ikony gry kasuje gwiazdki, obrazki i nagrania głosu taty.
 - Postępy nie przenoszą się między urządzeniami. Wyjątkiem są nagrania głosu taty: można je zapisać do pliku i wczytać na drugim urządzeniu.
 
 ## Obrazki i tematy
@@ -184,7 +184,7 @@ Warto wiedzieć:
 - 108 obrazków z Twemoji w 11 tematach popularnych wśród dzieci: pojazdy, dinozaury, maszyny i pociągi, kosmos, zwierzęta, ocean, bajki, piraci i statki, przyroda, jedzenie, sport.
 - Zagadki z tematów w pozostałych trybach: przygody na trasie (rakieta na Księżyc, myszka do sera, piłka do bramki…), liczenie owoców, gwiazdek i piłek po napisaniu cyfry, słowa do pisania (pies, ser, kiwi, rower, medal, kosmos…), głoski, sylaby i „Co nie pasuje?” z obrazkami z zoo, kuchni, kosmosu i sportu, parady obrazków i karmienie zwierzaków.
 
-Razem 606 poziomów: 54 mozaiki (w tym 14 „lustrzanych”), 117 poziomów „Stuknij i pomaluj” (w tym 5 „z pamięci”), 96 poziomów „Maluj palcem” (w tym 5 „precyzja”), 113 obrazków do wolnego malowania, 22 trasy po śladzie (10 z nich to przygody), 33 poziomy „Cyfry i liczby” (6 z nich po włączeniu „Do 20”), 82 poziomy „Litery i słowa”, 38 poziomów „Słuchaj i maluj”, 35 poziomów „Rytmy i liczenie” (4 po włączeniu „Do 20”) i 16 lekcji „Angielski z Maxem”.
+Razem 606 poziomów: 54 mozaiki (w tym 14 „lustrzanych”), 117 poziomów „Stuknij i pomaluj” (w tym 5 „z pamięci”), 96 poziomów „Maluj palcem” (w tym 5 „precyzja”), 113 poziomów wolnego malowania (112 obrazków i pusta kartka), 22 trasy po śladzie (10 z nich to przygody), 33 poziomy „Cyfry i liczby” (6 z nich po włączeniu „Do 20”), 82 poziomy „Litery i słowa”, 38 poziomów „Słuchaj i maluj”, 35 poziomów „Rytmy i liczenie” (4 z nich przy trudnym poziomie i „Do 20”) i 16 lekcji „Angielski z Maxem”. Wszystkie widać przy trudnym poziomie i liczbach „Do 20”; przy łatwiejszych poziomach część jest ukryta.
 
 ### Tematy do wizualizacji
 
@@ -294,7 +294,7 @@ Nagrany polski głos powstał modelem [Supertonic 3](https://github.com/superton
 
 ## TODO
 
-Stan na 24 grudnia 2026, wersja 37. Po zrobieniu zadania usuń je stąd i dopisz wersję w [historii](docs/historia.md).
+To jedyna lista otwartych zadań. Co jest w której wersji gry, opisuje [historia](docs/historia.md).
 
 ### Sprawdzić z Leonem i na urządzeniach
 
@@ -314,6 +314,9 @@ Stan na 24 grudnia 2026, wersja 37. Po zrobieniu zadania usuń je stąd i dopisz
 
 - [ ] „Drzewo” w zabawach w głoski jest przypisane do głoski „d”, a zaczyna się jak „dż”: zmienić albo usunąć z tych zabaw (`WORDS` w `js/data.js`).
 - [ ] Lektor: nagrać podsumowanie dnia. Zdanie z liczbami poziomów i gwiazdek czyta teraz na iPadzie głos urządzenia.
+- [ ] „Do 20” przy łatwym albo średnim poziomie liczenia nie odsłania czterech poziomów „Rytmów i liczenia” powyżej 10, bo mają też trudność 3 (`levelOn` w `js/app.js`). Zdecydować, czy ma odsłaniać.
+- [ ] Podpowiedź w panelu, gdzie pobrać głos Maxa: w nowych systemach iPada „Treść mówiona” nazywa się „Czytaj i mów” (`js/angielski.js`).
+- [ ] Opis gry w `manifest.webmanifest` mówi jeszcze „dla Leona”, a gra jest dla każdego dziecka.
 - [ ] Ciasne kafle menu na bardzo małych telefonach w poziomie.
 - [ ] Angielski: linijka w podsumowaniu dnia i pionowa droga lekcji na ekranie w pionie.
 
