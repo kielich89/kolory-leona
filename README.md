@@ -40,11 +40,21 @@ Polski lektor czyta polecenia i nazywa wybrane farby. Żółty przycisk z uchem 
 | Moje obrazki | galeria obrazków z wolnego malowania, przycisk „Dokończ” wraca do rysunku | poczucie dumy, rozmowa z rodzicem o pracy |
 | Przerwa i podsumowanie dnia | po ustalonym czasie dinozaur proponuje przerwę i pokazanie tacie wyników | samoregulacja, higiena czasu przed ekranem, rozmowa z dorosłym |
 
+## Pierwsze uruchomienie
+
+Przy pierwszym otwarciu gra pyta rodzica o trzy rzeczy:
+
+- **Imię dziecka.** Słychać je w pochwałach i widać w menu, a w „Literach i słowach” dziecko pisze swoje imię. Głośnik obok pola pozwala sprawdzić, jak lektor je wymawia.
+- **Jak lektor ma mówić:** „zrobiłeś” czy „zrobiłaś”.
+- **Poziom trudności:** łatwy (3–4 lata), średni (5–6 lat) albo trudny (7 lat i więcej). Można go też ustawić osobno dla malowania, pisania oraz liczenia i słuchania. Gra pokazuje poziomy o wybranej trudności i łatwiejsze.
+
+Wszystko można zmienić w panelu rodzica („Dziecko i poziom trudności”); gwiazdki i obrazki zostają. Żeby oddać grę innemu dziecku, wybierz tam „Wyczyść wszystko i zacznij od nowa”. Gra, która miała już zapisane postępy przed wersją 35, dalej jest grą Leona ze wszystkimi poziomami i o nic nie pyta. Na iPadzie najpierw dodaj grę do ekranu początkowego, bo ikona ma osobny zapis niż Safari.
+
 ## Dla rodzica
 
 ### Jak wejść do panelu rodzica
 
-W menu głównym **przytrzymaj napis „Cześć, Leon!” przez 3 sekundy** (napis lekko się zmienia, gdy trzymasz). Krótkie stuknięcie nic nie robi, więc dziecko raczej nie trafi tam przypadkiem. Strzałka w lewo na górze (albo systemowy przycisk „wstecz” i klawisz Esc) wraca do menu. Panelu nie chroni hasło.
+W menu głównym **przytrzymaj napis „Cześć, Leon!” (z imieniem dziecka) przez 3 sekundy** (napis lekko się zmienia, gdy trzymasz). Krótkie stuknięcie nic nie robi, więc dziecko raczej nie trafi tam przypadkiem. Strzałka w lewo na górze (albo systemowy przycisk „wstecz” i klawisz Esc) wraca do menu. Panelu nie chroni hasło.
 
 Każda zmiana zapisuje się od razu, nie trzeba niczego zatwierdzać.
 
