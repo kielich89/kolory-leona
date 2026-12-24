@@ -1325,19 +1325,28 @@
     const box = scrollableAt(e.target);
     if (!box || e.touches.length > 1 || (box.scrollHeight <= box.clientHeight && box.scrollWidth <= box.clientWidth)) e.preventDefault();
   }, { passive: false });
+  const pressed = new Map(); // dotyk → przycisk, na którym się zaczął
   document.addEventListener('touchstart', (e) => {
-    if (e.touches.length > 1) { e.preventDefault(); return; }
-    // stuknięcia w obszar gry nie mogą zaczynać zaznaczania, lupy ani gestów strony
-    if (e.target.closest && e.target.closest('.stage, .grid, .paper, .tray')) e.preventDefault();
+    // drugi palec (np. gdy dłoń leży na ekranie) i stuknięcia w obszar gry nie mogą zaczynać powiększania, zaznaczania, lupy ani gestów strony
+    if (!(e.touches.length > 1 || (e.target.closest && e.target.closest('.stage, .grid, .paper, .tray')))) return;
+    e.preventDefault();
+    // zablokowany dotyk nie daje kliknięcia, więc przycisk naciskamy sami, gdy palec się podniesie
+    for (const t of e.changedTouches) { const b = t.target.closest && t.target.closest('button'); if (b) pressed.set(t.identifier, { b, at: Date.now() }); }
   }, { passive: false });
   let lastTouchEnd = 0;
   document.addEventListener('touchend', (e) => { const now = Date.now(); if (now - lastTouchEnd < 350 && !(e.target.closest && e.target.closest('button'))) e.preventDefault(); lastTouchEnd = now; }, { passive: false });
   ['gesturestart', 'gesturechange', 'gestureend', 'dblclick', 'contextmenu', 'selectstart', 'dragstart'].forEach((ev) => document.addEventListener(ev, (e) => e.preventDefault(), { passive: false }));
-  // Na ekranie gry przyciski w zasobniku i na scenie nadal muszą działać mimo preventDefault na touchstart:
+  // Przycisk działa tylko wtedy, gdy palec podnosi się nad nim (z małym zapasem), a w tym czasie nie pracował rysik (wtedy to dłoń).
   document.addEventListener('touchend', (e) => {
-    const b = e.target.closest && e.target.closest('.tray button, .stage button');
-    if (b && e.changedTouches.length === 1) { e.preventDefault(); b.click(); }
+    for (const t of e.changedTouches) {
+      const p = pressed.get(t.identifier); if (!p) continue;
+      pressed.delete(t.identifier); if (e.cancelable) e.preventDefault();
+      const r = p.b.getBoundingClientRect(), M = 14;
+      const over = t.clientX > r.left - M && t.clientX < r.right + M && t.clientY > r.top - M && t.clientY < r.bottom + M;
+      if (over && p.b.isConnected && penAt < p.at - 700) p.b.click();
+    }
   }, { passive: false });
+  document.addEventListener('touchcancel', (e) => { for (const t of e.changedTouches) pressed.delete(t.identifier); });
   // Menu startuje, gdy załadują się też tryby z osobnych plików.
   document.addEventListener('DOMContentLoaded', showMenu);
 })();

@@ -137,13 +137,32 @@
     const dist = (p, x, y) => Math.hypot(p.x - x, p.y - y);
     // Auto jedzie za palcem. Gdy palec jest szybszy, ale wciąż na drodze, auto go dogania (bez kary).
     // "Poza drogą" jest tylko wtedy, gdy palec naprawdę zjechał z drogi.
-    function advance(x, y) {
-      const arr = pts[si], look = Math.ceil(W * 2.2 / STEP), far = Math.ceil(W * 9 / STEP); let best = i, bd = 1e9;
-      for (let j = Math.max(0, i - look); j <= Math.min(arr.length - 1, i + far); j++) { const d = dist(arr[j], x, y); if (d < bd) { bd = d; best = j; } }
+    // head = miejsce na drodze, do którego naprawdę doszedł palec. Przesuwa się tylko po kolei, więc na skrzyżowaniu
+    // nie da się przeskoczyć pętli. Dalszy kawałek (ścięty zakręt, bardzo szybki palec) liczy się dopiero,
+    // gdy palec przebył w tym czasie przynajmniej 0,6 długości tego odcinka drogi.
+    let head = 0, from = null, travel = 0;
+    const LOOK = Math.ceil(W * 1.1 / STEP), FAR = Math.ceil(W * 9 / STEP);
+    function track(x, y) {
+      const arr = pts[si], near = Math.min(arr.length - 1, head + LOOK); let best = head, bd = 1e9;
+      const seek = (a, b) => { for (let j = a; j <= b; j++) { const d = dist(arr[j], x, y); if (d < bd) { bd = d; best = j; } } };
+      seek(head, near); // zawsze do przodu, także gdy kreska wraca po sobie
+      if (bd >= W * 0.75) {
+        const ahead = bd; seek(Math.max(0, head - 2 * LOOK), head - 1);
+        if (bd < W * 0.75) best = head; // palec cofnął się po drodze: auto czeka
+        else { bd = ahead; best = head; seek(near + 1, Math.min(arr.length - 1, head + FAR, head + Math.floor(travel / 0.6 / STEP))); }
+      }
       if (bd < W * 0.75) {
-        if (best > i) i = Math.min(best, i + look); // duży skok: auto dogania palec po kawałku
+        head = best; travel = 0;
         if (off) { off = false; f.say(pick(PRAISE.small)); }
       } else if (!off && bd > W * 1.05) { off = true; strays++; sfx.soft(); f.say(`Wróć na drogę, tam gdzie ${whoN}!`); pulse(pbox); }
+    }
+    /* auto dogania palec po kawałku */
+    const drive = () => { if (head > i) i = Math.min(head, i + Math.ceil(W * 2.2 / STEP)); };
+    /* ruch palca, także między zdarzeniami, sprawdzany małymi krokami */
+    function advance(x, y) {
+      const [x0, y0] = from || [x, y], len = Math.hypot(x - x0, y - y0), n = Math.max(1, Math.ceil(len / (W * 0.3)));
+      for (let s = 1; s <= n; s++) { travel += len / n; track(x0 + (x - x0) * s / n, y0 + (y - y0) * s / n); }
+      from = [x, y]; drive();
     }
     const nearEnd = () => { const arr = pts[si]; return arr[arr.length - 1].l - arr[i].l < W * 0.6; };
     function strokeDone() {
@@ -163,14 +182,14 @@
         L.finishSoon(700, 'trace', idx, { kind: 'trace', bonus: stops === 0, mistakes: stops + Math.floor(strays / 3), text: t + ' Brawo, Leon!' });
         return;
       }
-      i = 0; trails[si].setAttribute('stroke', hex(pal.key)); place();
+      i = 0; head = 0; trails[si].setAttribute('stroke', hex(pal.key)); place();
       f.instruct(`Teraz kreska numer ${si + 1}.`, `Świetnie! Teraz kreska numer ${si + 1}. Zacznij od zielonej kropki.`);
     }
     // gdy palec stoi przed autem, auto samo do niego dojeżdża
     const chase = setInterval(() => {
       if (!svg.isConnected || done) { clearInterval(chase); return; }
       if (active === null || !lastXY) return;
-      const before = i; advance(lastXY[0], lastXY[1]);
+      const before = i; drive();
       if (i !== before) { place(); if (nearEnd()) strokeDone(); }
     }, 60);
     svg.addEventListener('pointerdown', (e) => {
@@ -180,7 +199,7 @@
       activeType = e.pointerType;
       const [x, y] = pt(e); lastXY = null;
       if (dist(pts[si][i], x, y) < W * 0.95) {
-        active = e.pointerId; off = false; try { svg.setPointerCapture(e.pointerId); } catch (x2) { /* nic */ }
+        active = e.pointerId; off = false; head = i; from = [pts[si][i].x, pts[si][i].y]; travel = 0; try { svg.setPointerCapture(e.pointerId); } catch (x2) { /* nic */ }
         if (i === 0) trails[si].setAttribute('stroke', hex(pal.key));
       } else { sfx.soft(); f.say(`Zacznij tam, gdzie stoi ${whoN}!`); pulse(pbox); }
     });
@@ -194,7 +213,7 @@
     });
     const up = (e) => {
       if (e.pointerId !== active) return;
-      if (lastXY) { for (let r = 0; r < 6; r++) advance(lastXY[0], lastXY[1]); place(); } // auto dojeżdża tam, gdzie był palec
+      if (lastXY) { i = Math.max(i, head); place(); } // auto dojeżdża tam, gdzie był palec
       if (nearEnd()) { strokeDone(); return; } // puszczenie tuż przed metą też się liczy
       active = null;
       if (!done && i > 0) { stops++; f.say(`Dokończ trasę. Zacznij tam, gdzie stoi ${whoN}.`); pulse(pbox); }
