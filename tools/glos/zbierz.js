@@ -1,4 +1,5 @@
-/* Zbiera wszystkie polskie zdania, które może powiedzieć lektor, i zapisuje je do pliku JSON (tylko dla rozwoju, gra tego nie ładuje).
+/* Opis całego nagrywania: README.md w tym katalogu.
+   Zbiera wszystkie polskie zdania, które może powiedzieć lektor, i zapisuje je do pliku JSON (tylko dla rozwoju, gra tego nie ładuje).
    Uruchom serwer w katalogu gry: python3 -m http.server 8000
    Potem: node tools/glos/zbierz.js zdania.json
    Zdania biorą się z trzech miejsc: gra otwiera każdy poziom i podsłuchujemy lektora, szablony niżej składają zdania z danych gry,

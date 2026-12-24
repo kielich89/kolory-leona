@@ -4,6 +4,8 @@
 
 > **Status:** wersja 1 wdrożona (jednostki 1–4). Konsylium jest symulowane przez AI (Claude odgrywa role pedagoga, nauczyciela angielskiego dla dzieci i projektanta gier) i nie zastępuje rozmowy z prawdziwym nauczycielem.
 
+> **Zmiana 24 grudnia 2026:** Max wita dziecko imieniem ze strony startowej. Na iPadzie polski lektor to nagrana Ola (wersja 37); Max dalej mówi angielskim głosem urządzenia.
+
 Rafał poprosił o moduł nauki angielskiego podobny do Duolingo: najpierw poznanie słów i zasad, potem ich używanie. Leon ma 6 lat, nie czyta jeszcze i zna podstawowe słowa (kolory, zwierzęta, liczby, części ciała, ubrania).
 
 ## Odpowiedzi Rafała

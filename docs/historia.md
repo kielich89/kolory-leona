@@ -4,7 +4,7 @@ Numer i datę wersji widać w stopce menu. Najnowsza wersja jest na górze. Daty
 
 | Wersja | Data | Co się zmieniło | PR |
 |---|---|---|---|
-| 37 | 24.12.2026 | „Rytmy i liczenie” od nowa: parking, wyścig z dinozaurem, „Co w garażu?”, parada i karmienie, z dodawaniem i odejmowaniem do 10; nagrany polski lektor na iPada i iPhone'a (Ola albo Tomek) | [25](https://github.com/kielich89/kolory-leona/pull/25) |
+| 37 | 24.12.2026 | „Rytmy i liczenie” od nowa: 35 poziomów w pięciu zabawach (parking, wyścig z dinozaurem, „Co w garażu?”, parada, karmienie), z dodawaniem i odejmowaniem do 10; nagrany polski lektor na iPada i iPhone'a (Ola albo Tomek) | [25](https://github.com/kielich89/kolory-leona/pull/25) |
 | 36 | 24.12.2026 | „Głos taty”: głoski i pochwały nagrywane w panelu rodzica, tylko na urządzeniu | [26](https://github.com/kielich89/kolory-leona/pull/26) |
 | 35 | 24.12.2026 | Gra dla każdego dziecka: strona startowa z imieniem, formą („zrobiłeś” albo „zrobiłaś”) i poziomem trudności, pisanie własnego imienia; „Świat Leona” nazywa się teraz „Mój świat” | [23](https://github.com/kielich89/kolory-leona/pull/23) |
 | 33 | 24.12.2026 | Małe „ł” jak w polskiej szkole: kreska na czubku „l”, styka się z laską | [22](https://github.com/kielich89/kolory-leona/pull/22) |
@@ -31,4 +31,4 @@ Numer i datę wersji widać w stopce menu. Najnowsza wersja jest na górze. Daty
 | 5 | 20.12.2026 | Pełny ekran i czyszczenie postępów | – |
 | 4 | 20.12.2026 | Pierwsza wersja na GitHubie: Mozaika, Stuknij i pomaluj, Maluj palcem, Wolne malowanie | – |
 
-Numeru 12 nie było na stronie: w trakcie prac przeszedł na 15. PR 2 i 3 zmieniały tylko dokumentację.
+Numerów 12 i 34 nie było na stronie: w trakcie prac 12 przeszedł na 15, a 34 na 37. PR 2, 3, 24 i 27 zmieniały tylko dokumentację.
