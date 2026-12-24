@@ -6,7 +6,7 @@
   'use strict';
   const L = window.Leon, { el, sfx, IC } = L, DAD = L.dad;
   const RATE = 32000; // próbek na sekundę: „s” i „ś” brzmią wyraźnie, a wszystkie nagrania mają około 3 MB
-  const kid = () => (typeof KID !== 'undefined' ? KID.name : 'Leon');
+  const kid = () => KID.name;
 
   /* [głoska, co powiedzieć, przykład]; bez drugiego pola = krótka głoska, której nie da się przeciągnąć */
   const SOUNDS = [['a', 'aaa', 'auto'], ['e', 'eee', 'ekran'], ['i', 'iii', 'igła'], ['o', 'ooo', 'oko'], ['u', 'uuu', 'ufo'], ['y', 'yyy', 'dym'], ['ą', 'ą', 'wąż'], ['ę', 'ę', 'gęś'],

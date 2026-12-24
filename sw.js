@@ -2,7 +2,7 @@
 // Zmień numer wersji po każdej aktualizacji plików gry: przeglądarka pobierze wtedy cały nowy komplet w tle
 // i podmieni go dopiero, gdy wszystkie pliki przyjdą poprawnie.
 const VERSION = 'leon-v36';
-const FILES = ['./', 'index.html', 'css/style.css', 'js/pismo.js', 'js/data.js', 'js/pictures-twemoji.js', 'js/app.js', 'js/tryby-nowe.js', 'js/angielski-dane.js', 'js/angielski.js', 'js/swiat.js', 'js/glos-taty.js', 'manifest.webmanifest',
+const FILES = ['./', 'index.html', 'css/style.css', 'js/pismo.js', 'js/imiona.js', 'js/data.js', 'js/pictures-twemoji.js', 'js/app.js', 'js/tryby-nowe.js', 'js/angielski-dane.js', 'js/angielski.js', 'js/swiat.js', 'js/glos-taty.js', 'manifest.webmanifest',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
   'fonts/lexend-latin.woff2', 'fonts/lexend-latin-ext.woff2', 'fonts/comfortaa-latin.woff2', 'fonts/comfortaa-latin-ext.woff2', 'fonts/baloo2-latin.woff2', 'fonts/baloo2-latin-ext.woff2'];
 self.addEventListener('install', (e) => {

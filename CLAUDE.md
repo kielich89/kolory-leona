@@ -19,7 +19,7 @@ The game is a plain web app (PWA) that is added to the iPad home screen from Saf
 
 - **No build step, no frameworks, no npm dependencies at runtime.** Vanilla HTML, CSS and JavaScript only, so the folder can be opened or hosted as is.
 - **Works offline.** Every file the game needs must be listed in `sw.js` (`FILES`), and **`VERSION` in `sw.js` must be bumped on every change**, otherwise the iPad keeps the old cached version. Set the same number in `GAME_VERSION` and the date in `GAME_DATE` (`js/app.js`): the menu footer shows them. `sw.js` is cache-first: the game always opens from the device, a new version is downloaded whole in the background and replaces the old one only if every file arrived without an error (`tools/test/offline.js`).
-- **Child-friendly UX:** touch targets at least 44 px (prefer 60+), no reading required to play (the Polish voice says the instructions), no punishment for mistakes (a gentle shake and a hint), praise uses Leon's name ("Brawo, Leon!"). No ads, links out, purchases or data collection.
+- **Child-friendly UX:** touch targets at least 44 px (prefer 60+), no reading required to play (the Polish voice says the instructions), no punishment for mistakes (a gentle shake and a hint), praise uses the child's name ("Brawo, Leon!", see Child and difficulty). No ads, links out, purchases or data collection.
 - **iPad first, landscape, but every touch device works.** Test at 1180×820 (iPad Air) and 1024×768; also 1280×800 (Android 16:10), 1024×600 (7" tablet) and 800×1280 portrait. Phones (915×412, 412×915) must stay usable. Android, Windows and Chromebook install the PWA from Chrome/Edge (`beforeinstallprompt`, button in the parent panel only).
 - **Any pointer:** finger, stylus or mouse, through Pointer Events only. Use `inputOk(e)` on every drawing/tapping surface (mouse = left button only; touch is ignored for 1.5 s after a pen event = palm rejection) and let a pen take over a touch stroke. The pen's eraser end erases in free painting. A pen also fires touch events (Chrome on Android does not mark them as a stylus): `penTouch()` tells them from a palm, so buttons work with a pen.
 - **Graphics licences:** only use images that are CC0, public domain or CC BY. Every external source must be credited in `README.md` (section "Źródła grafik") and, for CC BY, in the in-game footer.
@@ -53,7 +53,7 @@ The game is a plain web app (PWA) that is added to the iPad home screen from Saf
 - **Stars:** finishing a level always gives 2 stars; the 3rd is a mode bonus (`BONUS` in `data.js`). Mistakes never take stars away.
 - **Scaffolding:** the 2nd mistake on the same spot makes the right paint pulse, the 3rd makes the voice say the colour (`scaffold()` in `app.js`). This is the only spoken hint in normal tap levels.
 - **One voice at a time:** `speak`, `speakSeq` and `speakList` share one queue; a new utterance ends the previous one (its `done` still runs), leaving a screen silences everything. In mode code use `L.after()` instead of `setTimeout` and `L.finishSoon()` for a delayed win, so nothing fires after the child has left the level.
-- **Praise** describes effort or strategy and always uses Leon's name (`PRAISE` in `data.js`).
+- **Praise** describes effort or strategy and always uses the child's name (`PRAISE` in `data.js`).
 - **Voice:** every game screen has the yellow ear button that repeats the instruction (`f.instruct()` sets it). Picking a paint says its colour name (`colorName()` also names `#hex` colours).
 - **Colour symbols:** optional patterns on paints (parent panel) so the game works with weaker colour vision. Patterns are per palette index (`SYM` in `app.js`).
 - **Parent panel:** hold "Cześć, Leon!" in the menu for 3 s. Session length (default 20 min, then the sleepy dino suggests a break and a day summary), symbols, number range, visible modes, narrator on/off (only here; the menu shows "Włącz lektora" just while it is off), grip picture, reset.
@@ -79,12 +79,19 @@ The game is a plain web app (PWA) that is added to the iPad home screen from Saf
 - `f.instruct(text, parts)` also takes an array of `speakSeq` parts. A praise is used at every third win; it holds the child's name, so it counts only while its text matches the current name.
 - Microphone: no noise suppression (it removes "s" and "f"); on Safari `navigator.audioSession.type` must be `play-and-record` while recording and is restored afterwards.
 
-### Świat Leona (`js/swiat.js`, approved by Rafał 24 Dec 2026)
+### Mój świat (called "Świat Leona" until version 35; `js/swiat.js`, approved by Rafał 24 Dec 2026)
 
 - Two scenes, **Garaż** (14 vehicles) and **Dolina** (6 dinosaurs), opened from the picture card in the menu (`.menu-top`, beside "Graj dalej") and from the door on the win screen (`winDoor`). No points, shop or penalties; nothing ever disappears.
 - A picture counts as painted when any `tap` or `paint` level of it has stars, so older progress counts too. `leon-swiat` only remembers the scheme painted last (its colours). White pictures open painting (`play(mode, idx, { world })`, the back arrow returns to the world); painted ones move and the voice says the name. After a win the picture drives or walks in (`drive`).
 - Three layouts in `garage()` / `valley()`: `wide` (tablet landscape, the approved mockup), `tall` (phone and tablet portrait: tower with 3 bays per floor) and `low` (phone landscape: two long floors). Rafał rejected phone views that cut pictures off: **every picture must be whole, at least 60 px to touch and visible without scrolling** (checked in `regresje.js`, "świat").
 - New resident: add it to `PLACES` with `box` (real bounds inside the picture) and `at` (wide layout), then check all layouts.
+
+### Child and difficulty (start page, asked for by Rafał 24 Dec 2026)
+
+- The game is for any child now. `showSetup()` in `app.js` opens on the first run and after "Wyczyść wszystko i zacznij od nowa" (`resetAll()`), and from the parent panel (`showSetup(true)`). It asks for the name, the grammatical form ("zrobiłeś" / "zrobiłaś", always chosen, never guessed from the name) and the difficulty. One child per device, no profiles (Rafał's choice). A game with saved data but no name is Leon's: it skips the page and keeps every level.
+- **Never write "Leon" or a masculine form in a text for the player.** Use `KID.name` and `G(masculine, feminine)` from `data.js`: `` `Napisał${G('eś', 'aś')} to, ${KID.name}!` ``. Put the name after a comma, in the nominative. The voice always speaks about dad ("Opowiesz tacie", Rafał, 24 Dec 2026). Texts are built once at load, so a change of name reloads the page.
+- **Difficulty** 1–3 (`settings.diff`), separately for `paint`, `write` and `think` (`AREA`). `levelDiff(mode, lv)` in `data.js` says how hard a level is; an explicit `diff` on a level wins; `levelOn()` hides harder ones. Give new levels a `diff` when the rule does not fit. `big` levels depend only on "do 20". Easy also hints after the first mistake and gives more time in "z pamięci".
+- "Moje imię" in `letters` is built from the name. About 330 joined names are in the generated `js/imiona.js` (list: `tools/pismo/imiona.txt`); any other name gets its letters side by side. Look at every newly generated name.
 
 ### Topics to visualise (decided with Rafał, Dec 2026)
 
@@ -101,15 +108,16 @@ Difficulty idea agreed earlier (for adding levels): easy ≈ 5 parts / 4 colours
 
 ## Code map
 
-- `index.html`: shell, PWA meta tags, loads the scripts in order: `pismo.js`, `data.js`, `pictures-twemoji.js`, `angielski-dane.js`, `app.js`, `tryby-nowe.js`, `angielski.js`, `swiat.js`, `glos-taty.js`. The menu starts on `DOMContentLoaded`, after all scripts.
+- `index.html`: shell, PWA meta tags, loads the scripts in order: `pismo.js`, `imiona.js`, `data.js`, `pictures-twemoji.js`, `angielski-dane.js`, `app.js`, `tryby-nowe.js`, `angielski.js`, `swiat.js`, `glos-taty.js`. The menu starts on `DOMContentLoaded`, after all scripts.
 - `css/style.css`: all styles. Three looks at the end (see Looks). The classic look has four visual themes via CSS variables: `theme-warsztat` (workshop, beige), `theme-dzungla` (jungle, green), `theme-czysty` (clean, light), `theme-wyscig` (race track, dark).
 - `js/pismo.js`: **generated by `tools/pismo/pismo.py`, do not edit by hand.** Centre lines of the Playwrite PL font (OFL) with school stroke order (`ROUTES`).
-- `js/data.js`: colours `C`, hand-drawn `PICTURES` (car, race car, truck, stegosaurus, diplodocus), colour `SCHEMES`, `MOSAICS`, `LEVELS` per mode, `MODES`, `FREE_COLORS`, and the data for the newer modes: `PRAISE`, `BONUS`, `C_NA`, `C_AUTA`, `NUM_WORDS`, `MIX`, `PART_NAMES`, `GLYPHS`/`TRACES`, `WORDS`/`LISTEN`, count levels.
+- `js/imiona.js`: **generated the same way** (`pismo.py font.ttf imiona.txt`): children's names and rare capitals added to `PISMO`.
+- `js/data.js`: the child (`KID`, `G`), `levelDiff`, colours `C`, hand-drawn `PICTURES` (car, race car, truck, stegosaurus, diplodocus), colour `SCHEMES`, `MOSAICS`, `LEVELS` per mode, `MODES`, `FREE_COLORS`, and the data for the newer modes: `PRAISE`, `BONUS`, `C_NA`, `C_AUTA`, `NUM_WORDS`, `MIX`, `PART_NAMES`, `GLYPHS`/`TRACES`, `WORDS`/`LISTEN`, count levels.
 - `js/pictures-twemoji.js`: **generated, do not edit by hand.** Nearly identical paints (ΔE < 10) are merged into one at start (`SAME_PAINT` in `app.js`). 108 Twemoji pictures in 11 topics converted to colourable parts, plus the code that appends them to `LEVELS` with a `topic`.
 - `js/app.js`: screens (menu, level list, game, gallery, parent panel, day summary), the first four modes, sound (Web Audio), Polish voice (`speechSynthesis`, `pl-PL`), stars and settings in `localStorage` (`leon-postepy`, `leon-ustawienia`, `leon-sesja`, `leon-dzis`), confetti. It exposes `window.Leon` (helpers + `register(modeId, fn)`, `play`, `showMenu`) for other mode files and for tests.
 - `js/tryby-nowe.js`: the modes `trace`, `digits`, `letters`, `listen`, `count`, registered through `Leon.register`.
 - `js/angielski-dane.js`, `js/angielski.js`: the English mode (data, then engine), registered through `Leon.register`, `Leon.screen` (own level screen), `Leon.thumb` and `Leon.panel` (parent panel section).
-- `js/swiat.js`: "Świat Leona"; plugs into `app.js` through `Leon.world` (`menuCard`, `winDoor`, `painted`, `show`).
+- `js/swiat.js`: "Mój świat"; plugs into `app.js` through `Leon.world` (`menuCard`, `winDoor`, `painted`, `show`).
 - `js/glos-taty.js`: "Głos taty" (recorder, storage, playback); fills in `Leon.dad`.
 - `sw.js`, `manifest.webmanifest`, `icons/`, `fonts/`: offline cache, home-screen icon, fonts of the looks.
 - `tools/test/`: Playwright tests. `tools/pismo/`: script that generates `js/pismo.js`. `tools/twemoji/`: converter that produced `pictures-twemoji.js`.

@@ -25,7 +25,7 @@ Gra w kolorowanie i dopasowywanie kolorów na iPada, zrobiona dla Leona (6 lat).
 
 **Teraz sam** (w „Cyfrach i liczbach” oraz „Literach i słowach”): po śladzie droga znika i Leon pisze to samo na pustej kartce z liniami, patrząc na wzór. Gra tego nie ocenia. Kartki są w „Moich obrazkach”, w dziale „Moje pisanie”.
 
-**Świat Leona** (karta z obrazkiem w menu): pojazdy pomalowane w „Stuknij i pomaluj” albo „Maluj palcem” wjeżdżają do garażu, a dinozaury do doliny, w swoich kolorach. Po stuknięciu jadą, lecą albo tupią. Białe obrazki czekają na pomalowanie: stuknięcie otwiera malowanie. Nie ma tu punktów ani kar i nic nie znika.
+**Mój świat** (karta z obrazkiem w menu): pojazdy pomalowane w „Stuknij i pomaluj” albo „Maluj palcem” wjeżdżają do garażu, a dinozaury do doliny, w swoich kolorach. Po stuknięciu jadą, lecą albo tupią. Białe obrazki czekają na pomalowanie: stuknięcie otwiera malowanie. Nie ma tu punktów ani kar i nic nie znika.
 
 Za ukończenie poziomu są zawsze **2 gwiazdki**, a trzecia to premia trybu (np. bez podglądania, bez odrywania palca, prawie bez pomyłek). Pomyłki nie odbierają gwiazdek: po drugiej pomyłce w tym samym miejscu mruga właściwa farba, po trzeciej lektor podpowiada kolor. Pochwały mówią, co Leon zrobił dobrze („Dokładnie patrzyłeś na wzór, Leon!”).
 
@@ -44,11 +44,21 @@ Polski lektor czyta polecenia i nazywa wybrane farby. Żółty przycisk z uchem 
 | Moje obrazki | galeria obrazków z wolnego malowania, przycisk „Dokończ” wraca do rysunku | poczucie dumy, rozmowa z rodzicem o pracy |
 | Przerwa i podsumowanie dnia | po ustalonym czasie dinozaur proponuje przerwę i pokazanie tacie wyników | samoregulacja, higiena czasu przed ekranem, rozmowa z dorosłym |
 
+## Pierwsze uruchomienie
+
+Przy pierwszym otwarciu gra pyta rodzica o trzy rzeczy:
+
+- **Imię dziecka.** Słychać je w pochwałach i widać w menu, a w „Literach i słowach” dziecko pisze swoje imię. Głośnik obok pola pozwala sprawdzić, jak lektor je wymawia.
+- **Jak lektor ma mówić:** „zrobiłeś” czy „zrobiłaś”.
+- **Poziom trudności:** łatwy (3–4 lata), średni (5–6 lat) albo trudny (7 lat i więcej). Można go też ustawić osobno dla malowania, pisania oraz liczenia i słuchania. Gra pokazuje poziomy o wybranej trudności i łatwiejsze.
+
+Wszystko można zmienić w panelu rodzica („Dziecko i poziom trudności”); gwiazdki i obrazki zostają. Żeby oddać grę innemu dziecku, wybierz tam „Wyczyść wszystko i zacznij od nowa”. Gra, która miała już zapisane postępy przed wersją 35, dalej jest grą Leona ze wszystkimi poziomami i o nic nie pyta. Na iPadzie najpierw dodaj grę do ekranu początkowego, bo ikona ma osobny zapis niż Safari.
+
 ## Dla rodzica
 
 ### Jak wejść do panelu rodzica
 
-W menu głównym **przytrzymaj napis „Cześć, Leon!” przez 3 sekundy** (napis lekko się zmienia, gdy trzymasz). Krótkie stuknięcie nic nie robi, więc dziecko raczej nie trafi tam przypadkiem. Strzałka w lewo na górze (albo systemowy przycisk „wstecz” i klawisz Esc) wraca do menu. Panelu nie chroni hasło.
+W menu głównym **przytrzymaj napis „Cześć, Leon!” (z imieniem dziecka) przez 3 sekundy** (napis lekko się zmienia, gdy trzymasz). Krótkie stuknięcie nic nie robi, więc dziecko raczej nie trafi tam przypadkiem. Strzałka w lewo na górze (albo systemowy przycisk „wstecz” i klawisz Esc) wraca do menu. Panelu nie chroni hasło.
 
 Każda zmiana zapisuje się od razu, nie trzeba niczego zatwierdzać.
 
@@ -95,7 +105,7 @@ Pod ustawieniami jest lista poznanych słów (z przyciskiem odsłuchu, znaczenie
 
 - **Pokaż, jak trzymać rysik:** obrazek z chwytem trzema palcami. Pokazuje się sam przy pierwszym wejściu do „Maluj palcem”, tutaj można go wyświetlić jeszcze raz.
 - **Podsumowanie dnia:** ten sam ekran, który pokazuje dinozaur na koniec zabawy. Lektor czyta: „Dziś ukończyłeś … poziomów i zdobyłeś … gwiazdek. Brawo, Leon! Opowiesz tacie, co było najfajniejsze?”
-- **Wyczyść gwiazdki:** usuwa wszystkie zdobyte gwiazdki (po potwierdzeniu). Nie usuwa obrazków ani ustawień. Pojazdy i dinozaury w „Świecie Leona” znów czekają białe, bo świat pokazuje ukończone poziomy.
+- **Wyczyść gwiazdki:** usuwa wszystkie zdobyte gwiazdki (po potwierdzeniu). Nie usuwa obrazków ani ustawień. Pojazdy i dinozaury w „Moim świecie” znów czekają białe, bo świat pokazuje ukończone poziomy.
 - **Usuń wszystkie obrazki:** czyści galerię „Moje obrazki” (po potwierdzeniu).
 - **Obrazki: zapisz, wydrukuj, usuń:** otwiera galerię dla rodzica. Na tablecie „Zapisz lub wydrukuj” otwiera okno udostępniania (na iPadzie jest tam „Zachowaj obraz” do Zdjęć i „Drukuj”), na komputerze są osobne przyciski „Zapisz” i „Wydrukuj”. „Usuń” kasuje obrazek po potwierdzeniu. W zwykłej galerii w menu nie da się nic usunąć, więc Leon nie skasuje obrazka przez pomyłkę.
 
@@ -121,7 +131,7 @@ Wszystko zostaje na tym urządzeniu, w tej przeglądarce. Gra nic nie wysyła, n
 | czas gry i podpowiedzi (panel rodzica) | `localStorage`, klucz `leon-statystyki` |
 | Moje obrazki | IndexedDB, baza `leon-galeria` |
 | ostatnio grany poziom („Graj dalej”) | `localStorage`, klucz `leon-ostatni` |
-| kolory pojazdów i dinozaurów w „Świecie Leona” | `localStorage`, klucz `leon-swiat` |
+| kolory pojazdów i dinozaurów w „Moim świecie” | `localStorage`, klucz `leon-swiat` |
 | słowa z angielskiego i powtórki | `localStorage`, klucz `leon-angielski` |
 
 Warto wiedzieć:
@@ -192,17 +202,18 @@ Gra otwiera się z pamięci urządzenia, dlatego działa od razu, także przy s�
 - `index.html`, `css/style.css`: wygląd (Zeszyt w kratkę, Kosmos, Plastelina i Klasyczny z 4 motywami: warsztat, dżungla, czysty, tor wyścigowy).
 - `fonts/`: czcionki wyglądów (OFL).
 - `js/pismo.js`: kreski liter i słów pisma szkolnego (plik z `tools/pismo/pismo.py`, nie poprawiaj ręcznie).
+- `js/imiona.js`: imiona dzieci pisane łącznie (powstaje tak samo, lista w `tools/pismo/imiona.txt`).
 - `js/data.js`: kolory, własne obrazki, mozaiki i lista poziomów. Tu najłatwiej dodać nowe poziomy.
 - `js/pictures-twemoji.js`: obrazki z Twemoji, wygenerowane automatycznie (nie edytować ręcznie).
 - `js/app.js`: logika gry i pierwsze cztery tryby, panel rodzica, galeria.
-- `js/swiat.js`: „Świat Leona” (garaż i dolina).
+- `js/swiat.js`: „Mój świat” (garaż i dolina).
 - `js/glos-taty.js`: „Głos taty” (nagrywanie i odtwarzanie głosek i pochwał).
 - `js/tryby-nowe.js`: tryby Trasa po śladzie, Cyfry i liczby, Litery i słowa (ta sama mechanika śladu), Słuchaj i maluj, Rytmy i liczenie.
 - `js/angielski-dane.js`: słowa, jednostki i lekcje kursu angielskiego.
 - `js/angielski.js`: tryb „Angielski z Maxem” (droga lekcji, ćwiczenia, album słówek, część panelu rodzica, lektor „Słowa z kursu”).
 - `sw.js`, `manifest.webmanifest`, `icons/`: działanie offline i ikona na ekranie iPada.
 - `tools/test/`: testy Playwright (przejście poziomów, błędy z audytu, praca bez internetu, rysik i myszka), opis w `tools/test/README.md`.
-- `tools/pismo/`: skrypt, który zrobił `js/pismo.js` z kroju Playwrite PL.
+- `tools/pismo/`: skrypt, który zrobił `js/pismo.js` i `js/imiona.js` z kroju Playwrite PL.
 - `tools/twemoji/`: konwerter, który zrobił `js/pictures-twemoji.js`.
 
 ## Dokumentacja
@@ -239,7 +250,6 @@ Stan na 24 grudnia 2026, wersja 36. Po zrobieniu zadania usuń je stąd i dopisz
 
 ### W toku
 
-- [ ] **Strona startowa:** imię dziecka, forma („zrobiłeś” albo „zrobiłaś”) i poziom trudności przy pierwszym uruchomieniu ([PR 23](https://github.com/kielich89/kolory-leona/pull/23)).
 - [ ] **„Rytmy i liczenie” od nowa:** pięć zabaw (parking, wyścig z dinozaurem, „Co w garażu?”, parada, karmienie), dodawanie i odejmowanie do 10, trudność pokazana kropkami.
 - [ ] **Nagrany polski lektor na iPada i iPhone'a:** głosy Ola (główny) i Tomek zamiast słabego głosu Safari. Android zostaje przy głosie systemu.
 

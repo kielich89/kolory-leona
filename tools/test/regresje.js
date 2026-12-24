@@ -131,6 +131,25 @@ const T = {
     });
     need(!bad.length, bad.join(', '));
   },
+  'imiona: każde imię z listy da się napisać i mieści się na kartce': async (p) => {
+    await store(p, { 'leon-ustawienia': { voice: false, sessionMin: 0 } });
+    const bad = await p.evaluate(async () => {
+      const out = [], names = Object.keys(PISMO).filter((k) => /^\p{Lu}/u.test(k) || 'vxq'.includes(k)); if (names.length < 300) out.push('imion tylko ' + names.length);
+      for (const n of names) {
+        const at = LEVELS.letters.push(Object.assign({ id: 'test-' + n, name: n, topic: 'Moje imię', word: n, say: n, theme: 'czysty' }, writeSchool(n))) - 1; Leon.play('letters', at);
+        const lv = LEVELS.letters[at], svg = document.querySelector('svg.trace'), b = svg.querySelector('.trails').getBBox(), h = lv.w / 2;
+        if (b.x < h || b.y < h || b.x + b.width > 1000 - h || b.y + b.height > 600 - h) out.push('poza kartką ' + n);
+        for (const q of svg.querySelectorAll('.trails path')) {
+          const tot = q.getTotalLength(), m = svg.getScreenCTM(), ev = (t, l) => { const a = q.getPointAtLength(l), d = new DOMPoint(a.x, a.y).matrixTransform(m); svg.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: 1, pointerType: 'touch', button: 0, buttons: 1, clientX: d.x, clientY: d.y })); };
+          ev('pointerdown', 0); for (let l = 0; l < tot; l += 0.5 * lv.w) ev('pointermove', l); ev('pointermove', tot); ev('pointerup', tot);
+        }
+        if (!/100%/.test(document.querySelector('.progress').getAttribute('aria-label'))) out.push(n);
+        LEVELS.letters.pop(); await new Promise((r) => setTimeout(r, 1));
+      }
+      return out;
+    });
+    need(!bad.length, bad.join(', '));
+  },
   'litery: wielkie i małe pismem szkolnym mieszczą się na kartce': async (p) => {
     const bad = await p.evaluate(() => {
       const out = [], has = (t) => LEVELS.letters.filter((l) => l.topic === t).map((l) => l.name.charAt(0)).join('');
@@ -331,7 +350,7 @@ const T = {
     need(ms > 60 && ms < 1700 && loud > 4000 && loud < 32768, `nagranie ${ms} ms, głośność ${loud}`);
     const [d] = await Promise.all([p.waitForEvent('download'), p.evaluate(() => { navigator.canShare = undefined; [...document.querySelectorAll('button')].find((b) => b.textContent === 'Zapisz do pliku').click(); })]); const file = await d.path();
     await p.reload(); await wait(300); await p.evaluate(() => Leon.showParent()); await wait(200); need(await count() === 1, 'nagranie nie przetrwało');
-    await p.evaluate(() => Leon.dad.clear()); await p.evaluate(() => Leon.showParent()); await wait(100); need(await count() === 0, 'nie usuwa');
+    await p.getByText('Wyczyść wszystko i zacznij').click(); await p.getByText('Tak, usuń wszystko').click(); await p.waitForSelector('#kid-name'); await p.evaluate(() => Leon.showParent()); await wait(200); need(await count() === 0, 'wyczyszczenie gry zostawia nagrania');
     await p.locator('input[type=file]').setInputFiles({ name: 'x.txt', mimeType: 'text/plain', buffer: Buffer.from('{"a":1}') }); await wait(200); need(/nie da się/.test(await text('.dialog-text')), 'przyjmuje obcy plik'); await p.locator('.win-btns button').click();
     await p.locator('input[type=file]').setInputFiles(file); await wait(300); need(await count() === 1 && /Wczytane nagrania: 1/.test(await text('.dialog-text')), 'nie wczytuje pliku');
   },
@@ -369,6 +388,28 @@ const T = {
     need(wins.filter(Boolean).length >= 1 && wins.filter(Boolean).length <= 2, 'pochwały: ' + wins);
     await play(p, 'listen', id); await p.evaluate(() => Leon.showMenu()); await said(p); await wait(1200); need(!(await said(p)).length, 'głos po wyjściu');
     await p.evaluate(() => { Leon.settings.dad = false; }); await play(p, 'listen', id); await wait(300); need((await seq()).every((x) => x[0] !== '#'), 'wyłączone nagrania się odzywają');
+  },
+  'start: nowa gra pyta o imię i poziom, a potem mówi do dziecka po imieniu': async (p) => {
+    await p.evaluate(() => localStorage.clear()); await p.reload(); await wait(300); await said(p);
+    const msg = () => p.locator('.setup-msg').textContent(), go = async () => { await p.locator('.setup-go').click(); await wait(100); };
+    await go(); need(/imię/.test(await msg()), 'brak prośby o imię');
+    await p.locator('#kid-name').fill('  <b>łucja 2'); await p.locator('.setup .ear').click(); await wait(100); need((await said(p)).some((x) => x.text === 'Cześć, Błucja!'), 'imię nieoczyszczone');
+    await p.locator('#kid-name').fill('łucja'); await go(); need(/lektor/.test(await msg()), 'brak prośby o formę'); await p.getByRole('button', { name: 'Zrobiłaś' }).click();
+    await go(); need(/poziom/.test(await msg()), 'brak prośby o poziom'); await p.locator('.setup-card').first().click(); await p.locator('.setup-area').nth(2).getByText('Trudny').click(); await go();
+    await p.waitForSelector('#hello'); need(await p.locator('#hello').textContent() === 'Cześć, Łucja!' && !/Leon/.test(await p.locator('.screen').textContent()), 'menu bez imienia');
+    const r = await p.evaluate(() => ({ s: Leon.settings, my: LEVELS.letters.filter((l) => l.topic === 'Moje imię').map((l) => l.name), all: JSON.stringify([PRAISE, LETTERS]), n: MODES.map((m) => [m.id, LEVELS[m.id].filter((l) => Leon.levelDiff(m.id, l) <= Leon.settings.diff[AREA[m.id]]).length]) }));
+    need(r.my.join() === 'Litera Ł,Litera u,Litera c,Litera j,Litera a,Łucja', 'litery imienia: ' + r.my); need(!/Leon|łeś/.test(r.all), 'zostało „Leon” albo forma męska');
+    need(r.s.maxNum === 20 && r.s.memSec === 20 && r.s.diff.paint === 1, 'zły poziom ' + JSON.stringify(r.s)); need(r.n.every(([, n]) => n >= 4), 'za mało poziomów: ' + r.n.join(' '));
+    await p.evaluate(() => Leon.finish('tap', 0, { kind: 'careful', bonus: true })); await wait(200); need(/Łucja/.test(await p.locator('.win h2').textContent()), 'pochwała bez imienia');
+  },
+  'start: zmiana imienia zostawia gwiazdki, a wyczyszczenie wszystkiego wraca na początek': async (p) => {
+    await store(p, { 'leon-postepy': { 't-auto1': 3 } }); need(await p.locator('#hello').textContent() === 'Cześć, Leon!', 'stara gra pyta o imię');
+    need(await p.evaluate(() => MODES.every((m) => LEVELS[m.id].every((l) => Leon.levelDiff(m.id, l) <= 3)) && Object.values(Leon.settings.diff).join('') === '333' && Leon.settings.maxNum === 10), 'Leon stracił poziomy');
+    await p.evaluate(() => Leon.showSetup(true)); need(await p.locator('#kid-name').inputValue() === 'Leon', 'puste imię w edycji');
+    await p.locator('#kid-name').fill('Kuba'); await p.locator('.setup-go').click(); await p.waitForFunction(() => document.querySelector('#hello') && /Kuba/.test(document.querySelector('#hello').textContent));
+    need(await p.evaluate(() => Leon.stars('t-auto1') === 3 && Leon.settings.maxNum === 10), 'zmiana imienia ruszyła postępy');
+    await p.evaluate(() => Leon.gallery.add({ img: 'data:,', name: 'x' })); await p.evaluate(() => Leon.showParent()); await p.getByText('Wyczyść wszystko i zacznij').click(); await p.getByText('Tak, usuń wszystko').click();
+    await p.waitForSelector('#kid-name'); need(await p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('leon-')).length) === 0, 'zostały dane'); need(await p.evaluate(() => Leon.gallery.all().then((a) => a.length)) === 0, 'zostały obrazki');
   },
   'ekrany: telefon w pionie mieści się': async (p) => {
     await p.setViewportSize({ width: 412, height: 915 });
