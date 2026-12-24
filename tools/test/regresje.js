@@ -73,7 +73,7 @@ const T = {
     need(!(await said(p)).some((x) => x.lang === 'en-US'), 'Max odzywa się w następnym poziomie');
   },
   'głos: cisza po wyjściu do menu': async (p) => {
-    await play(p, 'tap', 't-stego2'); await wait(600); await tap(p, '.bar-left .icon-btn'); await wait(200); await tap(p, '.bar-left .icon-btn'); await wait(200); await said(p); await wait(1500);
+    await play(p, 'tap', 't-stego2'); await wait(600); await tap(p, '.bar-left .icon-btn'); await wait(200); await tap(p, '.bar-left .icon-btn'); await wait(200); await tap(p, '.bar-left .icon-btn'); await wait(200); await said(p); await wait(1500);
     need((await said(p)).length === 0 && !await p.evaluate(() => speechSynthesis.speaking), 'lektor mówi w menu');
   },
   'głos: „który nie pasuje” całe i powtarzane uchem': async (p) => {
@@ -153,8 +153,8 @@ const T = {
     await p.locator('.pic-card').first().click(); await wait(200); need(await p.getByText('Usuń').count() === 0, 'dziecko może usunąć obrazek');
   },
   'ekrany: lista wraca w to samo miejsce, „Menu” prowadzi do menu': async (p) => {
-    await p.evaluate(() => Leon.showLevels('tap')); await wait(300); await p.evaluate(() => { document.querySelector('.levels').scrollTop = 3000; }); await wait(100);
-    await play(p, 'tap', 't-auto1'); await wait(200); await tap(p, '.bar-left .icon-btn'); await wait(300); need(await p.evaluate(() => document.querySelector('.levels').scrollTop) === 3000, 'lista od początku');
+    await p.evaluate(() => Leon.showLevels('tap', 'Jedzenie')); await wait(300); await p.evaluate(() => { document.querySelector('.levels').scrollTop = 300; }); await wait(100);
+    await play(p, 'tap', 't-tw-1f33d'); await wait(200); await tap(p, '.bar-left .icon-btn'); await wait(300); need(await p.evaluate(() => document.querySelector('.levels').scrollTop) === 300, 'lista od początku');
     await play(p, 'tap', 't-auto1'); await p.evaluate(() => Leon.finish('tap', 1, { kind: 'careful', bonus: true })); await p.getByRole('button', { name: 'Menu' }).click(); await wait(200); need(await p.locator('.menu').count() === 1, '„Menu” nie prowadzi do menu');
   },
   'ekrany: liczenie po pomyłce można przerwać': async (p) => {
@@ -170,6 +170,50 @@ const T = {
     await p.locator('.big-ok').click(); await wait(600); await p.locator('.big-ok').click(); await wait(300);
     if (same - want > 1) need(!/Jedno/.test(await p.locator('.prompt').textContent()), 'zła liczba aut do wyprowadzenia');
     need(await p.evaluate(() => SCHEMES['tw-1f6f7'].colors.length) === 5, 'dwa takie same brązy w sankach');
+  },
+  'menu: „Graj dalej” idzie do następnego nieukończonego': async (p) => {
+    await store(p, { 'leon-ostatni': { mode: 'tap', id: 't-auto1' }, 'leon-postepy': { 't-auto1': 3 } });
+    const want = await p.evaluate(() => { const i = LEVELS.tap.findIndex((l) => l.id === 't-auto1'); return LEVELS.tap[i + 1].id; });
+    await p.locator('.continue').click(); await wait(200); need(await p.evaluate(() => JSON.parse(localStorage.getItem('leon-ostatni')).id) === want, 'ten sam ukończony poziom');
+  },
+  'menu: nazwy trybu, tematu i poziomu są mówione': async (p) => {
+    await said(p); await tap(p, '.mode-card', 1); await wait(150); await p.locator('.topic-card').nth(2).click(); await wait(150); await p.locator('.level-card').first().click(); await wait(150);
+    const s = (await said(p)).map((x) => x.text); need(s.length === 3 && s[0] === 'Stuknij i pomaluj' && /\. (Pomaluj|Zapamiętaj)/.test(s[2]), JSON.stringify(s));
+  },
+  'zapis: niedokończona mozaika, obrazek i malowanie czekają': async (p) => {
+    const pct = async () => parseInt((await progress(p)).replace(/\D*(\d+).*/, '$1'), 10);
+    const id = await p.evaluate(() => LEVELS.mosaic[0].id);
+    await play(p, 'mosaic', id); await wait(300); const c = await p.evaluate(() => { const r = LEVELS.mosaic[0].mosaic.rows.join(''); return [r.indexOf('0'), r.indexOf('1')]; });
+    await tap(p, '.tile', c[0]); await tap(p, '.tray .color', 1); await tap(p, '.tile', c[1]); await wait(100); await p.evaluate(() => Leon.showLevels('mosaic')); need(await p.locator('.in-progress').count() === 1, 'brak znaczka na liście');
+    await play(p, 'mosaic', id); await wait(200); need(await pct() === 2, 'mozaika od nowa');
+    await play(p, 'tap', 't-auto1'); await wait(200); await p.locator('.part[data-k="body"]').click({ position: await p.evaluate(() => { const e = document.querySelector('.part[data-k="body"]'), r = e.getBoundingClientRect(); for (let y = 0.1; y < 1; y += 0.1) for (let x = 0.1; x < 1; x += 0.1) if (document.elementFromPoint(r.x + r.width * x, r.y + r.height * y) === e) return { x: r.width * x, y: r.height * y }; return null; }) }); await wait(200); await p.evaluate(() => Leon.showMenu()); await play(p, 'tap', 't-auto1'); await wait(200);
+    need(await pct() === 1 && await p.locator('.part[data-k="body"]').getAttribute('fill') !== '#ffffff', 'obrazek od nowa');
+    await p.evaluate(() => Leon.draft.set('p-auto1', ['body'], 0)); await play(p, 'paint', 'p-auto1'); await wait(200); need(await pct() > 5, 'malowanie od nowa');
+  },
+  'wygrana: obrazek ożywa w swoich kolorach': async (p) => {
+    for (const [m, id, k] of [['tap', 't-auto1', 'right'], ['paint', 'p-stego2', 'stomp'], ['tap', 't-tw-1f680', 'fly']]) {
+      await play(p, m, id); await p.evaluate(([m, id]) => Leon.finish(m, LEVELS[m].findIndex((l) => l.id === id), { kind: 'careful', bonus: true }), [m, id]); need(await p.locator('.live-' + k + ' svg').count() === 1, id);
+      for (const [w, h] of [[1180, 820], [1024, 600], [915, 412], [412, 915]]) {
+        await p.setViewportSize({ width: w, height: h }); await wait(450); const r = await p.locator('.win').evaluate((e) => { const b = e.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight && b.left >= 0 && b.right <= innerWidth; }); need(r, `${id}: okno wygranej nie mieści się w ${w}×${h}`);
+      }
+      await p.setViewportSize({ width: 1180, height: 820 });
+    }
+  },
+  'rysunki: dokończenie zmienia ten sam obrazek, nowe pieczątki': async (p) => {
+    await play(p, 'free', 'f-pusta'); await wait(300); await strokeFree(p); await tap(p, '.bar-left .icon-btn'); await wait(400);
+    await p.evaluate(() => Leon.showMenu()); await p.locator('#gal').click(); await wait(400); const before = await p.locator('.pic-card img').getAttribute('src');
+    await p.locator('.pic-card').click(); await p.getByRole('button', { name: 'Dokończ' }).click(); await wait(500);
+    need(await p.evaluate(() => { const c = document.querySelector('canvas.paint'); return c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v) => v); }), 'rysunek nie wrócił na kartkę');
+    const b = await p.locator('canvas.paint').boundingBox(); for (const [i, t] of ['auto', 'dino'].entries()) { await p.locator(`[data-t="${t}"]`).click(); await p.mouse.click(b.x + 200 + i * 250, b.y + 350); }
+    await p.screenshot({ path: '/tmp/leon-pieczatki.png' });
+    await tap(p, '.bar-left .icon-btn'); await wait(400); await p.evaluate(() => Leon.showMenu()); await p.locator('#gal').click(); await wait(400);
+    need(await p.locator('.pic-card').count() === 1 && await p.locator('.pic-card img').getAttribute('src') !== before, 'powstał drugi obrazek albo zmiany przepadły');
+  },
+  'panel rodzica: czas, przerwane i podpowiedzi': async (p) => {
+    await play(p, 'tap', 't-auto1'); await wait(200); await tap(p, '.tray .color', 1); await tap(p, '.tray .color', 2); await wait(1200); await p.evaluate(() => Leon.showMenu());
+    await play(p, 'tap', 't-stego1'); await p.evaluate(() => Leon.finishSoon(10, 'tap', LEVELS.tap.findIndex((l) => l.id === 't-stego1'), { kind: 'careful', bonus: false, mistakes: 4 })); await wait(100); await p.evaluate(() => Leon.showParent());
+    const t = await p.locator('.stats').innerText(), h = await p.locator('.phelp').innerText();
+    need(/Stuknij i pomaluj.*1\s+1/s.test(t) && /Stegozaur \(1 z 1/.test(h), t + ' | ' + h);
   },
   'ekrany: telefon w pionie mieści się': async (p) => {
     await p.setViewportSize({ width: 412, height: 915 });

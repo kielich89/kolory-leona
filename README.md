@@ -31,7 +31,9 @@ Polski lektor czyta polecenia i nazywa wybrane farby. Żółty przycisk z uchem 
 | Stopniowa podpowiedź | po 2. pomyłce mruga właściwa farba, po 3. lektor podaje kolor | uczenie się z pomocą dawkowaną na miarę dziecka, odporność na błędy |
 | Gwiazdki i pochwały | 2 gwiazdki za ukończenie, trzecia za premię; pochwały opisują wysiłek | motywacja wewnętrzna, wytrwałość, nastawienie na rozwój |
 | Kolory ze znakami | wzory na farbach oprócz koloru | dostępność przy słabszym rozróżnianiu barw, kojarzenie znaku z kolorem |
-| Moje obrazki | galeria obrazków z wolnego malowania | poczucie dumy, rozmowa z rodzicem o pracy |
+| Obrazek ożywa | po wygranej w „Stuknij i pomaluj” i „Maluj palcem” auto odjeżdża, dinozaur tupie, rakieta startuje | radość z ukończenia, powód, żeby malować do końca |
+| Zaczęte poziomy | niedokończona mozaika albo malowanie czeka (ołówek na liście), gra pamięta 12 ostatnich | wytrwałość, wracanie do zaczętej pracy |
+| Moje obrazki | galeria obrazków z wolnego malowania, przycisk „Dokończ” wraca do rysunku | poczucie dumy, rozmowa z rodzicem o pracy |
 | Przerwa i podsumowanie dnia | po ustalonym czasie dinozaur proponuje przerwę i pokazanie tacie wyników | samoregulacja, higiena czasu przed ekranem, rozmowa z dorosłym |
 
 ## Dla rodzica
@@ -45,6 +47,8 @@ Każda zmiana zapisuje się od razu, nie trzeba niczego zatwierdzać.
 ### Co jest w panelu
 
 **Dzisiaj.** Ile poziomów Leon dziś ukończył, ile zebrał gwiazdek, ile obrazków zapisał w galerii i ile minut trwa obecna sesja. Dzień liczy się od północy, sesja kończy się sama po 30 minutach bez zabawy.
+
+**Ostatnie 7 dni.** W co Leon gra i jak długo, ile poziomów ukończył, a ile przerwał. Niżej lista poziomów, w których potrzebował podpowiedzi (co najmniej 3 pomyłki, podglądanie wzoru albo polska podpowiedź w angielskim). Przerwa w stukaniu liczy się najwyżej jako 30 sekund. Dane zostają na urządzeniu: czas z 14 dni, podpowiedzi z 30 dni.
 
 **Postępy w trybach.** Tabela: dla każdego trybu (oprócz wolnego malowania) liczba ukończonych poziomów i zdobytych gwiazdek, np. „12 / 26” i „30 / 78”. Liczone są tylko poziomy, które są widoczne przy obecnych ustawieniach (np. liczby do 20 wliczają się dopiero po włączeniu „Do 20”).
 
@@ -78,7 +82,7 @@ Pod ustawieniami jest lista poznanych słów (z przyciskiem odsłuchu, znaczenie
 - **Podsumowanie dnia:** ten sam ekran, który pokazuje dinozaur na koniec zabawy. Lektor czyta: „Dziś ukończyłeś … poziomów i zdobyłeś … gwiazdek. Brawo, Leon! Opowiesz tacie, co było najfajniejsze?”
 - **Wyczyść gwiazdki:** usuwa wszystkie zdobyte gwiazdki (po potwierdzeniu). Nie usuwa obrazków ani ustawień.
 - **Usuń wszystkie obrazki:** czyści galerię „Moje obrazki” (po potwierdzeniu).
-- **Usuń wybrane obrazki:** otwiera galerię z przyciskiem „Usuń” przy każdym obrazku. W zwykłej galerii w menu nie da się nic usunąć, więc Leon nie skasuje obrazka przez pomyłkę.
+- **Obrazki: zapisz, wydrukuj, usuń:** otwiera galerię dla rodzica. Na tablecie „Zapisz lub wydrukuj” otwiera okno udostępniania (na iPadzie jest tam „Zachowaj obraz” do Zdjęć i „Drukuj”), na komputerze są osobne przyciski „Zapisz” i „Wydrukuj”. „Usuń” kasuje obrazek po potwierdzeniu. W zwykłej galerii w menu nie da się nic usunąć, więc Leon nie skasuje obrazka przez pomyłkę.
 
 Obu czyszczeń nie da się cofnąć.
 
@@ -98,6 +102,8 @@ Wszystko zostaje na tym urządzeniu, w tej przeglądarce. Gra nic nie wysyła, n
 | gwiazdki | `localStorage`, klucz `leon-postepy` |
 | ustawienia z panelu, wygląd, lektor, czas zapamiętywania | `localStorage`, klucz `leon-ustawienia` |
 | obecna sesja i statystyki dnia | `localStorage`, klucze `leon-sesja` i `leon-dzis` |
+| zaczęte poziomy | `localStorage`, klucz `leon-wtoku` |
+| czas gry i podpowiedzi (panel rodzica) | `localStorage`, klucz `leon-statystyki` |
 | Moje obrazki | IndexedDB, baza `leon-galeria` |
 | słowa z angielskiego i powtórki | `localStorage`, klucz `leon-angielski` |
 

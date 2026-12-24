@@ -786,9 +786,56 @@ body.skin { font-family: var(--font); color: var(--ink); background: var(--bg); 
   .band-btns .tool { width: 60px; height: 52px; }
   .side .panel svg.preview { max-height: 130px; margin: 0 auto; }
   .side .panel:has(.tools + .tools) { flex-basis: 100%; flex-direction: row; justify-content: center; }
-  .side .tools { gap: 6px; flex-wrap: nowrap; justify-content: center; } .side .tools .tool { width: 48px; height: 48px; }
+  .side .panel:has(.tool.pic) { flex-basis: 100%; }
+  .side .tools { gap: 6px; flex-wrap: nowrap; justify-content: center; } .side .tools .tool { width: 48px; height: 48px; flex: none; }
   .side .wide-btn { align-self: center; }
   .side .panel.cup { flex-basis: 100%; flex-direction: row; align-items: center; justify-content: space-between; }
   .cup.three .cup-row, .cup-row { gap: 6px; font-size: 20px; }
   .cup.three .cup-row .drop, .cup-row .drop { width: 32px; height: 32px; } .cup.three .cup-row .res, .cup-row .res { width: 42px; height: 42px; }
 }
+
+/* ---------- pomalowany obrazek ożywa po wygranej ---------- */
+.live { width: min(640px, 78vw); height: clamp(84px, 21vh, 190px); overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.live-in { height: 86%; display: flex; justify-content: center; transform-origin: 50% 100%; animation: 2.4s ease-in-out .7s 3 both; }
+.live-in svg { height: 100%; width: auto; max-width: 70vw; display: block; }
+.live-left .live-in { animation-name: live-left; animation-iteration-count: 2; }
+.live-right .live-in { animation-name: live-right; animation-iteration-count: 2; }
+.live-fly .live-in { animation-name: live-fly; animation-iteration-count: 2; }
+.live-hover .live-in { animation-name: live-hover; }
+.live-stomp .live-in { animation-name: live-stomp; animation-duration: .8s; animation-iteration-count: 6; }
+.live-hop .live-in { animation-name: live-hop; animation-duration: .5s; animation-iteration-count: 8; }
+.live-swim .live-in { animation-name: live-swim; }
+.live-roll .live-in { animation-name: live-roll; transform-origin: 50% 50%; }
+.live-sway .live-in { animation-name: live-sway; animation-duration: 1.6s; animation-iteration-count: 4; }
+.live-shine .live-in { animation-name: live-shine; animation-duration: 1s; animation-iteration-count: 4; transform-origin: 50% 50%; }
+@keyframes live-left { 0% { transform: none; } 12% { transform: translateX(2%); } 50% { transform: translateX(-560px); } 50.01% { transform: translateX(560px); } 100% { transform: none; } }
+@keyframes live-right { 0% { transform: none; } 12% { transform: translateX(-2%); } 50% { transform: translateX(560px); } 50.01% { transform: translateX(-560px); } 100% { transform: none; } }
+@keyframes live-fly { 0% { transform: none; } 14% { transform: translate(-4%, 4%); } 55% { transform: translate(430px, -330px); } 55.01% { transform: translate(-430px, 330px); } 100% { transform: none; } }
+@keyframes live-hover { 0%, 100% { transform: none; } 25% { transform: translate(26px, -8%) rotate(4deg); } 50% { transform: translate(0, -3%); } 75% { transform: translate(-26px, -8%) rotate(-4deg); } }
+@keyframes live-stomp { 0%, 50%, 100% { transform: none; } 25% { transform: rotate(-5deg) translateY(-5%); } 75% { transform: rotate(5deg) translateY(-5%); } }
+@keyframes live-hop { 0%, 100% { transform: scale(1.04, .96); } 50% { transform: translateY(-13%); } }
+@keyframes live-swim { 0%, 100% { transform: none; } 25% { transform: translate(-40px, -5%) rotate(-4deg); } 75% { transform: translate(40px, 3%) rotate(4deg); } }
+@keyframes live-roll { 0%, 100% { transform: none; } 30% { transform: translateX(-190px) rotate(-360deg); } 75% { transform: translateX(190px) rotate(360deg); } }
+@keyframes live-sway { 0%, 100% { transform: none; } 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
+@keyframes live-shine { 0%, 100% { transform: scale(.94); } 50% { transform: scale(1.06) rotate(2deg); } }
+@media (max-height: 480px) { .live { height: 76px; } }
+@media (prefers-reduced-motion: reduce) { .live-in { animation: none !important; } }
+
+/* ---------- kafle z tematami i zaczęte poziomy ---------- */
+.levels.topics { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+.topic-card { justify-content: space-between; min-height: 190px; }
+.topic-pics { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 100px; }
+.topic-pics svg { flex: 1 1 0; min-width: 0; max-width: 100px; height: 100%; }
+.topic-card .level-name { font-size: 24px; text-align: center; }
+.topic-done .pbar { display: block; width: 150px; }
+.in-progress { position: absolute; top: 8px; right: 8px; width: 40px; height: 40px; border-radius: 50%; background: #ffd23f; color: #1f2733; border: 3px solid #1f2733; display: flex; align-items: center; justify-content: center; }
+.in-progress svg { width: 24px; height: 24px; }
+@media (max-width: 640px) { .levels.topics { grid-template-columns: repeat(2, minmax(0, 1fr)); } .topic-card { min-height: 176px; } .topic-pics { height: 64px; } .topic-pics svg:nth-child(3) { display: none; } .topic-card .level-name { font-size: 18px; } .topic-done .pbar { width: 100px; } }
+
+/* ---------- pieczątki z obrazkiem, panel rodzica, wydruk ---------- */
+.tool.pic { padding: 3px; } .tool.pic svg { width: 100%; height: 100%; }
+.tbar { display: inline-block; width: 110px; height: 12px; border-radius: 6px; background: rgba(127, 139, 160, .25); vertical-align: middle; margin-right: 8px; overflow: hidden; } .tbar i { display: block; height: 100%; background: #2350C8; }
+.prow:has(.phelp) { display: block; } .phelp { margin: 6px 0 0; padding-left: 22px; line-height: 1.6; }
+@media (max-width: 640px) { .tbar { display: none; } .stats { font-size: 14px; } .ptable.stats td, .ptable.stats th { padding: 6px 4px; } }
+.print-only { display: none; }
+@media print { body.skin, body { background: #fff !important; } body > *:not(.print-only) { display: none !important; } .print-only { display: block !important; width: 100%; max-height: 95vh; object-fit: contain; } }
