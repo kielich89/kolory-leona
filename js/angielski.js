@@ -3,7 +3,7 @@
 (() => {
   'use strict';
   const L = window.Leon;
-  const { el, sfx, pick, shuffle } = L;
+  const { el, sfx, pick, shuffle, after } = L;
 
   /* ---------- pamięć słów (powtórki z odstępem) ---------- */
   // w[id] = { b: szufladka 0–4, due: dzień następnej powtórki, n: ile razy słyszane }; open[unit] = jednostka otwarta „skokiem”
@@ -235,7 +235,10 @@
     const fresh = u.lessons[lv.k].slice(), polishHelp = lv.unit < 3; // w jednostkach 1–3 polecenia także po polsku
     const intro = {};
     const mood = (m) => { maxBtn.innerHTML = maxSVG(m); };
+    // Po dobrej odpowiedzi lekcja sama idzie dalej: stuknięcia w tym czasie nie mogą jej zatrzymać ani nic zepsuć.
+    let moving = false;
     const talk = (parts, o) => {
+      if (moving && !(o && o.go)) return;
       if (stopTalk) stopTalk();
       maxBtn.classList.add('talking');
       stopTalk = say(parts, Object.assign({}, o, { done: () => { maxBtn.classList.remove('talking'); if (o && o.done) o.done(); } }));
@@ -249,7 +252,7 @@
 
     function next() {
       if (finished) return;
-      si++; firstTry = true;
+      moving = false; si++; firstTry = true;
       f.setProgress(`${Math.min(si, steps.length)} / ${steps.length}`);
       f.stage.innerHTML = ''; f.tray.innerHTML = ''; f.stage.className = 'stage'; f.tray.className = 'tray';
       if (si >= steps.length) { end(); return; }
@@ -258,14 +261,17 @@
     /* błąd: delikatnie; 2. raz na tym samym kroku = dobra odpowiedź pulsuje; 3. raz = polska podpowiedź (bez 3. gwiazdki) */
     let tries = 0;
     function miss(node, good, plText, reEn) {
+      if (moving) return;
       mistakes++; tries++; firstTry = false; sfx.soft(); L.nudge(node); mood('think');
       if (tries === 2 && good) good.classList.add('en-hint');
       if (tries >= 3) { hint = true; if (good) good.classList.add('en-hint'); talk([plText].concat(reEn ? [{ en: reEn }] : [])); }
       else if (reEn) talk([{ en: reEn }]);
     }
     function ok(node, words, then) {
+      if (moving) return;
+      moving = true;
       sfx.ok(); mood('happy'); if (node) node.classList.add('en-good');
-      talk([{ en: words }], { done: () => setTimeout(then || next, 250) });
+      talk([{ en: words }], { go: true, done: () => after(then || next, 250) });
     }
     const nextBtn = (label, cb) => {
       const b = el(`<button class="en-next" aria-label="${label || 'Dalej'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>`);
@@ -290,8 +296,8 @@
         const parts = [once('meet', 'Posłuchaj Maxa i powiedz razem z nim.'), { en: word }, { wait: 600 }, { en: word }, { wait: 1400 }].concat(first ? [`To znaczy: ${w.pl}.`] : []);
         mood('talk'); echo.classList.add('on');
         talk(parts, { done: () => { nb.disabled = false; nb.classList.add('ready'); echo.classList.remove('on'); } });
-        setTimeout(() => { nb.disabled = false; }, 6000);
-        c.onclick = () => { sfx.pick(); talk([{ en: word }], { force: true }); };
+        after(() => { nb.disabled = false; }, 6000);
+        c.onclick = () => { sfx.pick(); nb.disabled = false; talk([{ en: word }], { force: true }); };
         echo.onclick = () => { echo.classList.add('on'); talk([{ en: word }, { wait: 1600 }], { force: true, done: () => echo.classList.remove('on') }); };
       },
       /* Posłuchaj i wskaż: Max mówi słowo, Leon stuka obrazek */
@@ -306,7 +312,7 @@
         ids.forEach((id) => {
           const c = card(id); board.append(c); if (id === st.id) { good = c; c.dataset.good = '1'; }
           c.onclick = () => {
-            if (c.classList.contains('en-good')) return;
+            if (moving || c.classList.contains('en-good')) return;
             if (id === st.id) { grade(st.id, firstTry); ok(c, `Yes! ${cap(phrase(st.id))}!`); return; }
             miss(c, good, `Szukamy: ${W(st.id).pl}.`, `${cap(phrase(id))}. ${askFor(st.id)}`);
           };
@@ -326,6 +332,7 @@
         f.tray.append(yes, no);
         const good = right ? yes : no; good.dataset.good = '1';
         const answer = (b, isYes) => {
+          if (moving) return;
           if (isYes === right) { grade(shown, firstTry); ok(b, right ? `Yes! It's ${phrase(shown)}.` : `No! It's ${phrase(shown)}.`); return; }
           miss(b, good, right ? `Tak, to jest ${W(shown).pl}.` : `Nie, to jest ${W(shown).pl}, a nie ${W(said).pl}.`, `It's ${phrase(said)}?`);
         };
@@ -353,9 +360,9 @@
         ids.forEach((id) => {
           const c = card(id); board.append(c); if (id === S.good || (!S.good && id === 'yes')) { good = c; c.dataset.good = '1'; }
           c.onclick = () => {
-            if (c.classList.contains('en-good')) return;
+            if (moving || c.classList.contains('en-good')) return;
             if (!S.good) { grade(id, true); ok(c, id === 'yes' ? 'Yes! Me too! I like cars!' : 'No? Okay!'); return; }
-            if (id === S.good) { grade(id, firstTry); sfx.ok(); mood('happy'); c.classList.add('en-good'); talk([{ en: cap(W(id).en) + '!' }, { wait: 300 }, { en: S.reply }], { done: () => setTimeout(next, 250) }); return; }
+            if (id === S.good) { grade(id, firstTry); moving = true; sfx.ok(); mood('happy'); c.classList.add('en-good'); talk([{ en: cap(W(id).en) + '!' }, { wait: 300 }, { en: S.reply }], { go: true, done: () => after(next, 250) }); return; }
             miss(c, good, `Kiedy ${st.s === 'arrive' ? 'ktoś przychodzi' : st.s === 'leave' ? 'ktoś wychodzi' : 'dostajesz prezent'}, mówimy: ${W(S.good).pl}.`, cap(W(id).en) + '?');
           };
         });
@@ -371,7 +378,7 @@
         const nb = nextBtn(); nb.disabled = true; f.tray.append(nb);
         lastEn = r.parts.filter((p) => p.en); lastPl = r.parts.filter((p) => typeof p === 'string').join(' ');
         mood('talk'); talk(r.parts, { done: () => { nb.disabled = false; nb.classList.add('ready'); } });
-        setTimeout(() => { nb.disabled = false; }, 9000);
+        after(() => { nb.disabled = false; }, 9000);
       },
       /* Użyj (kolory): Max mówi „Paint it blue.”, mruga część obrazka, Leon maluje */
       paint() {
@@ -398,14 +405,14 @@
           if (pl) talk([pl].concat(lastEn));
         };
         svg.addEventListener('pointerdown', (e) => {
-          const p = e.target.closest && e.target.closest('.part'); if (!p || !L.inputOk(e) || ti >= targets.length) return;
+          const p = e.target.closest && e.target.closest('.part'); if (!p || moving || !L.inputOk(e) || ti >= targets.length) return;
           const t = targets[ti];
           if (p.dataset.k !== t.k) { sfx.soft(); L.nudge(p); talk(lastEn); return; }
           if (pal.key === t.c) {
             L.pour(svg, p, L.svgFill(svg, t.c, keys), e); p.classList.remove('en-target');
             const id = Object.keys(EN_WORDS).find((x) => W(x).col === t.c); grade(id, (pTries[ti] || 0) === 0);
-            ti++; sfx.ok(); mood('happy');
-            talk([{ en: cap(enOf(t.c)) + '!' }], { done: () => setTimeout(() => { if (ti >= targets.length) next(); else start(); }, 300) });
+            ti++; moving = true; sfx.ok(); mood('happy');
+            talk([{ en: cap(enOf(t.c)) + '!' }], { go: true, done: () => after(() => { moving = false; if (ti >= targets.length) next(); else start(); }, 300) });
             return;
           }
           pTries[ti] = (pTries[ti] || 0) + 1; mistakes++; firstTry = false; sfx.soft(); L.nudge(p); mood('think');
@@ -426,7 +433,7 @@
         let inG = 0, timer = null;
         const check = () => {
           clearTimeout(timer);
-          timer = setTimeout(() => {
+          timer = after(() => {
             if (inG === n) { grade(id, firstTry); ok(garage, `${cap(W(id).en)} cars! Thank you, Leon!`); return; }
             if (inG > n) { mistakes++; tries++; firstTry = false; mood('think'); if (tries >= 3) { hint = true; talk([`Max prosi o ${W(id).pl}. Oddaj kilka aut.`, { en: `${cap(W(id).en)} cars, please.` }]); } else talk([{ en: `Hmm, ${W('n' + Math.min(10, inG)).en}? ${cap(W(id).en)} cars, please.` }]); }
           }, 900);
@@ -434,6 +441,7 @@
         cols.forEach((c) => {
           const b = el(`<button class="en-mini-car" aria-label="Auto"><svg viewBox="0 0 200 112">${carIcon(0, 0, 1, c)}</svg></button>`);
           b.onclick = () => {
+            if (moving) return;
             sfx.pick();
             if (b.parentNode === row) { garage.append(b); inG++; } else { row.append(b); inG--; }
             if (inG > 0 && inG <= 10) talk([{ en: W('n' + inG).en }], { force: true });
@@ -456,7 +464,7 @@
         const good = many ? lots : one; good.dataset.good = '1';
         [one, lots].forEach((c) => {
           c.onclick = () => {
-            if (c.classList.contains('en-good')) return;
+            if (moving || c.classList.contains('en-good')) return;
             if (c === good) { ok(c, many ? 'Yes! Cars! Many cars!' : 'Yes! One car!'); return; }
             miss(c, good, many ? 'Na końcu było słychać s, czyli dużo aut.' : 'Nie było s na końcu, czyli jedno auto.', cap(word) + '.');
           };
@@ -478,7 +486,7 @@
           const c = el(`<button class="card en-card" aria-label="${W(o.c).en} ${o.k}">${vehicleSVG(o.k, o.c)}</button>`); board.append(c);
           if (o === target) { good = c; c.dataset.good = '1'; }
           c.onclick = () => {
-            if (c.classList.contains('en-good')) return;
+            if (moving || c.classList.contains('en-good')) return;
             if (o === target) { grade(target.k, firstTry); ok(c, `Yes! The ${W(o.c).en} ${o.k}!`); return; }
             miss(c, good, `Szukamy: ${o.k === target.k ? '' : target.k === 'car' ? 'auto, ' : 'ciężarówkę, '}kolor ${W(target.c).pl}.`, `The ${W(o.c).en} ${o.k}. Find ${words}.`);
           };
@@ -503,7 +511,7 @@
       L.finish('english', idx, { kind: 'english', bonus: !hint, mistakes, text: 'Great job, Leon!', sayParts: [{ en: 'Great job, Leon!' }, praise], extra });
       const winBox = document.querySelector('.overlay .win'); if (winBox) winBox.prepend(el(`<div class="en-win-max">${maxSVG('happy')}</div>`));
     }
-    setTimeout(next, 50);
+    after(next, 50);
   }
 
   /* ---------- panel rodzica ---------- */

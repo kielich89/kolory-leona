@@ -3,7 +3,7 @@
 (() => {
   'use strict';
   const L = window.Leon;
-  const { el, hex, pick, shuffle, speak, speakList, sfx } = L;
+  const { el, hex, pick, shuffle, speak, speakList, sfx, after } = L; // after: setTimeout, który milknie po zmianie ekranu
   const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
   const pulse = (node) => { node.classList.remove('pulse'); void node.getBoundingClientRect(); node.classList.add('pulse'); setTimeout(() => node.classList.remove('pulse'), 1600); };
@@ -88,7 +88,7 @@
     // Pokaz: świecąca kropka sama pisze znak w szkolnej kolejności kresek. Dotknięcie przerywa pokaz.
     let demoOn = false;
     const demoG = svg.querySelector('.demo');
-    const stopDemo = () => { if (!demoOn) return; demoOn = false; demoG.style.transition = 'opacity .5s'; demoG.style.opacity = '0'; setTimeout(() => { demoG.innerHTML = ''; }, 550); };
+    const stopDemo = () => { if (!demoOn) return; demoOn = false; demoG.style.transition = 'opacity .5s'; demoG.style.opacity = '0'; after(() => { demoG.innerHTML = ''; }, 550); };
     if (lv.demo) {
       demoOn = true;
       demoG.innerHTML = lv.paths.map((d) => `<path d="${d}" fill="none" stroke="#ffd23f" stroke-width="${Math.round(W * 0.3)}" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="0 100000" opacity=".9" visibility="hidden"/>`).join('') + `<circle cx="${pts[0][0].x}" cy="${pts[0][0].y}" r="${Math.round(W * 0.28)}" fill="#ffb800" stroke="#ffffff" stroke-width="5"/>`;
@@ -100,14 +100,14 @@
         const arr = pts[ds], tot = arr[arr.length - 1].l, l = Math.min(tot, (t - t0) * SPEED);
         const q = dps[ds].getPointAtLength(l); dot.setAttribute('cx', q.x.toFixed(1)); dot.setAttribute('cy', q.y.toFixed(1));
         dps[ds].setAttribute('stroke-dasharray', `${l.toFixed(1)} 100000`); dps[ds].removeAttribute('visibility');
-        if (l >= tot) { ds++; t0 = t + 300; if (ds === n) { setTimeout(stopDemo, 500); return; } }
+        if (l >= tot) { ds++; t0 = t + 300; if (ds === n) { after(stopDemo, 500); return; } }
         requestAnimationFrame(tick);
       };
-      setTimeout(() => requestAnimationFrame(tick), 600);
+      after(() => requestAnimationFrame(tick), 600);
     }
     // Po napisaniu: znaczenie. Cyfra → tyle aut; liczba > 10 → rząd dziesięciu i dokładane jedności; litera → słowa na tę głoskę; słowo → sylaby.
     function outro(next) {
-      const wait = (ms) => setTimeout(next, ms);
+      const wait = (ms) => after(next, ms);
       if (lv.qty !== undefined) {
         const q = lv.qty, rv = svg.querySelector('.reveal'), c = hex(pal.key);
         svg.querySelector('g[fill="none"]').style.opacity = '.25'; svg.querySelector('.trails').style.opacity = '.3'; mover.style.display = 'none';
@@ -119,7 +119,7 @@
         let start = 0;
         if (q > 10) { rv.innerHTML = Array.from({ length: 10 }, (x, j) => carAt(j)).join(''); f.say('10'); speak('Dziesięć.'); start = 10; }
         const words = []; for (let j = start + 1; j <= q; j++) words.push(NUM_WORDS[j]);
-        setTimeout(() => L.speakList(words, (j) => { rv.insertAdjacentHTML('beforeend', carAt(start + j)); f.say(String(start + j + 1)); sfx.pick(); },
+        after(() => L.speakList(words, (j) => { rv.insertAdjacentHTML('beforeend', carAt(start + j)); f.say(String(start + j + 1)); sfx.pick(); },
           () => { const t = q > 10 ? `${cap(NUM_WORDS[q])} to dziesięć i jeszcze ${NUM_WORDS[q - 10]}.` : `${cap(NUM_WORDS[q])} ${plForm(q, lv.qtyForms || ['auto', 'auta', 'aut'])}!`; f.say(t); speak(t); wait(1800); }), q > 10 ? 1100 : 300);
         return;
       }
@@ -152,12 +152,15 @@
         done = true; f.setProgress('100%');
         if (write) {
           const t = lv.name2 || pick(['Pięknie napisane!', 'Ładnie napisane!', 'Wspaniale napisane!']);
-          setTimeout(() => outro(() => { if (svg.isConnected) L.finish(modeId, idx, { kind: 'write', bonus: stops === 0, mistakes: stops + Math.floor(strays / 3), text: t + ' Brawo, Leon!' }); }), 500);
+          const res = { kind: 'write', bonus: stops === 0, mistakes: stops + Math.floor(strays / 3), text: t + ' Brawo, Leon!' };
+          let shown = false;
+          L.onLeave(() => { if (!shown) L.award(modeId, idx, res); }); // napisane: gwiazdki są nawet, gdy Leon wyjdzie przed końcem
+          after(() => outro(() => { shown = true; L.finish(modeId, idx, res); }), 500);
           return;
         }
         const t = lv.name2 || (dino ? 'Dinozaur znalazł jajo!' : 'Auto zatankowane!'); // w przygodach name2 mówi, co się udało
         f.say(t);
-        setTimeout(() => L.finish('trace', idx, { kind: 'trace', bonus: stops === 0, mistakes: stops + Math.floor(strays / 3), text: t + ' Brawo, Leon!' }), 700);
+        L.finishSoon(700, 'trace', idx, { kind: 'trace', bonus: stops === 0, mistakes: stops + Math.floor(strays / 3), text: t + ' Brawo, Leon!' });
         return;
       }
       i = 0; trails[si].setAttribute('stroke', hex(pal.key)); place();
@@ -204,7 +207,7 @@
   const andList = (a) => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' i ' + a[a.length - 1];
   const cName = (k) => C[k][1];
   const earButton = (f) => { const b = el(`<button class="ear-big" aria-label="Powtórz polecenie">${L.IC.speaker}<span>Powtórz</span></button>`); b.onclick = () => { sfx.pick(); f.repeat(); }; return b; };
-  const done = (idx, mistakes, ok) => L.finish('listen', idx, { kind: 'listen', bonus: ok !== undefined ? ok : mistakes <= 1, mistakes });
+  const done = (idx, mistakes, ok, ms) => L.finishSoon(ms || 0, 'listen', idx, { kind: 'listen', bonus: ok !== undefined ? ok : mistakes <= 1, mistakes });
 
   /* Kubek na dwie albo trzy krople. Jedna kropla to po prostu ta farba. */
   function makeCup(slots) {
@@ -243,7 +246,7 @@
     const pal = L.palette(f.tray, keys, false, (k) => {
       if (!cup) return;
       const m = cup.add(k);
-      if (cup.drops.length >= 2) setTimeout(() => speak(`Wyszedł kolor ${cName(m)}!`), 500);
+      if (cup.drops.length >= 2) after(() => speak(`Wyszedł kolor ${cName(m)}!`), 500);
     });
     f.stage.innerHTML = L.pictureSVG(sc, { blank: true, ink: L.getInk(lv.theme), sw: 7, auto: pre, sym: keys });
     const svg = f.stage.firstElementChild;
@@ -262,7 +265,7 @@
       const p = e.target.closest && e.target.closest('.part'); if (!p || finished || !L.inputOk(e)) return;
       const k = p.dataset.k; if (filled.has(k)) return;
       const t = pending.find((x) => x.p === k);
-      if (!t) { mistakes++; sfx.bad(); L.nudge(p); f.say('Posłuchaj jeszcze raz, co pomalować.'); setTimeout(() => f.repeat(true), 300); return; }
+      if (!t) { mistakes++; sfx.bad(); L.nudge(p); f.say('Posłuchaj jeszcze raz, co pomalować.'); after(() => f.repeat(true), 300); return; }
       const key = cup ? cup.mixed : pal.key;
       if (!key) { sfx.soft(); f.say('Najpierw zmieszaj farby w kubku.'); speak('Najpierw zmieszaj farby w kubku.'); return; }
       if (key === t.c) {
@@ -271,8 +274,8 @@
         f.setProgress(`${filled.size} / ${tasks.length}`);
         if (!pending.length) {
           gi++;
-          if (gi === groups.length) { finished = true; setTimeout(() => done(idx, mistakes), 450); }
-          else setTimeout(startGroup, 700);
+          if (gi === groups.length) { finished = true; done(idx, mistakes, undefined, 450); }
+          else after(startGroup, 700);
         }
         return;
       }
@@ -281,8 +284,8 @@
         tries[k] = (tries[k] || 0) + 1;
         const need = recipe(t.c);
         const msg = tries[k] >= 2 ? `${cap(cName(t.c))} to ${andList(need.map(cName))}.` : `Wyszedł ${cName(key)}, a potrzebny jest ${cName(t.c)}. Wylej i spróbuj jeszcze raz.`;
-        f.say(msg); speak(msg); if (tries[k] >= 2) need.forEach((n, j) => setTimeout(() => pal.hint(n), 400 * j));
-      } else if (L.scaffold(tries, k, t.c, pal, f, `${cap(partName(base.pic, k))} ${C_NA[t.c]}. Weź kolor ${cName(t.c)}.`) < 2) { f.say('To nie ten kolor. Posłuchaj jeszcze raz.'); setTimeout(() => f.repeat(true), 300); }
+        f.say(msg); speak(msg); if (tries[k] >= 2) need.forEach((n, j) => after(() => pal.hint(n), 400 * j));
+      } else if (L.scaffold(tries, k, t.c, pal, f, `${cap(partName(base.pic, k))} ${C_NA[t.c]}. Weź kolor ${cName(t.c)}.`) < 2) { f.say('To nie ten kolor. Posłuchaj jeszcze raz.'); after(() => f.repeat(true), 300); }
     });
   }
 
@@ -343,11 +346,8 @@
           const t = odd ? `${cap(word)}! Ten nie pasuje. Brawo!` : `${cap(word)}. Tak jest!`; speak(t); f.say(t);
           if (got === hits.length) {
             busy = true; ri++;
-            setTimeout(() => {
-              busy = false;
-              if (ri === lv.rounds.length) done(idx, mistakes);
-              else round();
-            }, 1500);
+            if (ri === lv.rounds.length) done(idx, mistakes, undefined, 1500);
+            else after(() => { busy = false; round(); }, 1500);
           }
         };
         board.append(c);
@@ -358,7 +358,7 @@
           `Trzy obrazki zaczynają się tak samo, a jeden inaczej. Znajdź ten, który nie pasuje, i pomaluj go ${C_NA[r.c]}.`);
         // nazwy obrazków po kolei, każdy obrazek mruga przy swojej nazwie; ucho czyta je znowu
         const readNames = () => { if (stopNames) stopNames(); stopNames = L.speakList(names, (i) => pulse(cards[i][1]), () => { stopNames = null; }); };
-        setTimeout(readNames, 3600);
+        after(readNames, 3600);
         f.repeat = () => readNames();
       } else if (targets.length === 1) {
         f.instruct(`Znajdź obrazki, które zaczynają się jak „${r.ref}”. Pomaluj je ${C_NA[r.c]}.`,
@@ -413,12 +413,13 @@
         stop = L.speakList(parts, (i) => { row[i].classList.add('on'); row[i].style.background = hex(col); }, () => {
           stop = null; const n = parts.length, t = `${cap(word)}. ${n === 1 ? 'Jedno klaśnięcie' : cap(NUM_WORDS[n]) + (n < 5 ? ' klaśnięcia' : ' klaśnięć')}! ${pick(PRAISE.small)}`;
           f.say(t); speak(t);
-          setTimeout(() => { busy = false; wi++; if (wi === lv.words.length) done(idx, mistakes); else round(); }, 2200);
+          wi++;
+          if (wi === lv.words.length) done(idx, mistakes, undefined, 2200); else after(() => { busy = false; round(); }, 2200);
         });
         return;
       }
       mistakes++; miss++; sfx.bad(); L.nudge(b);
-      if (miss === 1) { const t = 'Posłuchaj jeszcze raz i klaśnij.'; f.say(t); setTimeout(() => speak(word, { force: true, rate: 0.6 }), 200); return; }
+      if (miss === 1) { const t = 'Posłuchaj jeszcze raz i klaśnij.'; f.say(t); after(() => speak(word, { force: true, rate: 0.6 }), 200); return; }
       // druga pomyłka: klaszczemy razem, każda sylaba zapala dłoń
       const row = clapRow('', false); f.say('Klaśnij razem ze mną.');
       stop = L.speakList(parts, (i) => { row[i].classList.add('on'); row[i].textContent = '👏'; }, () => { stop = null; if (miss >= 3) pulse(btns[parts.length - 1]); });
@@ -461,7 +462,7 @@
           if (k === good) {
             busy = true; sfx.ok(); setBlob(R, k); pulse(R);
             const t = `${cap(cName(r.a))} i ${cName(r.b)} to ${cName(k)}!`; f.say(t); speak(t);
-            setTimeout(next, 2000); return;
+            next(2000); return;
           }
           mistakes++; miss++; sfx.bad(); L.nudge(b);
           const t = `To jest ${cName(k)}. Spróbuj jeszcze raz.`; f.say(t); speak(t);
@@ -479,15 +480,15 @@
       if (m === r.r) {
         busy = true; sfx.ok(); pulse(R); pal.clear();
         const t = `${cap(cName(drops[0]))} i ${cName(drops[1])} to ${cName(m)}! ${pick(PRAISE.small)}`;
-        setTimeout(() => { f.say(t); speak(t); }, 400); setTimeout(next, 2400); return;
+        after(() => { f.say(t); speak(t); }, 400); next(2400); return;
       }
       busy = true; mistakes++; miss++; sfx.bad();
       const t = miss >= 2 ? `Wyszedł ${cName(m)}. ${cap(cName(r.r))} to ${andList(recipe(r.r).map(cName))}.` : `Wyszedł ${cName(m)}. Spróbuj inaczej.`;
-      setTimeout(() => { f.say(t); speak(t); }, 400);
-      if (miss >= 2) recipe(r.r).forEach((n, j) => setTimeout(() => pal.hint(n), 400 * j));
-      setTimeout(() => { drops = []; setBlob(A, null); setBlob(B, null); pal.clear(); busy = false; }, 1500);
+      after(() => { f.say(t); speak(t); }, 400);
+      if (miss >= 2) recipe(r.r).forEach((n, j) => after(() => pal.hint(n), 400 * j));
+      after(() => { drops = []; setBlob(A, null); setBlob(B, null); pal.clear(); busy = false; }, 1500);
     }
-    function next() { ri++; if (ri === lv.rounds.length) done(idx, mistakes); else round(); }
+    function next(ms) { ri++; if (ri === lv.rounds.length) done(idx, mistakes, undefined, ms); else after(round, ms); }
     round();
   }
 
@@ -507,7 +508,7 @@
         sfx.pick();
         if (found.has(k)) { speak(`Kolor ${cName(k)}.`, { force: true }); return; }
         asked[k] = (asked[k] || 0) + 1;
-        if (asked[k] >= 2) { const t = `${cap(cName(k))} to ${andList(recipe(k).map(cName))}.`; f.say(t); speak(t, { force: true }); recipe(k).forEach((n, i) => setTimeout(() => pal.hint(n), 400 * i)); }
+        if (asked[k] >= 2) { const t = `${cap(cName(k))} to ${andList(recipe(k).map(cName))}.`; f.say(t); speak(t, { force: true }); recipe(k).forEach((n, i) => after(() => pal.hint(n), 400 * i)); }
         else speak(`Ten słoik czeka na kolor ${cName(k)}.`, { force: true });
       };
       jarOf[k] = j; jars.append(j);
@@ -522,10 +523,10 @@
       if (lv.targets.includes(m) && !found.has(m)) {
         found.add(m); jarOf[m].classList.add('full'); pulse(jarOf[m]); sfx.ok(); progress();
         t = `Nowy kolor: ${cName(m)}!`;
-        if (found.size === lv.targets.length) { finished = true; t += ' Wszystkie słoiki pełne!'; setTimeout(() => done(idx, 0, mixes <= lv.targets.length * 2 + 2), 1800); }
+        if (found.size === lv.targets.length) { finished = true; t += ' Wszystkie słoiki pełne!'; done(idx, 0, mixes <= lv.targets.length * 2 + 2, 1800); }
       } else if (found.has(m)) t = `Wyszedł ${cName(m)}. Ten kolor już masz. ${cup.full ? 'Wylej i spróbuj inaczej.' : ''}`;
       else t = `Wyszedł ${cName(m)}. ${cup.full ? 'Takiego słoika nie ma. Wylej i spróbuj inaczej.' : 'Dodaj jeszcze kroplę albo wylej.'}`;
-      setTimeout(() => { f.say(t); speak(t); }, 500);
+      after(() => { f.say(t); speak(t); }, 500);
     });
     pal.clear(); progress();
     f.instruct(`Zmieszaj farby i napełnij wszystkie słoiki.`, `Pracownia kolorów! Mieszaj farby w kubku i odkryj wszystkie kolory. Stuknij słoik, a powiem, jakiego koloru szukamy.`);
@@ -551,7 +552,8 @@
     okBtn.onclick = () => { if (!busy && onOk) { sfx.pick(); onOk(); } };
     const roundWon = () => {
       sfx.ok(); busy = true; ri++; f.say(pick(PRAISE.small));
-      setTimeout(() => { busy = false; if (ri === ROUNDS) L.finish('count', idx, { kind: 'count', bonus: mistakes <= 1, mistakes }); else next(); }, 1300);
+      if (ri === ROUNDS) L.finishSoon(1300, 'count', idx, { kind: 'count', bonus: mistakes <= 1, mistakes });
+      else after(() => { busy = false; next(); }, 1300);
     };
     const miss = () => { mistakes++; sfx.bad(); };
     function next() {

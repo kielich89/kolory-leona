@@ -170,24 +170,39 @@
     cv.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') hide(); });
     hide(); return ring;
   }
+  /* ---------- jeden głos naraz ---------- */
+  // Nowa wypowiedź przerywa poprzednią kolejkę. Zmiana ekranu ucisza wszystko i nic z poprzedniego ekranu już się nie odezwie.
+  // Kolejka przerwana przez inną wypowiedź mimo to kończy swój krok (done), żeby gra nigdy nie czekała bez końca.
+  let queue = null; // { stop, done }
+  let screenId = 0;
+  /* setTimeout, który nic nie robi, gdy w międzyczasie zmienił się ekran */
+  function after(fn, ms) { const id = screenId; return setTimeout(() => { if (id === screenId) fn(); }, ms); }
+  function silence(leaving) {
+    const q = queue; queue = null;
+    if (q) { q.stop(); if (!leaving && q.done) after(q.done, 900); }
+    if ('speechSynthesis' in window) try { speechSynthesis.cancel(); } catch (e) { /* nic */ }
+  }
   /* force: mów nawet przy wyłączonym lektorze (przycisk "powtórz"); rate: wolniej przy powtórce */
   function speak(text, o) {
     o = o || {};
     if (!('speechSynthesis' in window) || (!settings.voice && !o.force)) return;
-    try { speechSynthesis.cancel(); speechSynthesis.speak(utter(text, o.rate)); } catch (e) { /* brak lektora */ }
+    silence();
+    try { speechSynthesis.speak(utter(text, o.rate)); } catch (e) { /* brak lektora */ }
   }
   /* Kilka wypowiedzi po kolei, po polsku i po angielsku (Max). parts: 'tekst' albo { pl }, { en }, { wait: ms }.
      Polski lektor nigdy nie czyta angielskich słów: każda część ma swój głos. Zwraca funkcję przerywającą. */
   function speakSeq(parts, o) {
     o = o || {}; let ended = false; const timers = [];
-    const cancel = () => { if (ended) return; ended = true; timers.forEach(clearTimeout); try { speechSynthesis.cancel(); } catch (e) { /* nic */ } };
+    silence();
+    const me = queue = { stop: () => { ended = true; timers.forEach(clearTimeout); }, done: o.done };
+    const cancel = () => { if (ended) return; me.stop(); if (queue === me) { queue = null; try { speechSynthesis.cancel(); } catch (e) { /* nic */ } } };
+    const finished = () => { ended = true; if (queue === me) queue = null; if (o.done) o.done(); };
     const list = parts.filter(Boolean).map((p) => typeof p === 'string' ? { pl: p } : p);
-    if (!('speechSynthesis' in window) || (!settings.voice && !o.force)) { timers.push(setTimeout(() => { ended = true; if (o.done) o.done(); }, 300)); return cancel; }
-    try { speechSynthesis.cancel(); } catch (e) { /* nic */ }
+    if (!('speechSynthesis' in window) || (!settings.voice && !o.force)) { timers.push(setTimeout(finished, 300)); return cancel; }
     let i = 0;
     const next = () => {
       if (ended) return;
-      if (i >= list.length) { ended = true; if (o.done) o.done(); return; }
+      if (i >= list.length) { finished(); return; }
       const p = list[i++];
       if (p.wait) { timers.push(setTimeout(next, p.wait)); return; }
       const text = p.en || p.pl, u = utter(text, p.rate || o.rate, !!p.en);
@@ -210,15 +225,16 @@
   /* Zwraca funkcję, która przerywa liczenie (np. gdy dziecko stuknie w trakcie). */
   function speakList(words, onEach, onDone) {
     let ended = false; const timers = [], later = (fn, ms) => timers.push(setTimeout(fn, ms));
-    const done = () => { if (!ended) { ended = true; if (onDone) onDone(); } };
+    silence();
+    const me = queue = { stop: () => { ended = true; timers.forEach(clearTimeout); }, done: onDone };
+    const done = () => { if (!ended) { ended = true; if (queue === me) queue = null; if (onDone) onDone(); } };
     const each = (i) => { if (!ended && onEach) onEach(i); };
-    const cancel = () => { if (ended) return; ended = true; timers.forEach(clearTimeout); if (voiceOn()) try { speechSynthesis.cancel(); } catch (e) { /* nic */ } };
+    const cancel = () => { if (ended) return; me.stop(); if (queue === me) { queue = null; if (voiceOn()) try { speechSynthesis.cancel(); } catch (e) { /* nic */ } } };
     if (!voiceOn()) {
       words.forEach((w, i) => later(() => each(i), i * 650));
       later(done, words.length * 650 + 200); return cancel;
     }
     try {
-      speechSynthesis.cancel();
       words.forEach((w, i) => {
         const u = utter(w, 0.9); u.onstart = () => each(i);
         if (i === words.length - 1) u.onend = () => later(done, 200);
@@ -495,6 +511,7 @@
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && backFn) { e.preventDefault(); goBack(); } });
   function show(node, theme) {
     if (cleanup) { cleanup(); cleanup = null; }
+    screenId++; silence(true);
     document.querySelectorAll('body > .overlay').forEach((o) => o.remove());
     fitters = [];
     const sk = skinned();
@@ -700,11 +717,20 @@
     if ((o.mistakes || 0) >= 3) return pick(PRAISE.persist);
     return pick(PRAISE.win);
   }
-  function finish(modeId, idx, o) {
-    o = o || {};
+  /* zapisuje ukończenie poziomu: gwiazdki, sesja, podsumowanie dnia */
+  function award(modeId, idx, o) {
     const lv = LEVELS[modeId][idx], stars = o.free ? 0 : o.bonus ? 3 : 2;
     if (stars) { progress[lv.id] = Math.max(progress[lv.id] || 0, stars); save('leon-postepy', progress); }
     touchSession(); sess.levels++; sess.stars += stars; save('leon-sesja', sess); noteDay(1, stars, 0);
+    return stars;
+  }
+  /* Ekran wygranej po chwili. Gdy dziecko w tym czasie wyjdzie z poziomu, gwiazdki się zapiszą, ale nic nie wyskoczy. */
+  function finishSoon(ms, modeId, idx, o) {
+    const id = screenId; setTimeout(() => { if (id === screenId) finish(modeId, idx, o); else award(modeId, idx, o || {}); }, ms);
+  }
+  function finish(modeId, idx, o) {
+    o = o || {};
+    const stars = award(modeId, idx, o);
     const text = o.text || praiseFor(o), bt = o.free ? '' : (BONUS[o.kind] || BONUS.careful)[o.bonus ? 0 : 1];
     const sleepy = sleepyNow();
     sfx.win(); confetti();
@@ -714,7 +740,7 @@
     o2.querySelector('h2').textContent = text;
     o2.querySelector('.bonus-line').textContent = bt;
     if (o.extra) o2.querySelector('.bonus-line').after(o.extra);
-    const sayEnd = (pre) => { if (o.sayParts) speakSeq((pre ? [pre] : []).concat(o.sayParts)); else if (EN.praise()) speakSeq([pre, o.say || text, { en: 'Great job, Leon!' }]); else speak(pre ? `${pre} ${o.say || text}` : (o.say || text)); };
+    const sayEnd = (post) => { if (o.sayParts) speakSeq(o.sayParts.concat(post || [])); else if (EN.praise()) speakSeq([o.say || text, { en: 'Great job, Leon!' }, post]); else speak(post ? `${o.say || text} ${post}` : (o.say || text)); };
     const btns = o2.querySelector('.win-btns');
     const add = (label, primary, fn) => { const b = el(`<button class="${primary ? 'primary' : ''}"></button>`); b.textContent = label; b.onclick = () => { o2.remove(); fn(); }; btns.append(b); };
     if (sleepy) {
@@ -722,14 +748,13 @@
       o2.querySelector('.sleepy').innerHTML = `<div class="sleepy-box">${pictureSVG(SCHEMES.stego1, { cls: 'sleepy-dino', skip: ['egg', 'eggspots'] })}<span>Dinozaur ziewa... Czas na przerwę! Pokaż tacie, co dziś zrobiłeś.</span></div>`;
       add('Pokaż tacie', true, showSummary);
       add('Menu', false, showMenu);
-      if (o.sayParts || EN.praise()) { sayEnd(null); setTimeout(() => speak('Dinozaur ziewa. Czas na przerwę! Pokaż tacie, co dziś zrobiłeś.'), 3500); }
-      else speak(`${o.say || text} Dinozaur ziewa. Czas na przerwę! Pokaż tacie, co dziś zrobiłeś.`);
+      sayEnd('Dinozaur ziewa. Czas na przerwę! Pokaż tacie, co dziś zrobiłeś.');
     } else {
       if (o.extraBtn) add(o.extraBtn[0], false, o.extraBtn[1]);
       if (next !== undefined) add('Dalej', true, () => play(modeId, next));
       add('Jeszcze raz', false, () => play(modeId, idx));
       add('Menu', false, () => showLevels(modeId));
-      sayEnd(null);
+      sayEnd();
     }
     document.body.append(o2);
     const prev = cleanup; cleanup = () => { o2.remove(); if (prev) prev(); };
@@ -843,10 +868,10 @@
         t.classList.add('done', 'pop'); paintBg(t, m.colors[target[i]], m.colors, 18); t.textContent = ''; done++; upd();
         if (!tiles.some((x, j) => target[j] === target[i] && !x.classList.contains('done'))) pal.used(m.colors[target[i]]);
         tone(500 + (done % 8) * 40, 0.06, 'sine', 0, 0.08); if (done % 5 === 0) f.say(pick(PRAISE.small));
-        if (done === total) { finished = true; setTimeout(() => finish('mosaic', idx, { kind: 'careful', bonus: mistakes <= 2, mistakes }), 350); }
+        if (done === total) { finished = true; finishSoon(350, 'mosaic', idx, { kind: 'careful', bonus: mistakes <= 2, mistakes }); }
         else if (bands.length > 1 && bandDone(band)) {
           const b = band, nextBand = bands.findIndex((x, j) => j > b && !bandDone(j)), go = nextBand >= 0 ? nextBand : bands.findIndex((x, j) => !bandDone(j));
-          setTimeout(() => { if (band !== b || finished) return; dragging = false; activeId = null; showBand(go); f.say('Brawo! Teraz następny kawałek.'); speak('Brawo! Teraz następny kawałek.'); }, 600);
+          after(() => { if (band !== b || finished) return; dragging = false; activeId = null; showBand(go); f.say('Brawo! Teraz następny kawałek.'); speak('Brawo! Teraz następny kawałek.'); }, 600);
         }
       } else if (strict) {
         mistakes++; sfx.bad(); f.shake(); f.say(lv.mirror ? 'Tu pasuje inny kolor. Spójrz na kafelek po drugiej stronie!' : 'Tu pasuje inny kolor. Zerknij na wzór!');
@@ -917,7 +942,7 @@
         if (filled.size === total) {
           finished = true;
           if (lv.memory) { settings.memSec = peeks === 0 ? Math.max(8, memSec - 2) : Math.min(20, memSec + 2); saveSettings(); }
-          setTimeout(() => finish('tap', idx, lv.memory ? { kind: 'memory', bonus: peeks === 0, mistakes } : { kind: 'careful', bonus: mistakes <= 2, mistakes }), 400);
+          finishSoon(400, 'tap', idx, lv.memory ? { kind: 'memory', bonus: peeks === 0, mistakes } : { kind: 'careful', bonus: mistakes <= 2, mistakes });
         }
       } else {
         mistakes++; sfx.bad(); nudge(p); f.say(lv.memory ? 'Nie ten kolor. Pomyśl jeszcze!' : 'Ups, porównaj ze wzorem!');
@@ -1020,7 +1045,7 @@
         if (todo.every((x) => x.done || x.key !== p.key)) pal.used(p.key);
         if (todo.every((x) => x.done) && !finished) {
           finished = true;
-          setTimeout(() => finish('paint', idx, lv.precise ? { kind: 'precise', bonus: slips <= 2, mistakes: mistakes + slips } : { kind: 'careful', bonus: mistakes <= 2, mistakes }), 450);
+          finishSoon(450, 'paint', idx, lv.precise ? { kind: 'precise', bonus: slips <= 2, mistakes: mistakes + slips } : { kind: 'careful', bonus: mistakes <= 2, mistakes });
         }
       }
       upd();
@@ -1038,7 +1063,7 @@
       const hint = el(`<svg class="dir-hint" viewBox="0 0 100 100" preserveAspectRatio="none" style="left:${ox + x0 * sx}px;top:${oy + y0 * sy}px;width:${w}px;height:${h}px"><path d="${dd}" pathLength="100"/></svg>`);
       f.stage.append(hint); setTimeout(() => hint.remove(), 5200);
     };
-    const go = () => setTimeout(showDirection, 120);
+    const go = () => after(showDirection, 120);
     if (!settings.gripShown) { settings.gripShown = true; saveSettings(); showGrip(go); } else go();
     let rafId = 0, activeId = null, activeType = '';
     const drawSoon = () => { if (!rafId) rafId = requestAnimationFrame(() => { rafId = 0; draw(); }); };
@@ -1267,7 +1292,7 @@
 
   /* ---------- wspólne narzędzia dla trybów w osobnych plikach ---------- */
   window.Leon = {
-    el, hex, inkFor, pick, shuffle, colorName, speak, speakList, voiceOn, sfx, tone, IC, frame, palette, scaffold, finish, fit, pour, nudge, inputOk,
+    el, hex, inkFor, pick, shuffle, colorName, speak, speakList, voiceOn, sfx, tone, IC, frame, palette, scaffold, finish, finishSoon, award, after, fit, pour, nudge, inputOk,
     settings, pictureSVG, svgFill, paintBg, analyze, getInk, starsHTML,
     speakSeq, enVoice, voicesEn: () => { loadVoices(); return voicesEn.slice(); }, EN, load, save, saveSettings,
     stars: (id) => progress[id] || 0, today,
