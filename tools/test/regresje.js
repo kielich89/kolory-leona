@@ -131,6 +131,22 @@ const T = {
     });
     need(!bad.length, bad.join(', '));
   },
+  'litery: wielkie i małe pismem szkolnym mieszczą się na kartce': async (p) => {
+    const bad = await p.evaluate(() => {
+      const out = [], has = (t) => LEVELS.letters.filter((l) => l.topic === t).map((l) => l.name.charAt(0)).join('');
+      for (const ch of 'abcdefghijklłmnoprstuwyz') if (!has('Małe litery').includes(ch)) out.push('brak ' + ch);
+      for (const ch of 'ABCDEFGHIJKLŁMNOPRSTUWZ') if (!has('Wielkie litery').includes(ch)) out.push('brak ' + ch);
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', '0 0 1000 600'); document.body.append(svg);
+      for (const l of [...LEVELS.letters, ...LEVELS.digits]) {
+        svg.innerHTML = l.paths.map((d) => `<path d="${d}"/>`).join(''); const b = svg.getBBox(), h = l.w / 2;
+        if (b.x < h || b.y < h || b.x + b.width > 1000 - h || b.y + b.height > 600 - h) out.push('poza kartką ' + l.id);
+        if (l.label && l.word.charAt(l.mark) !== l.name.charAt(0)) out.push('zła czerwona litera ' + l.id);
+        if (!(l.lines.base > 0 && l.lines.base < 600)) out.push('linia ' + l.id);
+      }
+      svg.remove(); return out;
+    });
+    need(!bad.length, bad.join(', '));
+  },
   'dotyk: przyciski działają, gdy dłoń leży na ekranie': async (p) => {
     await play(p, 'tap', 't-auto1'); await wait(300); await twoFingers(p, '.tray .color:nth-child(3)', [600, 790]); need(await selected(p) === 2, 'farba');
     await twoFingers(p, '.bar-left .icon-btn', [600, 790]); need(await p.locator('.levels').count() === 1, 'strzałka wstecz');

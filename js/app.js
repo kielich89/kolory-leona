@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   // Wersja widoczna w stopce menu. Zmieniaj razem z VERSION w sw.js (ten sam numer; pilnuje tego tools/test/offline.js).
-  const GAME_VERSION = 30, GAME_DATE = '24.12.2026';
+  const GAME_VERSION = 31, GAME_DATE = '24.12.2026';
   const app = document.getElementById('app');
   const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
   const hex = (c) => c[0] === '#' ? c : C[c][0];
@@ -716,8 +716,8 @@
     const list = el(`<div class="levels${tiles ? ' topics' : ''}"></div>`);
     if (tiles) topics.forEach((t) => {
       const mine = ids.filter((i) => topicOf(levels[i]) === t), done = mine.filter((i) => progress[levels[i].id]).length;
-      const pics = mine.filter((i) => levels[i].scheme).slice(0, 3);
-      const c = el(`<button class="level-card topic-card"><div class="topic-pics">${pics.map((i) => pictureSVG(SCHEMES[levels[i].scheme])).join('')}</div><div class="level-name"></div>${modeId === 'free' ? '' : `<div class="topic-done" aria-label="Ukończone: ${done} z ${mine.length}"><span class="pbar"><i style="width:${Math.round(done / mine.length * 100)}%"></i></span></div>`}</button>`);
+      const pics = mine.filter((i) => levels[i].scheme || levels[i].paths).slice(0, levels[mine[0]].paths ? 2 : 3);
+      const c = el(`<button class="level-card topic-card"><div class="topic-pics">${pics.map((i) => levels[i].paths ? traceThumb(levels[i]) : pictureSVG(SCHEMES[levels[i].scheme])).join('')}</div><div class="level-name"></div>${modeId === 'free' ? '' : `<div class="topic-done" aria-label="Ukończone: ${done} z ${mine.length}"><span class="pbar"><i style="width:${Math.round(done / mine.length * 100)}%"></i></span></div>`}</button>`);
       c.querySelector('.level-name').textContent = t;
       c.onclick = () => { sfx.pick(); showLevels(modeId, t); speak(t); };
       list.append(c);
