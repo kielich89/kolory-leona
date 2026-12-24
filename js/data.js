@@ -429,6 +429,15 @@ LETTERS.push(Object.assign({ id: 'r-leon', name: 'Leon', topic: 'Moje imię', ta
   ['medal', 'tw-1f3c5', ['me', 'dal']], ['mleko', 'tw-1f95b', ['mle', 'ko']], ['kosmos', 'tw-1fa90', ['kos', 'mos']]].forEach(([w, pic, syl]) => LETTERS.push(Object.assign({
   id: 'l-slowo-' + w, name: w, topic: 'Słowa', tag: 'słowo', pic, word: w, syl,
   say: `Napisz słowo ${w}. Litera po literze, od zielonej kropki.` }, writeSchool(w))));
+/* Polskie znaki: najpierw litera, na końcu ogonek, kreseczka albo kropka; potem słowa z nimi */
+[['ą', 'pączek', 'tw-1f369', 1, 'z ogonkiem'], ['ę', 'tęcza', 'tw-1f308', 1, 'z ogonkiem'], ['ó', 'królik', 'tw-1f430', 2, 'z kreseczką'], ['ś', 'ślimak', 'tw-1f40c', 0, 'z kreseczką'],
+  ['ż', 'żaba', 'tw-1f438', 0, 'z kropką'], ['ń', 'słoń', 'tw-1f418', 3, 'z kreseczką'], ['ć', 'liść', 'tw-1f343', 3, 'z kreseczką'], ['ź', 'łódź', 'tw-26f5', 3, 'z kreseczką']].forEach(([ch, w, pic, mark, sign], i) => LETTERS.push(Object.assign({
+  id: 'l-znak-' + ch, name: `${ch} jak ${w}`, topic: 'Polskie znaki', tag: sign, pic, word: w, label: w, mark, dino: i % 2 === 1,
+  say: `Litera ${sign}. Posłuchaj: ${w}. ` + (mark ? `Napisz czerwoną literę ze słowa ${w}.` : `Napisz pierwszą literę słowa ${w}.`) },
+  mark ? { after: `${w.charAt(0).toUpperCase()}${w.slice(1)}! Ta litera jest ${mark === w.length - 1 ? 'na końcu' : 'w środku'} słowa.` } : { sound: ch }, writeSchool(ch))));
+[['miś', 'tw-1f43b', ['miś']], ['żaba', 'tw-1f438', ['ża', 'ba']], ['słoń', 'tw-1f418', ['słoń']], ['żółw', 'tw-1f422', ['żółw']], ['tęcza', 'tw-1f308', ['tę', 'cza']], ['pączek', 'tw-1f369', ['pą', 'czek']]].forEach(([w, pic, syl]) => LETTERS.push(Object.assign({
+  id: 'l-slowo-' + w, name: w, topic: 'Polskie znaki', tag: 'słowo', pic, word: w, syl,
+  say: `Napisz słowo ${w}. Litera po literze, od zielonej kropki.` }, writeSchool(w))));
 LEVELS.letters = LETTERS.map((t) => Object.assign({ theme: 'czysty', demo: true }, t));
 
 /* ---------- Słuchaj i maluj ---------- */

@@ -17,8 +17,8 @@ from skimage.morphology import skeletonize
 from scipy.ndimage import gaussian_filter1d
 import uharfbuzz as hb
 
-LETTERS = 'abcdefghijklłmnoprstuwyz' + 'ABCDEFGHIJKLŁMNOPRSTUWZ'  # Y, ogonki i kreski (ą, ć, ż…) też działają: wystarczy dopisać
-WORDS = 'Leon kot lew lis auto sowa smok tort dino pies ser kiwi ananas rower medal mleko kosmos zł cm kg'.split()
+LETTERS = 'abcdefghijklłmnoprstuwyz' + 'ąćęńóśźż' + 'ABCDEFGHIJKLŁMNOPRSTUWZ'  # wielkie Y, Ć, Ó, Ś, Ź, Ż też działają: wystarczy dopisać
+WORDS = 'Leon kot lew lis auto sowa smok tort dino pies ser kiwi ananas rower medal mleko kosmos miś słoń żaba żółw tęcza pączek zł cm kg'.split()
 
 # Kreski rozdziela „;”. Punkt „x,y” = jedź po szkielecie do najbliższego miejsca; „-x,y” = prosto; „!” = ostry róg lub powrót po śladzie.
 # „=” przed ujemnym x = zwykły punkt. „X” = koniec litery (prawy dolny), „O” = początek łącznika przy literze o. Kreski po „|” pisze się na końcu wyrazu (kropki, poprzeczki).
@@ -213,7 +213,8 @@ def main(path):
                 line = [(a[0], a[1]+13), (a[0], a[1]-13)] if n.startswith('dotaccent') else k.walk(k.near(*a), k.near(*z))
                 late.append(move([line], X, Y)); continue
             o_at = None
-            if split_name(n)[0] == 'o' and i + 1 < len(gl) and gl[i+1][0].startswith('cnct'): c = sorted(sk(gl[i+1][0]).ends)[0]; o_at = (c[0] + p.x_advance + gl[i+1][1].x_offset, c[1])
+            nx = next((q for q in gl[i+1:] if not q[0].startswith(LATE)), None)  # łącznik może stać za kreską nad ó
+            if split_name(n)[0] == 'o' and nx and nx[0].startswith('cnct'): c = sorted(sk(nx[0]).ends)[0]; o_at = (c[0] + p.x_advance + nx[1].x_offset, c[1])
             m, l = strokes(k, n, o_at); now += [move(s, X, Y) for s in m]; late += [move(s, X, Y) for s in l]
         paths = []
         for s in now + late:
