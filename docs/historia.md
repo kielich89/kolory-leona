@@ -31,4 +31,4 @@ Numer i datę wersji widać w stopce menu. Najnowsza wersja jest na górze. Daty
 | 5 | 20.12.2026 | Pełny ekran i czyszczenie postępów | – |
 | 4 | 20.12.2026 | Pierwsza wersja na GitHubie: Mozaika, Stuknij i pomaluj, Maluj palcem, Wolne malowanie | – |
 
-Numerów 12 i 34 nie było na stronie: w trakcie prac 12 przeszedł na 15, a 34 na 37. PR 2, 3, 24 i 27 zmieniały tylko dokumentację.
+Numerów 12 i 34 nie było na stronie: w trakcie prac 12 przeszedł na 15, a 34 na 37. PR 2, 3, 24, 27 i 28 zmieniały tylko dokumentację.
