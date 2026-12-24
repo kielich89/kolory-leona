@@ -1198,26 +1198,40 @@
       last = null; mid = null;
     };
     cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); cv.addEventListener('lostpointercapture', end);
-    // Gotowe: obrazek trafia do galerii "Moje obrazki" (tylko na tym iPadzie)
-    doneBtn.onclick = () => {
+    // Obrazek trafia do galerii "Moje obrazki" (tylko na tym urządzeniu): po „Gotowe!”, a gdy Leon wyjdzie strzałką, zapisuje się sam.
+    let saved = false;
+    const empty = () => !touched || !new Uint32Array(cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data.buffer).some((v) => v !== 0);
+    const store = () => {
       const out = document.createElement('canvas'); out.width = vw; out.height = vh; const o = out.getContext('2d');
       o.fillStyle = '#ffffff'; o.fillRect(0, 0, vw, vh); o.drawImage(cv, 0, 0, vw, vh); o.drawImage(lcv, 0, 0, vw, vh);
-      const img = out.toDataURL('image/jpeg', 0.82);
-      const end2 = (saved) => finish('free', idx, {
+      saved = true;
+      return gallery.add(out.toDataURL('image/jpeg', 0.82), levelName(lv)).then(() => noteDay(0, 0, 1));
+    };
+    doneBtn.onclick = () => {
+      if (saved) return;
+      if (empty()) { sfx.soft(); const t = 'Tu jeszcze nic nie ma. Namaluj coś, a potem stuknij Gotowe.'; f.say(t); speak(t); return; }
+      const id = screenId;
+      const end2 = (ok) => { if (id === screenId) finish('free', idx, {
         free: true, text: 'Piękny obrazek, Leon!',
-        say: saved ? 'Piękny obrazek, Leon! Zapisałem go w Twoich obrazkach. Opowiesz tacie, co namalowałeś?' : 'Piękny obrazek, Leon! Opowiesz tacie, co namalowałeś?',
-        extraBtn: saved ? ['Moje obrazki', showGallery] : null
-      });
-      if (!touched) { end2(false); return; }
-      gallery.add(img, levelName(lv)).then(() => { noteDay(0, 0, 1); end2(true); }).catch(() => end2(false));
+        say: ok ? 'Piękny obrazek, Leon! Zapisałem go w Twoich obrazkach. Opowiesz tacie, co namalowałeś?' : 'Piękny obrazek, Leon! Opowiesz tacie, co namalowałeś?',
+        extraBtn: ok ? ['Moje obrazki', showGallery] : null
+      }); };
+      store().then(() => end2(true)).catch(() => end2(false));
+    };
+    cleanup = () => {
+      if (saved || empty()) return;
+      const nextScreen = screenId + 1;
+      store().then(() => { if (screenId === nextScreen) speak('Zapisałem Twój obrazek.'); }).catch(() => {});
     };
     f.setProgress('Zabawa'); setTool('brush'); f.instruct('Maluj, jak chcesz!');
   }
 
   /* ---------- Moje obrazki ---------- */
-  function showGallery() {
+  // Usuwanie jest tylko dla rodzica: ten sam ekran otwarty z panelu rodzica.
+  function showGallery(parent) {
+    parent = parent === true;
     const s = el('<div class="screen"></div>');
-    s.append(bar('Moje obrazki', showMenu));
+    s.append(bar(parent ? 'Usuwanie obrazków' : 'Moje obrazki', parent ? showParent : showMenu));
     const list = el('<div class="levels gallery"></div>'); s.append(list);
     show(s, 'warsztat');
     gallery.all().then((items) => {
@@ -1229,8 +1243,8 @@
         c.onclick = () => {
           sfx.pick();
           const big = el('<img class="pic-big" alt="">'); big.src = it.img;
-          notice(it.name || 'Mój obrazek', [{ label: 'Zamknij', primary: true }, { label: 'Usuń', action: () => notice('Usunąć ten obrazek?', [{ label: 'Nie', primary: true }, { label: 'Tak, usuń', action: () => gallery.del(it.id).then(showGallery) }]) }], big);
-          speak('Opowiedz, co tu namalowałeś!');
+          notice(it.name || 'Mój obrazek', [{ label: 'Zamknij', primary: true }].concat(parent ? [{ label: 'Usuń', action: () => notice('Usunąć ten obrazek? Tego nie da się cofnąć.', [{ label: 'Nie', primary: true }, { label: 'Tak, usuń', action: () => gallery.del(it.id).then(() => showGallery(true)) }]) }] : []), big);
+          if (!parent) speak('Opowiedz, co tu namalowałeś!');
         };
         list.append(c);
       });
@@ -1294,6 +1308,7 @@
       { label: 'Nie', primary: true },
       { label: 'Tak, wyczyść', action: () => { Object.keys(progress).forEach((k) => delete progress[k]); save('leon-postepy', progress); notice('Gotowe! Postępy zostały wyczyszczone.'); } }
     ]));
+    btn('Usuń wybrane obrazki', () => showGallery(true));
     btn('Usuń wszystkie obrazki', () => notice('Usunąć wszystkie obrazki z galerii? Tego nie da się cofnąć.', [
       { label: 'Nie', primary: true },
       { label: 'Tak, usuń', action: () => gallery.clear().then(() => notice('Galeria jest pusta.')).catch(() => {}) }

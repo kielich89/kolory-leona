@@ -77,7 +77,8 @@ Pod ustawieniami jest lista poznanych słów (z przyciskiem odsłuchu, znaczenie
 - **Pokaż, jak trzymać rysik:** obrazek z chwytem trzema palcami. Pokazuje się sam przy pierwszym wejściu do „Maluj palcem”, tutaj można go wyświetlić jeszcze raz.
 - **Podsumowanie dnia:** ten sam ekran, który pokazuje dinozaur na koniec zabawy. Lektor czyta: „Dziś ukończyłeś … poziomów i zdobyłeś … gwiazdek. Brawo, Leon! Opowiesz tacie, co było najfajniejsze?”
 - **Wyczyść gwiazdki:** usuwa wszystkie zdobyte gwiazdki (po potwierdzeniu). Nie usuwa obrazków ani ustawień.
-- **Usuń wszystkie obrazki:** czyści galerię „Moje obrazki” (po potwierdzeniu). Pojedynczy obrazek usuniesz w samej galerii: stuknij go, potem „Usuń”.
+- **Usuń wszystkie obrazki:** czyści galerię „Moje obrazki” (po potwierdzeniu).
+- **Usuń wybrane obrazki:** otwiera galerię z przyciskiem „Usuń” przy każdym obrazku. W zwykłej galerii w menu nie da się nic usunąć, więc Leon nie skasuje obrazka przez pomyłkę.
 
 Obu czyszczeń nie da się cofnąć.
 
