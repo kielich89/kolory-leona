@@ -251,6 +251,8 @@ const T = {
     await p.evaluate(() => Leon.speak('Brawo, Leon! Wybierz swoje auto!')); await wait(5000);
     let r = await rec(); need(r.length === 2 && !r.includes(true) && !(await said(p)).length, 'dwa zdania po kolei: ' + JSON.stringify(r));
     await p.evaluate(() => Leon.speak('Tego zdania nikt nie nagrał.')); await wait(200); need((await said(p)).length === 1 && !(await rec()).length, 'brak głosu zastępczego');
+    // inne imię: gra nagranie bez imienia; forma żeńska też jest nagrana
+    need(await p.evaluate(() => ['Brawo, Zosia! Wygrałaś wyścig!', 'Napisałaś to sama, Zosia!', 'Zaparkowałaś dwa.'].every((t) => Leon.recorded.find(t))), 'brak nagrań dla dziewczynki');
     // nowa wypowiedź ucina poprzednią, wyjście z ekranu ucisza wszystko
     await p.evaluate(() => Leon.speak('Zakręć kołem!')); await wait(300); await p.evaluate(() => Leon.speak('Jedź! Stukaj kolejne pola.')); await wait(300); await p.evaluate(() => Leon.showMenu()); await wait(2500);
     r = await rec(); need(r.length === 2 && r[0] && r[1], 'głosy nakładają się: ' + JSON.stringify(r));

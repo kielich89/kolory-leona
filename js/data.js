@@ -648,7 +648,7 @@ const COUNT_COLORS = ['red', 'blue', 'yellow', 'green'];
 LEVELS.count = [
   /* parking na dziesięć miejsc: liczenie, sortowanie, dodawanie, odejmowanie, dopełnianie do 10 */
   { id: 'l-park5', name: 'Policz do 5', topic: 'Parking', board: 'park', step: 1, max: 5 },
-  { id: 'l-park10', name: 'Policz do 10', topic: 'Parking', board: 'park', step: 2, max: 10 },
+  { id: 'l-park10', name: 'Policz do 10', topic: 'Parking', board: 'park', step: 2, diff: 2, max: 10 },
   { id: 'l-duze-male', name: 'Duże i małe', topic: 'Parking', board: 'park', step: 2, sort: 'size' },
   { id: 'l-dwie-cechy', name: 'Dwie cechy', topic: 'Parking', board: 'park', step: 3, sort: 'two' },
   { id: 'l-przyjechaly', name: 'Przyjechały', topic: 'Parking', board: 'plus', step: 4, max: 10 },
@@ -657,7 +657,7 @@ LEVELS.count = [
   { id: 'l-park20', name: 'Policz do 15', topic: 'Parking', board: 'park', step: 6, max: 15, big: true },
   /* wyścig z dinozaurem po torze z liczbami. ask: 'land' = pokaż, gdzie staniesz; 'left' = ile pól do mety */
   { id: 'l-tor5', name: 'Tor do 5', topic: 'Wyścig z dinozaurem', board: 'race', step: 1, len: 5, wheel: 2, races: 2 },
-  { id: 'l-tor10', name: 'Tor do 10', topic: 'Wyścig z dinozaurem', board: 'race', step: 2, len: 10, wheel: 2 },
+  { id: 'l-tor10', name: 'Tor do 10', topic: 'Wyścig z dinozaurem', board: 'race', step: 2, diff: 2, len: 10, wheel: 2 },
   { id: 'l-tor-kolo', name: 'Gdzie staniesz?', topic: 'Wyścig z dinozaurem', board: 'race', step: 3, len: 10, wheel: 3, ask: 'land' },
   { id: 'l-tor-meta', name: 'Ile do mety?', topic: 'Wyścig z dinozaurem', board: 'race', step: 4, len: 10, wheel: 3, ask: 'left' },
   { id: 'l-tor15', name: 'Tor do 15', topic: 'Wyścig z dinozaurem', board: 'race', step: 5, len: 15, wheel: 3, ask: 'land', big: true },
