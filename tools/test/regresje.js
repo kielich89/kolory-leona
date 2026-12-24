@@ -144,6 +144,21 @@ const T = {
     await p.evaluate(() => document.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'pen', bubbles: true }))); await tap(p, '.tray .color', 3); await wait(200);
     need(await selected(p) === 0, 'dłoń zmieniła farbę'); await wait(900); await tap(p, '.tray .color', 3); await wait(200); need(await selected(p) === 3, 'palec nie wybiera farby');
   },
+  'dotyk: rysik (S Pen) wybiera farby i odpowiedzi': async (p) => {
+    // Chrome na Androidzie wysyła dla rysika zdarzenia „pen” i zaraz po nich zwykłe zdarzenia dotyku
+    const pen = (sel, n) => p.evaluate(([sel, n]) => {
+      const b = document.querySelectorAll(sel)[n], r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      const P = (type, o) => b.dispatchEvent(new PointerEvent(type, Object.assign({ bubbles: true, cancelable: true, pointerType: 'pen', pointerId: 5, isPrimary: true, clientX: x, clientY: y, button: 0, buttons: 1, pressure: 0.4 }, o)));
+      const T = (type, list) => b.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: list, targetTouches: list, changedTouches: [new Touch({ identifier: 1, target: b, clientX: x, clientY: y })] }));
+      P('pointermove', { buttons: 0, button: -1, pressure: 0 }); P('pointerdown'); const free = T('touchstart', [new Touch({ identifier: 1, target: b, clientX: x, clientY: y })]);
+      P('pointerup', { buttons: 0, pressure: 0 }); const free2 = T('touchend', []); if (free && free2) b.click(); // przeglądarka klika sama tylko wtedy, gdy nikt nie zablokował dotyku
+    }, [sel, n]);
+    await play(p, 'tap', 't-auto1'); await wait(300);
+    for (const n of [3, 1]) { await pen('.tray .color', n); await wait(60); need(await selected(p) === n, 'rysik nie wybiera farby ' + n); }
+    await play(p, 'free', 'f-pusta'); await wait(300); await pen('.tray .color', 4); need(await selected(p) === 4, 'farba w wolnym malowaniu');
+    const id = await p.evaluate(() => LEVELS.count.find((l) => l.kind === 'park' || l.board === 'park' || /park/.test(l.id)).id); await play(p, 'count', id); await wait(400);
+    await pen('.car-btn', 0); await wait(300); need(await p.locator('.lot .car-btn').count() === 1, 'rysik nie parkuje auta');
+  },
   'rysunki: wyjście strzałką zapisuje, pusta kartka nie': async (p) => {
     const count = async () => { await p.evaluate(() => Leon.showMenu()); await wait(200); await p.locator('#gal').click(); await wait(400); return p.locator('.pic-card').count(); };
     await play(p, 'free', 'f-pusta'); await wait(300); await p.locator('.wide-btn').click(); await wait(300); need(await p.locator('.overlay').count() === 0, 'pusta kartka pochwalona');

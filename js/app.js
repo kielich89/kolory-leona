@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   // Wersja widoczna w stopce menu. Zmieniaj razem z VERSION w sw.js (ten sam numer; pilnuje tego tools/test/offline.js).
-  const GAME_VERSION = 27, GAME_DATE = '24.12.2026';
+  const GAME_VERSION = 28, GAME_DATE = '24.12.2026';
   const app = document.getElementById('app');
   const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
   const hex = (c) => c[0] === '#' ? c : C[c][0];
@@ -209,8 +209,14 @@
   /* ---------- rysik, myszka i dotyk ---------- */
   // Rysik (Apple Pencil, rysiki do Androida i Windows) ma pierwszeństwo: dopóki jest w użyciu,
   // dotyk dłoni opartej o ekran nie maluje. Myszka maluje tylko lewym przyciskiem.
-  let penAt = 0;
-  ['pointerdown', 'pointermove', 'pointerup'].forEach((ev) => document.addEventListener(ev, (e) => { if (e.pointerType === 'pen') penAt = Date.now(); }, true));
+  let penAt = 0, penDown = { at: 0, x: 0, y: 0 };
+  ['pointerdown', 'pointermove', 'pointerup'].forEach((ev) => document.addEventListener(ev, (e) => {
+    if (e.pointerType !== 'pen') return;
+    penAt = Date.now(); if (ev === 'pointerdown') penDown = { at: penAt, x: e.clientX, y: e.clientY };
+  }, true));
+  // Rysik (S Pen, Apple Pencil) wysyła też zdarzenia dotyku. Safari oznacza je jako „stylus”, Chrome i Samsung Internet nie,
+  // więc poznajemy je po tym, że w tym samym miejscu przed chwilą zaczął się wskaźnik „pen”.
+  const penTouch = (t) => t.touchType === 'stylus' || (Date.now() - penDown.at < 250 && Math.hypot(t.clientX - penDown.x, t.clientY - penDown.y) < 24);
   function inputOk(e) {
     if (e.pointerType === 'mouse' && e.button !== 0) return false;
     if (e.pointerType === 'touch' && Date.now() - penAt < 1500) return false;
@@ -1203,7 +1209,7 @@
     hoverRing(f.stage, cv, vw, () => brush);
     cv.addEventListener('pointerdown', (e) => {
       e.preventDefault(); if (finished || !inputOk(e)) return;
-      if (activeId !== null) { if (e.pointerType === 'pen' && activeType !== 'pen') { activeId = null; cur = null; } else return; } // drugi palec lub dłoń są ignorowane, rysik przejmuje
+      if (activeId !== null) { if (e.pointerType === 'pen') { activeId = null; cur = null; } else return; } // drugi palec lub dłoń są ignorowane, rysik przejmuje
       activeType = e.pointerType;
       const [x, y] = pt(e), p = partAt(x, y);
       if (p && !p.done && p.key !== pal.key) { mistakes++; sfx.bad(); f.shake(); f.say('Inny kolor! Zerknij na wzór.'); scaffold(tries, p.k, p.key, pal, f); return; }
@@ -1297,7 +1303,7 @@
       e.preventDefault(); if (!inputOk(e)) return;
       if (activeId !== null) {
         // rysik przejmuje malowanie od dłoni: ślad dłoni znika
-        if (e.pointerType === 'pen' && activeType !== 'pen') { if (hist.length) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.putImageData(hist.pop(), 0, 0); g.restore(); } activeId = null; last = null; }
+        if (e.pointerType === 'pen') { if (activeType !== 'pen' && hist.length) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.putImageData(hist.pop(), 0, 0); g.restore(); } activeId = null; last = null; }
         else return; // drugi palec lub dłoń są ignorowane
       }
       const [x, y] = pt(e); snap(); touched = true; erasing = tool === 'eraser' || eraserTip(e);
@@ -1514,19 +1520,19 @@
     if (!(e.touches.length > 1 || (e.target.closest && e.target.closest('.stage, .grid, .paper, .tray')))) return;
     e.preventDefault();
     // zablokowany dotyk nie daje kliknięcia, więc przycisk naciskamy sami, gdy palec się podniesie
-    for (const t of e.changedTouches) { const b = t.target.closest && t.target.closest('button'); if (b) pressed.set(t.identifier, { b, at: Date.now() }); }
+    for (const t of e.changedTouches) { const b = t.target.closest && t.target.closest('button'); if (b) pressed.set(t.identifier, { b, at: Date.now(), pen: penTouch(t) }); }
   }, { passive: false });
   let lastTouchEnd = 0;
   document.addEventListener('touchend', (e) => { const now = Date.now(); if (now - lastTouchEnd < 350 && !(e.target.closest && e.target.closest('button'))) e.preventDefault(); lastTouchEnd = now; }, { passive: false });
   ['gesturestart', 'gesturechange', 'gestureend', 'dblclick', 'contextmenu', 'selectstart', 'dragstart'].forEach((ev) => document.addEventListener(ev, (e) => e.preventDefault(), { passive: false }));
-  // Przycisk działa tylko wtedy, gdy palec podnosi się nad nim (z małym zapasem), a w tym czasie nie pracował rysik (wtedy to dłoń).
+  // Przycisk działa tylko wtedy, gdy palec podnosi się nad nim (z małym zapasem), a w tym czasie nie pracował rysik (wtedy to dłoń). Stuknięcie samym rysikiem działa zawsze.
   document.addEventListener('touchend', (e) => {
     for (const t of e.changedTouches) {
       const p = pressed.get(t.identifier); if (!p) continue;
       pressed.delete(t.identifier); if (e.cancelable) e.preventDefault();
       const r = p.b.getBoundingClientRect(), M = 14;
       const over = t.clientX > r.left - M && t.clientX < r.right + M && t.clientY > r.top - M && t.clientY < r.bottom + M;
-      if (over && p.b.isConnected && penAt < p.at - 700) p.b.click();
+      if (over && p.b.isConnected && (p.pen || penAt < p.at - 700)) p.b.click();
     }
   }, { passive: false });
   document.addEventListener('touchcancel', (e) => { for (const t of e.changedTouches) pressed.delete(t.identifier); });
