@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   // Wersja widoczna w stopce menu. Zmieniaj razem z VERSION w sw.js (ten sam numer; pilnuje tego tools/test/offline.js).
-  const GAME_VERSION = 29, GAME_DATE = '24.12.2026';
+  const GAME_VERSION = 30, GAME_DATE = '24.12.2026';
   const app = document.getElementById('app');
   const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
   const hex = (c) => c[0] === '#' ? c : C[c][0];
@@ -1396,7 +1396,10 @@
     show(s, 'warsztat');
     gallery.all().then((items) => {
       if (!items.length) { list.append(el('<div class="empty-note">Tu pojawią się Twoje obrazki. Namaluj coś w „Wolnym malowaniu” i stuknij „Gotowe!”.</div>')); return; }
-      items.forEach((it) => {
+      // najpierw rysunki, a pod nimi znaki napisane w „Teraz sam”
+      const drawn = items.filter((it) => !it.solo), wrote = items.filter((it) => it.solo);
+      drawn.concat(wrote).forEach((it) => {
+        if (it === wrote[0]) list.append(el('<h2 class="topic">Moje pisanie</h2>'));
         const c = el(`<button class="level-card pic-card"><img alt=""><div class="level-tag"></div></button>`);
         c.querySelector('img').src = it.img;
         c.querySelector('.level-tag').textContent = new Date(it.date).toLocaleDateString('pl-PL', { day: 'numeric', month: 'long' });
@@ -1411,7 +1414,7 @@
             btns.push({ label: 'Usuń', action: () => notice('Usunąć ten obrazek? Tego nie da się cofnąć.', [{ label: 'Nie', primary: true }, { label: 'Tak, usuń', action: () => gallery.del(it.id).then(() => showGallery(true)) }]) });
           } else if (at >= 0 && it.layer) btns.unshift({ label: 'Dokończ', primary: true, action: () => play('free', at, { id: it.id, layer: it.layer }) });
           notice(it.name || 'Mój obrazek', btns, big);
-          if (!parent) speak('Opowiedz, co tu namalowałeś!');
+          if (!parent) speak(it.solo ? 'To napisałeś sam, Leon!' : 'Opowiedz, co tu namalowałeś!');
         };
         list.append(c);
       });
@@ -1510,7 +1513,7 @@
     screen: (id, fn) => { SCREENS[id] = fn; }, thumb: (id, fn) => { THUMBS[id] = fn; }, panel: (fn) => { PANEL.push(fn); },
     showParent, showNode: (node, theme) => show(node, theme),
     onLeave: (fn) => { const prev = cleanup; cleanup = () => { fn(); if (prev) prev(); }; },
-    stats, endGame, draft, world: WORLD, bar, svgIcon, moveSound, confetti,
+    stats, endGame, draft, gallery, levelName, world: WORLD, bar, svgIcon, moveSound, confetti,
     clearStars: (id) => { delete progress[id]; save('leon-postepy', progress); },
     play, showMenu, showLevels // także dla testów automatycznych
   };

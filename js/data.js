@@ -355,7 +355,7 @@ function writePaths(str) {
   const W = ch.reduce((a, c) => a + adv(c)[0], 0) + gap * (ch.length - 1), H = ch.some((c) => c === 'g') ? 490 : 400;
   const s = Math.min(1, 920 / W, 520 / H); let x = 500 - W * s / 2; const y = 300 - H * s / 2, paths = [];
   ch.forEach((c) => { if (GLYPHS[c]) GLYPHS[c].forEach((d) => paths.push(TPATH(d, x + adv(c)[1] * s, y, s))); x += (adv(c)[0] + gap) * s; });
-  return { paths, w: s > 0.95 ? 68 : s > 0.8 ? 56 : 46 };
+  return { paths, w: s > 0.95 ? 68 : s > 0.8 ? 56 : 46, lines: [y, y + 400 * s] }; // lines: góra i dół liter (liniatura w „Teraz sam”)
 }
 const TRACES = [
   { id: 'r-autostrada', name: 'Autostrada', topic: 'Proste linie', w: 120, paths: ['M100 300 L900 300'] },
