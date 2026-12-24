@@ -4,6 +4,10 @@ Gra w kolorowanie i dopasowywanie kolorów na iPada, zrobiona dla Leona (6 lat).
 
 *Stworzone z miłości do Synka przez Rafał Kieliszewski.*
 
+**Zagraj:** https://kielich89.github.io/kolory-leona/
+
+**Spis treści:** [Tryby gry](#tryby-gry) · [Dla rodzica](#dla-rodzica) · [Obrazki i tematy](#obrazki-i-tematy) · [Wygląd gry](#wygląd-gry) · [Instalacja na iPadzie](#jak-zainstalować-na-ipadzie) · [Inne tablety](#inne-tablety-i-ekrany-dotykowe) · [Uruchomienie na Macu](#uruchomienie-na-macu) · [Publikacja](#publikacja-nowej-wersji) · [Pliki](#pliki) · [Dokumentacja](#dokumentacja) · [Źródła grafik](#źródła-grafik) · [Czcionki](#czcionki) · [TODO](#todo)
+
 ## Tryby gry
 
 | Tryb | Na czym polega | Warianty | Co rozwija |
@@ -12,9 +16,9 @@ Gra w kolorowanie i dopasowywanie kolorów na iPada, zrobiona dla Leona (6 lat).
 | **Stuknij i pomaluj** | Jedno stuknięcie maluje całą część obrazka. | według wzoru, z pamięci (czas na zapamiętanie dopasowuje się do dziecka, podglądanie bez kary) | rozróżnianie i nazywanie kolorów, uwaga wzrokowa, porównywanie z wzorem; z pamięci: pamięć wzrokowa i strategie zapamiętywania |
 | **Maluj palcem** | Zamalowujesz część palcem lub rysikiem, farba nie wyjdzie za linię. Część dokańcza się sama dopiero po zamalowaniu 90%. | magiczna krawędź, precyzja (liczy wyjechania, po 3 z rzędu proponuje grubszy pędzel) | grafomotoryka i precyzja ruchu, kontrola nacisku i tempa, koordynacja oko–ręka, wytrwałość |
 | **Wolne malowanie** | Malujesz, jak chcesz. Gotowy obrazek trafia do „Moich obrazków”. | 3 pędzle, gumka, cofnij, wyczyść, pieczątki, pusta kartka | kreatywność i ekspresja, poczucie sprawczości, mowa (opowiadanie o obrazku), duma z własnej pracy |
-| **Trasa po śladzie** | Prowadzisz palcem auto po drodze albo dinozaura po śladach. Przygotowuje rękę do pisania. | proste linie, łuki i fale, szlaczki | przygotowanie do pisania: płynny ruch ciągły, kierunek kreślenia, szlaczki |
-| **Cyfry i liczby** | Piszesz palcem cyfrę, liczbę albo wielkość z jednostką. Najpierw świecąca kropka pokazuje, jak się pisze. Po napisaniu pojawia się tyle aut, ile pokazuje cyfra. | cyfry 0–9, liczby 10–20 (rząd dziesięciu aut i dokładane jedności; powyżej 10 po włączeniu „do 20”), jednostki: zł, m, cm, kg, l | kolejność i kierunek kresek, łączenie cyfry z ilością, dziesiątki i jedności, pierwsze jednostki miary |
-| **Litery i słowa** | Piszesz palcem wielkie i małe litery oraz krótkie słowa, krojem uczonym w polskich szkołach. Obrazek podpowiada słowo, lektor czyta je sylabami. | moje imię (L, e, o, n, Leon), 24 małe litery, 23 wielkie litery, 16 słów pisanych łącznie, polskie znaki (8 liter i 6 słów) |
+| **Trasa po śladzie** | Prowadzisz palcem auto po drodze albo dinozaura po śladach. Przygotowuje rękę do pisania. | proste linie, łuki i fale, szlaczki, przygody (np. rakieta na Księżyc, myszka do sera) | przygotowanie do pisania: płynny ruch ciągły, kierunek kreślenia, szlaczki |
+| **Cyfry i liczby** | Piszesz palcem cyfrę, liczbę albo wielkość z jednostką. Najpierw świecąca kropka pokazuje, jak się pisze. Po napisaniu pojawia się tyle aut, ile pokazuje cyfra. | cyfry 0–9, liczby 10–20 (rząd dziesięciu aut i dokładane jedności; powyżej 10 po włączeniu „do 20”), policz i napisz (owoce, gwiazdki, piłki), jednostki: zł, m, cm, kg, l | kolejność i kierunek kresek, łączenie cyfry z ilością, dziesiątki i jedności, pierwsze jednostki miary |
+| **Litery i słowa** | Piszesz palcem wielkie i małe litery oraz krótkie słowa, krojem uczonym w polskich szkołach. Obrazek podpowiada słowo, lektor czyta je sylabami. | moje imię (L, e, o, n, Leon), 24 małe litery, 23 wielkie litery, 16 słów pisanych łącznie, polskie znaki (8 liter i 6 słów) | kształt, kolejność i kierunek kresek pisma szkolnego, płynne łączenie liter, słuch fonemowy (pierwsza głoska), czytanie sylabami |
 | **Słuchaj i maluj** | Nie ma wzoru: lektor mówi, co pomalować. | jedno polecenie, dwa polecenia naraz, „gdzie to jest?” (nad, pod, z przodu), pierwsza głoska (też samogłoski i S/Z/Ż), dwie głoski naraz, „co nie pasuje?”, sylaby (klaskanie), mieszanie farb (też jasne, ciemne i z trzech kropli), „co wyjdzie?”, „z czego to?”, pracownia kolorów | rozumienie mowy i poleceń złożonych, pamięć słuchowa, słowa miejsca (nad, pod, obok), słuch fonemowy (pierwsza głoska, różnicowanie podobnych głosek), analiza sylabowa, przyczyna i skutek oraz przewidywanie (mieszanie farb) |
 | **Rytmy i liczenie** | Liczenie, porównywanie i rytmy z autami i dinozaurami. | parking (licz i sortuj), parada (dokończ rytm), karmienie dinozaurów (więcej, mniej, tyle samo) | liczenie i przeliczanie, porównywanie liczebności, rytmy i ciągi, klasyfikacja według jednej i dwóch cech |
 | **Angielski z Maxem** | Ścieżka lekcji jak w Duolingo: dinozaur Max (zielony, w czerwonej czapce) mówi po angielsku (akcent amerykański), polski lektor tylko tłumaczy. Najpierw poznajesz 4 słowa, potem ich słuchasz i używasz. Bez mówienia do mikrofonu. | jednostki Hello! (dom), Colors (pracownia farb), Numbers (parking), Cars (warsztat), po 4 lekcje; poznaj, posłuchaj i wskaż, co powiesz?, pomaluj na kolor, daj Maxowi tyle aut, znajdź „the red car”; album „Moje słówka” | rozumienie ze słuchu, pierwsze słowa i zwroty (hello, thank you, kolory, liczby 1–10, pojazdy), szyk „red car”, liczba mnoga -s, powtórki rozłożone w czasie |
@@ -64,9 +68,9 @@ Każda zmiana zapisuje się od razu, nie trzeba niczego zatwierdzać.
 | Długość zabawy | bez limitu, 15, 20, 30 min | 20 min | Po tym czasie, przy najbliższym ukończonym poziomie, zamiast „Dalej” pojawia się ziewający dinozaur: „Czas na przerwę! Pokaż tacie, co dziś zrobiłeś.” Przycisk „Pokaż tacie” otwiera podsumowanie dnia. Gra niczego nie blokuje: to łagodna propozycja, a jeśli Leon gra dalej, dinozaur przypomni po 10 minutach. |
 | Kolory ze znakami | wyłączone, włączone | wyłączone | Na farbach, kafelkach mozaiki i na wzorach pojawiają się wzory (kropka, paski, krzyżyk, trójkąt, szachownica itp.), każdy kolor palety ma swój znak. Pomaga przy słabszym rozróżnianiu barw i uczy łączyć znak z kolorem. |
 | Wygląd gry | Zeszyt w kratkę, Kosmos, Plastelina, Klasyczny | Zeszyt w kratkę | Kolory, tło i czcionka całej gry (więcej w części „Wygląd gry”). Pierwsze trzy Leon może też wybrać sam przyciskami „Wygląd” w menu; „Klasyczny” jest tylko w panelu rodzica. |
-| Liczby w trybach „Cyfry i liczby” oraz „Rytmy i liczenie” | do 10, do 20 | do 10 | „Do 20” odsłania poziomy z liczbami powyżej 10: liczby 12, 15, 17, 20 i „12 m” w „Cyfrach i liczbach” (5 poziomów) oraz „Parking do 15” i „Liście do 20” w „Rytmach i liczeniu” (2 poziomy). |
+| Liczby w trybach „Cyfry i liczby” oraz „Rytmy i liczenie” | do 10, do 20 | do 10 | „Do 20” odsłania poziomy z liczbami powyżej 10: liczby 12, 15, 17, 20, „14 rakiet” i „12 m” w „Cyfrach i liczbach” (6 poziomów) oraz „Parking do 15” i „Liście do 20” w „Rytmach i liczeniu” (2 poziomy). |
 
-**Widoczne tryby.** Przyciski z nazwami wszystkich 9 trybów; podświetlony tryb jest widoczny w menu Leona. Stuknięcie ukrywa albo przywraca tryb, np. żeby na początek zostawić tylko dwa najprostsze. Ostatniego trybu nie da się ukryć. Ukrycie trybu nie kasuje jego gwiazdek.
+**Widoczne tryby.** Przyciski z nazwami wszystkich 10 trybów; podświetlony tryb jest widoczny w menu Leona. Stuknięcie ukrywa albo przywraca tryb, np. żeby na początek zostawić tylko dwa najprostsze. Ostatniego trybu nie da się ukryć. Ukrycie trybu nie kasuje jego gwiazdek.
 
 **To urządzenie.** Instrukcja instalacji gry dla tego urządzenia (iPad, Android, Windows, Chromebook) albo informacja, że gra jest już zainstalowana i działa bez internetu. W Chrome i Edge jest tu też przycisk **Zainstaluj grę na tym urządzeniu** (celowo tylko w panelu rodzica, nie w menu dziecka). Poniżej krótka informacja o rysiku, dłoni i gumce.
 
@@ -78,13 +82,13 @@ Każda zmiana zapisuje się od razu, nie trzeba niczego zatwierdzać.
 | Lekcje angielskiego | Po kolei, Wszystkie otwarte | Po kolei | Po kolei: następna lekcja otwiera się po ukończeniu poprzedniej. Jednostki z rzeczami, które Leon już zna (kolory, liczby), można przeskoczyć. |
 | Głos Maxa | lista angielskich głosów urządzenia | najlepszy amerykański | Przycisk „Posłuchaj” odtwarza próbkę. Gdy urządzenie nie ma angielskiego głosu, panel mówi, gdzie go pobrać (iPad: Ustawienia → Dostępność → Treść mówiona → Głosy → Angielski (USA)). |
 
-Pod ustawieniami jest lista poznanych słów (z przyciskiem odsłuchu, znaczeniem i stanem: nowe, ćwiczone, umie) i karty „Zróbcie razem” z zabawami na co dzień, w których Leon mówi na głos do taty, a nie do mikrofonu. Słowa wracają w powtórkach po 1, 3, 7 i 14 dniach.
+Pod ustawieniami jest lista poznanych słów (z przyciskiem odsłuchu, znaczeniem i stanem: nowe, ćwiczone, umie) i karty „Zróbcie razem” z zabawami na co dzień, w których Leon mówi na głos do taty, a nie do mikrofonu. Słowa wracają w powtórkach po 1, 3, 7 i 14 dniach. Przycisk „Wyzeruj postęp angielskiego” (trzeba stuknąć dwa razy) usuwa poznane słowa i gwiazdki z lekcji.
 
 **Inne:**
 
 - **Pokaż, jak trzymać rysik:** obrazek z chwytem trzema palcami. Pokazuje się sam przy pierwszym wejściu do „Maluj palcem”, tutaj można go wyświetlić jeszcze raz.
 - **Podsumowanie dnia:** ten sam ekran, który pokazuje dinozaur na koniec zabawy. Lektor czyta: „Dziś ukończyłeś … poziomów i zdobyłeś … gwiazdek. Brawo, Leon! Opowiesz tacie, co było najfajniejsze?”
-- **Wyczyść gwiazdki:** usuwa wszystkie zdobyte gwiazdki (po potwierdzeniu). Nie usuwa obrazków ani ustawień.
+- **Wyczyść gwiazdki:** usuwa wszystkie zdobyte gwiazdki (po potwierdzeniu). Nie usuwa obrazków ani ustawień. Pojazdy i dinozaury w „Świecie Leona” znów czekają białe, bo świat pokazuje ukończone poziomy.
 - **Usuń wszystkie obrazki:** czyści galerię „Moje obrazki” (po potwierdzeniu).
 - **Obrazki: zapisz, wydrukuj, usuń:** otwiera galerię dla rodzica. Na tablecie „Zapisz lub wydrukuj” otwiera okno udostępniania (na iPadzie jest tam „Zachowaj obraz” do Zdjęć i „Drukuj”), na komputerze są osobne przyciski „Zapisz” i „Wydrukuj”. „Usuń” kasuje obrazek po potwierdzeniu. W zwykłej galerii w menu nie da się nic usunąć, więc Leon nie skasuje obrazka przez pomyłkę.
 
@@ -109,6 +113,8 @@ Wszystko zostaje na tym urządzeniu, w tej przeglądarce. Gra nic nie wysyła, n
 | zaczęte poziomy | `localStorage`, klucz `leon-wtoku` |
 | czas gry i podpowiedzi (panel rodzica) | `localStorage`, klucz `leon-statystyki` |
 | Moje obrazki | IndexedDB, baza `leon-galeria` |
+| ostatnio grany poziom („Graj dalej”) | `localStorage`, klucz `leon-ostatni` |
+| kolory pojazdów i dinozaurów w „Świecie Leona” | `localStorage`, klucz `leon-swiat` |
 | słowa z angielskiego i powtórki | `localStorage`, klucz `leon-angielski` |
 
 Warto wiedzieć:
@@ -124,12 +130,15 @@ Warto wiedzieć:
 - 108 obrazków z Twemoji w 11 tematach popularnych wśród dzieci: pojazdy, dinozaury, maszyny i pociągi, kosmos, zwierzęta, ocean, bajki, piraci i statki, przyroda, jedzenie, sport.
 - Zagadki z tematów w pozostałych trybach: przygody na trasie (rakieta na Księżyc, myszka do sera, piłka do bramki…), liczenie owoców, gwiazdek i piłek po napisaniu cyfry, nowe litery i słowa (PIES, SER, KIWI, ROWER, MEDAL, KOSMOS…), głoski, sylaby i „Co nie pasuje?” z obrazkami z zoo, kuchni, kosmosu i sportu, parady obrazków i karmienie zwierzaków.
 
-Razem 590 poziomów: 54 mozaiki (w tym 14 „lustrzanych”), 117 poziomów „Stuknij i pomaluj” (w tym 5 „z pamięci”), 96 poziomów „Maluj palcem” (w tym 5 „precyzja”), 113 obrazków do wolnego malowania, 22 trasy po śladzie (10 z nich to przygody), 33 poziomy „Cyfry i liczby” (6 z nich po włączeniu „Do 20”), 82 poziomy „Litery i słowa”, 38 poziomów „Słuchaj i maluj” 19 poziomów „Rytmy i liczenie” (2 po włączeniu „Do 20”) i 16 lekcji „Angielski z Maxem”.
+Razem 590 poziomów: 54 mozaiki (w tym 14 „lustrzanych”), 117 poziomów „Stuknij i pomaluj” (w tym 5 „z pamięci”), 96 poziomów „Maluj palcem” (w tym 5 „precyzja”), 113 obrazków do wolnego malowania, 22 trasy po śladzie (10 z nich to przygody), 33 poziomy „Cyfry i liczby” (6 z nich po włączeniu „Do 20”), 82 poziomy „Litery i słowa”, 38 poziomów „Słuchaj i maluj”, 19 poziomów „Rytmy i liczenie” (2 po włączeniu „Do 20”) i 16 lekcji „Angielski z Maxem”.
 
 ### Tematy do wizualizacji
 
 Główne tematy gry, w każdym trybie: **samochody, dinozaury, zwierzęta, kosmos, jedzenie, przyroda, sport**. Nowe obrazki, mozaiki i zagadki dobieramy z tych tematów.
 
+## Wygląd gry
+
+W menu (przyciski „Wygląd” na dole) można wybrać jeden z trzech wyglądów: **Zeszyt w kratkę** (domyślny), **Kosmos** i **Plastelina**. W panelu rodzica jest jeszcze **Klasyczny**, czyli dawny wygląd z motywami poziomów (warsztat, dżungla, czysty, wyścig).
 
 ## Jak zainstalować na iPadzie
 
@@ -153,11 +162,23 @@ Gra działa też na tabletach z Androidem, Windows (np. Surface), Chromebookach 
 
 ## Uruchomienie na Macu
 
-W Terminalu, w folderze gry:
+Pobierz grę z GitHuba (tylko za pierwszym razem), a potem uruchom ją w Terminalu:
 
+    git clone https://github.com/kielich89/kolory-leona.git
+    cd kolory-leona
     python3 -m http.server 8000
 
-i otwórz w przeglądarce http://localhost:8000. Można też po prostu otworzyć `index.html` dwuklikiem.
+i otwórz w przeglądarce http://localhost:8000. Można też po prostu otworzyć `index.html` dwuklikiem. Aktualną wersję pobiera `git pull` w tym folderze.
+
+## Publikacja nowej wersji
+
+1. Po każdej zmianie plików gry ustaw ten sam, wyższy numer w `VERSION` (`sw.js`) i `GAME_VERSION` (`js/app.js`) oraz datę w `GAME_DATE`. Bez tego iPad zostanie przy starej wersji. Zmiany w samej dokumentacji i w `tools/` nie wymagają nowego numeru.
+2. Uruchom testy z [`tools/test/`](tools/test/README.md).
+3. Dopisz wersję w [`docs/historia.md`](docs/historia.md).
+4. Scal pull request do gałęzi `main`. GitHub Pages publikuje ją sam po około minucie.
+5. Otwórz grę na iPadzie dwa razy i sprawdź numer w stopce menu.
+
+Gra otwiera się z pamięci urządzenia, dlatego działa od razu, także przy słabym Wi-Fi. Nowa wersja pobiera się w tle: włącza się od razu, jeśli nikt jeszcze nie dotknął ekranu, a w innym razie przy następnym otwarciu.
 
 ## Pliki
 
@@ -172,15 +193,23 @@ i otwórz w przeglądarce http://localhost:8000. Można też po prostu otworzyć
 - `js/angielski-dane.js`: słowa, jednostki i lekcje kursu angielskiego.
 - `js/angielski.js`: tryb „Angielski z Maxem” (droga lekcji, ćwiczenia, album słówek, część panelu rodzica, lektor „Słowa z kursu”).
 - `sw.js`, `manifest.webmanifest`, `icons/`: działanie offline i ikona na ekranie iPada.
-- `CLAUDE.md`: instrukcje dla AI pracującej nad grą.
-- `docs/konsylium-rozwojowe.md`: zapis konsylium specjalistów od rozwoju dzieci (poprawki i nowe tryby).
-- `docs/konsylium-cyfry-litery.md`: konsylium o trybach „Cyfry i liczby” oraz „Litery i słowa”.
-- `docs/konsylium-angielski.md`: konsylium o kursie angielskiego (plan 13 jednostek, decyzje).
+- `tools/test/`: testy Playwright (przejście poziomów, błędy z audytu, praca bez internetu, rysik i myszka), opis w `tools/test/README.md`.
+- `tools/pismo/`: skrypt, który zrobił `js/pismo.js` z kroju Playwrite PL.
+- `tools/twemoji/`: konwerter, który zrobił `js/pictures-twemoji.js`.
 
-- `tools/test/`: testy Playwright (przejście poziomów, rysik, myszka, przycisk „wstecz”), opis w `tools/test/README.md`.
-- `tools/twemoji/`: konwerter, który zrobił `pictures-twemoji.js`.
+## Dokumentacja
 
-**Ważne:** po każdej zmianie plików zwiększ numer `VERSION` w `sw.js` oraz `GAME_VERSION` i `GAME_DATE` w `js/app.js` (widać je w stopce menu), żeby iPad pobrał nową wersję. Gra otwiera się z pamięci urządzenia (dlatego działa od razu, także przy słabym Wi-Fi), a nowa wersja pobiera się w tle: włącza się od razu, jeśli nikt jeszcze nie dotknął ekranu, a w innym razie przy następnym otwarciu.
+| Dokument | Co w nim jest |
+|---|---|
+| [`docs/historia.md`](docs/historia.md) | co zmieniło się w każdej wersji |
+| [`docs/audyt-grudzien-2026.md`](docs/audyt-grudzien-2026.md) | audyt gry: 26 błędów, 19 zadań i ich stan, pomysły odrzucone |
+| [`docs/konsylium-rozwojowe.md`](docs/konsylium-rozwojowe.md) | 14 poprawek i trzy tryby: trasa, słuchanie, liczenie |
+| [`docs/konsylium-cyfry-litery.md`](docs/konsylium-cyfry-litery.md) | zasady trybów „Cyfry i liczby” oraz „Litery i słowa” |
+| [`docs/konsylium-angielski.md`](docs/konsylium-angielski.md) | plan kursu angielskiego (13 jednostek) i decyzje |
+| [`tools/test/README.md`](tools/test/README.md) | jak uruchomić testy |
+| [`CLAUDE.md`](CLAUDE.md) | zasady i mapa kodu dla AI pracującej nad grą (po angielsku) |
+
+Audyt i konsylia są symulowane przez AI i nie zastępują rozmowy z prawdziwym specjalistą.
 
 ## Źródła grafik
 
@@ -196,11 +225,42 @@ Czcionki są w folderze `fonts/`, więc gra działa bez internetu. Wszystkie na 
 - **Comfortaa** (wygląd „Kosmos”), autor: Johan Aakerlund.
 - **Baloo 2** (wygląd „Plastelina”), autor: Ek Type.
 
-## Wygląd gry
+## TODO
 
-W menu (przyciski „Wygląd” na dole) można wybrać jeden z trzech wyglądów: **Zeszyt w kratkę** (domyślny), **Kosmos** i **Plastelina**. W panelu rodzica jest jeszcze **Klasyczny**, czyli dawny wygląd z motywami poziomów (warsztat, dżungla, czysty, wyścig).
+Stan na 24 grudnia 2026, wersja 33. Po zrobieniu zadania usuń je stąd i dopisz wersję w [historii](docs/historia.md).
 
-## Pomysły na później
+### W toku
 
-- Album z naklejkami za ukończone poziomy.
-- Nagrania głosu taty do zabawy w głoski (zamiast syntezatora).
+- [ ] **Strona startowa:** imię dziecka, forma („zrobiłeś” albo „zrobiłaś”) i poziom trudności przy pierwszym uruchomieniu ([PR 23](https://github.com/kielich89/kolory-leona/pull/23)).
+- [ ] **„Rytmy i liczenie” od nowa:** pięć zabaw (parking, wyścig z dinozaurem, „Co w garażu?”, parada, karmienie), dodawanie i odejmowanie do 10, trudność pokazana kropkami.
+- [ ] **Nagrany polski lektor na iPada i iPhone'a:** głosy Ola (główny) i Tomek zamiast słabego głosu Safari. Android zostaje przy głosie systemu.
+
+### Sprawdzić z Leonem i na urządzeniach
+
+- [ ] Dwie zabawy po 15–20 minut na iPadzie: tata patrzy i nie podpowiada. Zapisać, co Leon wybiera sam, gdzie się gubi i co go nudzi. Od tego zależą następne zmiany.
+- [ ] iPad: czy dźwięk wraca po rozmowie, Siri i zablokowaniu ekranu.
+- [ ] iPad: Apple Pencil, także z dłonią opartą o ekran.
+- [ ] iPad: zapis obrazka do Zdjęć i drukowanie z galerii rodzica.
+- [ ] iPad: jak brzmi polski i angielski głos, zwłaszcza sylaby i szybkie liczenie.
+- [ ] Telefon: czy długie słowa do pisania (np. „kosmos”) nie są za małe.
+- [ ] Kolejność kresek w wielkich literach: porównać z elementarzem, z którego uczy szkoła.
+
+### Do decyzji
+
+- [ ] **Głos taty:** około 30 głosek i kilka pochwał nagrywanych w panelu rodzica. Nagrania zostają na urządzeniu i nie trafiają do repozytorium. Gra powie wtedy samą głoskę („mmm”), czego syntezator nie umie.
+
+### Do zrobienia
+
+- [ ] „Drzewo” w zabawach w głoski jest przypisane do głoski „d”, a zaczyna się jak „dż”: zmienić albo usunąć z tych zabaw (`WORDS` w `js/data.js`).
+- [ ] Ciasne kafle menu na bardzo małych telefonach w poziomie.
+- [ ] Angielski: linijka w podsumowaniu dnia i pionowa droga lekcji na ekranie w pionie.
+
+### Odłożone
+
+- [ ] Angielski: jednostki 5–13 i przygody ([plan](docs/konsylium-angielski.md)). Najpierw wyniki powtórek z jednostek 1–4.
+- [ ] Angielski: lektor po angielsku we wszystkich trybach.
+- [ ] Zegar: pełne godziny na tarczy.
+- [ ] Dyktando obrazkowe: lektor mówi słowo, dziecko wybiera pierwszą literę z trzech.
+- [ ] Głoski: ostatnia głoska i rymy.
+
+Pomysły odrzucone, razem z powodami (m.in. album z naklejkami, serie dni, ocenianie pisma), są w [audycie](docs/audyt-grudzien-2026.md#czego-nie-robić).
