@@ -41,6 +41,7 @@ Polski lektor czyta polecenia i nazywa wybrane farby. Żółty przycisk z uchem 
 | Kolory ze znakami | wzory na farbach oprócz koloru | dostępność przy słabszym rozróżnianiu barw, kojarzenie znaku z kolorem |
 | Obrazek ożywa | po wygranej w „Stuknij i pomaluj” i „Maluj palcem” auto odjeżdża, dinozaur tupie, rakieta startuje | radość z ukończenia, powód, żeby malować do końca |
 | Zaczęte poziomy | niedokończona mozaika albo malowanie czeka (ołówek na liście), gra pamięta 12 ostatnich | wytrwałość, wracanie do zaczętej pracy |
+| Głos taty | głoski i pochwały nagrane w panelu rodzica: „mmm… motyl” po napisaniu litery i w zabawach z głoskami | słuch fonemowy, łączenie litery z głoską, więź z rodzicem |
 | Moje obrazki | galeria obrazków z wolnego malowania, przycisk „Dokończ” wraca do rysunku | poczucie dumy, rozmowa z rodzicem o pracy |
 | Przerwa i podsumowanie dnia | po ustalonym czasie dinozaur proponuje przerwę i pokazanie tacie wyników | samoregulacja, higiena czasu przed ekranem, rozmowa z dorosłym |
 
@@ -52,7 +53,7 @@ Przy pierwszym otwarciu gra pyta rodzica o trzy rzeczy:
 - **Jak lektor ma mówić:** „zrobiłeś” czy „zrobiłaś”.
 - **Poziom trudności:** łatwy (3–4 lata), średni (5–6 lat) albo trudny (7 lat i więcej). Można go też ustawić osobno dla malowania, pisania oraz liczenia i słuchania. Gra pokazuje poziomy o wybranej trudności i łatwiejsze.
 
-Wszystko można zmienić w panelu rodzica („Dziecko i poziom trudności”); gwiazdki i obrazki zostają. Żeby oddać grę innemu dziecku, wybierz tam „Wyczyść wszystko i zacznij od nowa”. Gra, która miała już zapisane postępy przed wersją 35, dalej jest grą Leona ze wszystkimi poziomami i o nic nie pyta. Na iPadzie najpierw dodaj grę do ekranu początkowego, bo ikona ma osobny zapis niż Safari.
+Wszystko można zmienić w panelu rodzica („Dziecko i poziom trudności”); gwiazdki i obrazki zostają. Żeby oddać grę innemu dziecku, wybierz tam „Wyczyść wszystko i zacznij od nowa” (usuwa też nagrania głosu taty). Gra, która miała już zapisane postępy przed wersją 35, dalej jest grą Leona ze wszystkimi poziomami i o nic nie pyta. Na iPadzie najpierw dodaj grę do ekranu początkowego, bo ikona ma osobny zapis niż Safari.
 
 ## Dla rodzica
 
@@ -131,6 +132,7 @@ Wszystko zostaje na tym urządzeniu, w tej przeglądarce. Gra nic nie wysyła, n
 | zaczęte poziomy | `localStorage`, klucz `leon-wtoku` |
 | czas gry i podpowiedzi (panel rodzica) | `localStorage`, klucz `leon-statystyki` |
 | Moje obrazki | IndexedDB, baza `leon-galeria` |
+| nagrania głosu taty | IndexedDB, baza `leon-tata` |
 | ostatnio grany poziom („Graj dalej”) | `localStorage`, klucz `leon-ostatni` |
 | kolory pojazdów i dinozaurów w „Moim świecie” | `localStorage`, klucz `leon-swiat` |
 | słowa z angielskiego i powtórki | `localStorage`, klucz `leon-angielski` |
@@ -138,8 +140,8 @@ Wszystko zostaje na tym urządzeniu, w tej przeglądarce. Gra nic nie wysyła, n
 Warto wiedzieć:
 
 - Na iPadzie gra dodana do ekranu początkowego ma **osobne dane** niż ta sama strona otwarta w Safari. Gwiazdki zdobyte w Safari nie pojawią się w ikonie na ekranie i odwrotnie.
-- Wyczyszczenie danych witryn w Safari (Ustawienia → Safari → Wyczyść historię i dane) albo usunięcie ikony gry kasuje gwiazdki i obrazki.
-- Postępy nie przenoszą się między urządzeniami.
+- Wyczyszczenie danych witryn w Safari (Ustawienia → Safari → Wyczyść historię i dane) albo usunięcie ikony gry kasuje gwiazdki, obrazki i nagrania głosu taty.
+- Postępy nie przenoszą się między urządzeniami. Wyjątkiem są nagrania głosu taty: można je zapisać do pliku i wczytać na drugim urządzeniu.
 
 ## Obrazki i tematy
 
