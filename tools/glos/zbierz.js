@@ -2,7 +2,7 @@
    Uruchom serwer w katalogu gry: python3 -m http.server 8000
    Potem: node tools/glos/zbierz.js zdania.json
    Zdania biorą się z trzech miejsc: gra otwiera każdy poziom i podsłuchujemy lektora, szablony niżej składają zdania z danych gry,
-   a stałe teksty czytamy z plików js. Czego tu zabraknie, przeczyta głos urządzenia (test: tools/test/lektor.js). */
+   a stałe teksty czytamy z plików js. Czego tu zabraknie, przeczyta głos urządzenia. */
 const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 const URL = process.env.LEON_URL || 'http://localhost:8000/', OUT = process.argv[2] || 'zdania.json';
@@ -101,7 +101,8 @@ const fixed = ['app.js', 'tryby-nowe.js', 'liczenie.js', 'swiat.js', 'angielski.
     L.countPhrases().forEach(add);
     // na zdania, tak samo jak w grze; wyliczanki sylab („ma... ma... mama!”) zostają w całości, żeby zachować rytm
     const all = {};
-    [...out, ...fixed].filter((t) => !t.includes('·')).forEach((t) => (t.includes('...') ? [t] : L.recorded.sentences(t)).forEach((x) => {
+    const texts = [...out, ...fixed]; texts.push(...texts.filter((t) => t.includes('Leon')).map(L.recorded.noName)); // bez imienia, dla innych dzieci
+    texts.filter((t) => !t.includes('·')).forEach((t) => (t.includes('...') ? [t] : L.recorded.sentences(t)).forEach((x) => {
       const key = L.voiceKey(x); if (/[\p{L}\d]/u.test(key) && !all[key]) all[key] = x;
     }));
     return all;

@@ -93,7 +93,7 @@
       const same = (i) => LEVELS.count[i] && LEVELS.count[i].topic === lv.topic && !(LEVELS.count[i].big && L.settings.maxNum < 20);
       const two = lv.board === 'feed' && lv.ask.includes('more'); // dwie odpowiedzi do wyboru: premia tylko bez pomyłki
       L.finishSoon(ms, 'count', idx, { kind: 'count', bonus: G.mistakes <= (two ? 0 : 1), mistakes: G.mistakes,
-        invite: !G.mistakes && same(idx + 1) ? 'Spróbujemy czegoś trudniejszego?' : '',
+        invite: lv.find === 'own' ? 'A teraz zadanie dla taty: niech zgadnie, co będzie dalej w Twojej paradzie!' : !G.mistakes && same(idx + 1) ? 'Spróbujemy czegoś trudniejszego?' : '',
         extraBtn: G.mistakes >= 4 && same(idx - 1) ? ['Łatwiejsze', () => L.play('count', idx - 1)] : null });
     };
     /* pytanie „ile?”: kafelki z cyfrą i kropkami. show = pokaz po pomyłce, right = nagroda */

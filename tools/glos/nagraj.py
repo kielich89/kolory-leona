@@ -5,6 +5,7 @@ i glos/spis.json ({zdanie: [początek, długość]}). Tylko dla rozwoju, gra teg
   python3 tools/glos/nagraj.py zdania.json pl_PL-gosia-medium.onnx glos/
 
 Głos: https://huggingface.co/rhasspy/piper-voices (pl/pl_PL/gosia/medium; pliki .onnx i .onnx.json).
+Zdania, które już są w katalogu, zostają bez zmian; żeby nagrać wszystko innym głosem, usuń najpierw glos/.
 Po nagraniu zwiększ GLOS_VERSION w js/app.js, żeby urządzenia pobrały nowy głos."""
 import json, re, subprocess, sys
 from concurrent.futures import ProcessPoolExecutor
@@ -56,7 +57,7 @@ def record(item):
     pcm = (a * 32767).astype("<i2").tobytes()
     mp3 = subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "s16le", "-ar", str(rate), "-ac", "1", "-i", "-", "-map_metadata", "-1",
                           "-c:a", "libmp3lame", "-b:a", "32k", "-write_xing", "0", "-id3v2_version", "0", "-f", "mp3", "-"], input=pcm, stdout=subprocess.PIPE, check=True).stdout
-    return key, mp3, len(a) / rate
+    return key, mp3
 
 
 if __name__ == "__main__":
@@ -64,12 +65,18 @@ if __name__ == "__main__":
     items = sorted(json.loads(Path(src).read_text("utf8")).items())
     out = Path(out)
     out.mkdir(exist_ok=True)
-    index, at, secs = {}, 0, 0.0
-    with ProcessPoolExecutor(max_workers=4, initializer=start, initargs=(model,)) as pool, open(out / "lektor.bin", "wb") as pack:
-        for key, mp3, sec in pool.map(record, items, chunksize=16):
+    old, sound = {}, b""
+    if (out / "spis.json").exists():
+        old, sound = json.loads((out / "spis.json").read_text("utf8")), (out / "lektor.bin").read_bytes()
+    todo = [x for x in items if x[0] not in old]
+    index, at = {}, 0
+    with ProcessPoolExecutor(max_workers=4, initializer=start, initargs=(model,)) as pool:
+        new = dict(pool.map(record, todo, chunksize=16))
+    with open(out / "lektor.bin", "wb") as pack:
+        for key, _ in items:
+            mp3 = new[key] if key in new else sound[old[key][0]: old[key][0] + old[key][1]]
             index[key] = [at, len(mp3)]
             pack.write(mp3)
             at += len(mp3)
-            secs += sec
     (out / "spis.json").write_text(json.dumps(index, ensure_ascii=False, separators=(",", ":")), "utf8")
-    print(f"{len(index)} zdań, {secs / 60:.0f} min, {at / 1e6:.1f} MB")
+    print(f"{len(index)} zdań (nowych {len(new)}), {at / 1e6:.1f} MB")

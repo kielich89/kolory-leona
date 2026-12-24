@@ -278,13 +278,17 @@
     };
     /* zdania, a w porównaniach także ich połówki („Ten ma pięć,” + „a ten osiem.”), żeby nie nagrywać każdej pary liczb osobno;
        z tego samego podziału korzysta tools/glos/zbierz.js */
-    const sentences = (text) => (text.match(/[^.!?…]+[.!?…]*[”"]?/g) || []).flatMap((s) => s.split(/(?<=,) (?=a (?:ten|nie|potrzebny jest) )/)).map((s) => s.trim()).filter(Boolean);
-    const split = (text) => sentences(text).map(voiceKey).filter((k) => /[\p{L}\d]/u.test(k));
+    const sentences = (text) => (text.match(/[^.!?…]+[.!?…]*[”"]?/g) || []).flatMap((s) => s.replace(/, (a (?:ten|nie|potrzebny jest) )/g, ',\n$1').split('\n')).map((s) => s.trim()).filter(Boolean);
+    const noName = (s) => s.replace(/, \p{Lu}[\p{L}-]+(?=[!?.,])/gu, '');
     /* lista nagrań dla tekstu albo null, gdy czegoś brakuje */
     const find = (text) => {
       if (!wanted() || !index || !actx) return null;
       const whole = voiceKey(text); if (index[whole]) return [whole];
-      const parts = split(text); return parts.length && parts.every((k) => index[k]) ? parts : null;
+      const parts = sentences(text).map((s) => {
+        const k = voiceKey(s), short = voiceKey(noName(s)); // innego imienia niż Leon nie ma w nagraniach: „Brawo, Zosia!” → „Brawo!”
+        return !/[\p{L}\d]/u.test(k) ? '' : index[k] ? k : index[short] ? short : null;
+      }).filter((k) => k !== ''); // znaki bez liter
+      return parts.length && !parts.includes(null) ? parts : null;
     };
     const decode = (k) => {
       if (!ready.has(k)) {
@@ -312,7 +316,7 @@
       };
       next(0);
     };
-    return { load, find, play, stop, wanted, sentences, state: () => (index ? Object.keys(index).length : 0) };
+    return { load, find, play, stop, wanted, sentences, noName, state: () => (index ? Object.keys(index).length : 0) };
   })();
   const synthCancel = () => { recorded.stop(); if ('speechSynthesis' in window) try { speechSynthesis.cancel(); } catch (e) { /* nic */ } };
 
