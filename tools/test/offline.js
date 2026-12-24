@@ -21,6 +21,8 @@ const server = http.createServer((q, r) => {
   await new Promise((r) => server.listen(8123, r));
   const b = await chromium.launch(); let bad = 0;
   const check = (name, ok, info) => { if (!ok) bad++; console.log(ok ? 'OK  ' : 'BŁĄD', name, info || ''); };
+  const inFooter = fs.readFileSync(path.join(root, 'js/app.js'), 'utf8').match(/GAME_VERSION = (\d+)/)[1], inSw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8').match(/leon-v(\d+)/)[1];
+  check('numer w stopce zgodny z sw.js', inFooter === inSw, `${inFooter} / ${inSw}`);
   for (const m of ['503', 'hang', 'halfbad', 'update']) {
     mode = 'ok';
     const c = await b.newContext(), p = await c.newPage();
