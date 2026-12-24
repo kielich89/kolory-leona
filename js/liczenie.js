@@ -17,7 +17,7 @@
     ? L.pictureSVG({ pic: 'diplodok', map: { sun: 'yellow', tail: c, body: c, belly: 'yellow', spots: 'darkgreen' } }, { cls: 'dino-svg', skip: ['sun'], sym: COUNT_COLORS })
     : L.pictureSVG({ pic: 'stegozaur', map: { body: c, belly: 'yellow', plates: 'orange', spots: 'darkgreen', egg: 'white', eggspots: 'white' } }, { cls: 'dino-svg', skip: ['egg', 'eggspots'], sym: COUNT_COLORS });
   const LEAF = '<svg viewBox="0 0 40 40" class="leaf"><path d="M20 37 C5 27 5 10 20 3 C35 10 35 27 20 37Z" fill="#43a047" stroke="#1b5e20" stroke-width="3"/><path d="M20 34 V9" stroke="#1b5e20" stroke-width="2.5"/></svg>';
-  /* Auta do zabawy: najpierw te, które Leon sam pomalował (Świat Leona), potem zwykłe w czterech kolorach. */
+  /* Auta do zabawy: najpierw te, które dziecko pomalowało (Mój świat), potem zwykłe w czterech kolorach. */
   const fleet = (n) => {
     const own = shuffle(L.world.mine ? L.world.mine() : []).map((x) => `<span class="cg-car${x.left ? ' flip' : ''}">${x.svg}</span>`);
     return own.concat(shuffle(COUNT_COLORS).map((c) => `<span class="cg-car">${carSVG(c)}</span>`)).slice(0, n);
@@ -37,16 +37,16 @@
   const digits = (s, n) => s.replace(nAuto(n), n); // na ekranie cyfra, w głosie słowo
   const S = {
     park: (n, c) => `Zaparkuj ${nAuto(n)} ${colA(n, c)} ${auta(n)}.`, sort: (big, c) => `Zaparkuj wszystkie ${big ? 'duże' : 'małe'}${c ? ' ' + C_AUTA[c][0] : ''} auta.`,
-    done: () => 'Potem stuknij: gotowe.', parked: (n) => n ? `Zaparkowałeś ${nAuto(n)}.` : 'Parking jest pusty.', need: (n) => `Ma być ${nAuto(n)}.`, more: () => 'Dodaj jeszcze.', out: (n) => `Wyprowadź ${nAuto(n)}.`,
+    done: () => 'Potem stuknij: gotowe.', parked: (n) => n ? `Zaparkował${G('eś', 'aś')} ${nAuto(n)}.` : 'Parking jest pusty.', need: (n) => `Ma być ${nAuto(n)}.`, more: () => 'Dodaj jeszcze.', out: (n) => `Wyprowadź ${nAuto(n)}.`,
     color: (c) => `To auto ma inny kolor. Potrzebne są ${C_AUTA[c][0]} auta.`, notBig: (big, c) => `To auto nie jest ${big ? 'duże' : 'małe'}${c ? ' i ' + C_AUTA[c][0] : ''}. Wyprowadź je.`, missing: () => 'Na drodze zostało jeszcze auto, które pasuje.',
     stand: (n) => `${form(n) === 1 ? 'Stoją' : 'Stoi'} ${nAuto(n)} ${auta(n)}.`, letIn: (n) => `Wpuść jeszcze ${nAuto(n)} ${auta(n)}.`, letOut: (n) => `Wypuść ${nAuto(n)} ${auta(n)}.`,
     now: () => 'Ile aut jest teraz na parkingu?', left: () => 'Ile aut zostało?', lack: () => 'Ile aut brakuje, żeby parking był pełny?',
     plus: (a, b) => `${cap(N(a))} dodać ${N(b)} to ${N(a + b)}.`, minus: (a, b) => `${cap(N(a))} odjąć ${N(b)} to ${N(a - b)}.`, sum: (n) => `Razem ${nAuto(n)}.`, stay: (n) => `Zostało ${nAuto(n)}.`, lackN: (n) => `Brakuje ${n === 1 ? 'jednego' : ['', '', 'dwóch', 'trzech', 'czterech', 'pięciu', 'sześciu', 'siedmiu', 'ośmiu', 'dziewięciu'][n]}.`,
     again: () => 'Spróbujmy z innymi liczbami.',
     car: () => 'Wybierz swoje auto!', spin: () => 'Zakręć kołem!', go: () => 'Jedź! Stukaj kolejne pola.', dino: () => 'Teraz dinozaur!', at: (n) => n ? `Stoisz na polu ${N(n)}.` : 'Stoisz na starcie.', got: (n) => `Wyszło ${nAuto(n)}.`, land: () => 'Na którym polu staniesz?', toEnd: () => 'Ile pól zostało do mety?', fields: (n) => `Do mety: ${N(n)}.`,
-    dinoFirst: () => 'Dinozaur był pierwszy. Dojedź do mety, on na ciebie czeka!', youFirst: () => 'Wygrałeś wyścig!', both: () => 'Jesteście na mecie!', next: () => 'Jeszcze jeden wyścig!',
+    dinoFirst: () => 'Dinozaur był pierwszy. Dojedź do mety, on na ciebie czeka!', youFirst: () => `Wygrał${G('eś', 'aś')} wyścig!`, both: () => 'Jesteście na mecie!', next: () => 'Jeszcze jeden wyścig!',
     look: () => 'Popatrz, ile aut stoi w garażu!', look2: () => 'Popatrz, ile aut stoi w dwóch garażach!', were: () => 'Ile było aut?', wereAll: () => 'Ile aut było razem?', wasN: (n) => `${form(n) === 1 ? 'Były' : 'Było'} ${nAuto(n)}.`,
-    who: () => 'Popatrz na paradę. Kto idzie dalej? Wybierz na dole.', hole: () => 'W paradzie są dziury. Kto tam pasuje? Wybierz na dole.', bug: () => 'Ktoś w paradzie stanął w złym miejscu. Znajdź go!', found: () => 'Znalazłeś! Teraz się zgadza.', listen: () => 'Posłuchaj, jak idzie parada.', what: () => 'Co teraz?',
+    who: () => 'Popatrz na paradę. Kto idzie dalej? Wybierz na dole.', hole: () => 'W paradzie są dziury. Kto tam pasuje? Wybierz na dole.', bug: () => 'Ktoś w paradzie stanął w złym miejscu. Znajdź go!', found: () => `Znalazł${G('eś', 'aś')}! Teraz się zgadza.`, listen: () => 'Posłuchaj, jak idzie parada.', what: () => 'Co teraz?',
     own: () => 'Ułóż swoją paradę! Wybierz trzy obrazki.', own2: () => 'A teraz ułóż to samo jeszcze raz.', march: () => 'Parada rusza!',
     eat: () => 'Smacznego!', bite: (n) => `O ${n === 1 ? 'jeden' : N(n)} więcej.`, has: (a, b) => `Ten ma ${N(a)}, a ten ${N(b)}.`, notEven: () => 'Jeszcze nie tyle samo.', even: () => 'Jeszcze nie po równo. Stuknij jedzenie, żeby je zabrać.'
   };
@@ -176,7 +176,7 @@
     return { board, road: board.firstChild, lot, slots, free: () => slots.find((s) => !s.firstChild), cars: () => slots.map((s) => s.firstChild).filter(Boolean) };
   }
   const BOARDS = {
-    /* policz albo posortuj: Leon wybiera auta z drogi i stuka „Gotowe!” */
+    /* policz albo posortuj: dziecko wybiera auta z drogi i stuka „Gotowe!” */
     park(G) {
       const { lv, f } = G, cars = []; let text, ok, why;
       if (!lv.sort) {
@@ -222,7 +222,7 @@
         G.show(btns.map((b, j) => N(j + 1)), (j) => pulse(btns[j]), msg, () => bad.forEach((x) => pulse(btns[p.indexOf(x)])));
       };
     },
-    /* dodawanie: stoją 3 auta, Leon wpuszcza jeszcze 2 i liczy, ile jest razem */
+    /* dodawanie: stoją 3 auta, dziecko wpuszcza jeszcze 2 i liczy, ile jest razem */
     plus(G) {
       const { f } = G, sum = rnd(Math.max(2, G.upTo(3, 10) - 3), G.upTo(4, 10)), b = rnd(1, Math.min(5, sum - 1)), a = sum - b;
       const P = lotBoard(G, 10), [one, two] = fleet(2), still = { get busy() { return true; } };
@@ -238,7 +238,7 @@
       range(b).forEach(() => P.road.append(carButton(two, 'big', G, enter, (x, under) => { if (within(under, '.lot')) enter(x); })));
       f.instruct(`${digits(S.stand(a), a)} ${digits(S.letIn(b), b)}`, `${S.stand(a)} ${S.letIn(b)}`);
     },
-    /* odejmowanie: stoi 7 aut, Leon wypuszcza 3 i liczy, ile zostało */
+    /* odejmowanie: stoi 7 aut, dziecko wypuszcza 3 i liczy, ile zostało */
     minus(G) {
       const { f } = G, a = rnd(Math.max(2, G.upTo(3, 10) - 3), G.upTo(4, 10)), b = rnd(1, Math.min(5, a - 1)), rest = a - b;
       const P = lotBoard(G, 10), [one] = fleet(1); let left = b; P.board.classList.add('gate');

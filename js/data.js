@@ -1,4 +1,21 @@
 /* Dane gry: kolory, obrazki, mozaiki i poziomy. */
+
+/* ---------- dla kogo jest gra: imię i forma („zrobiłeś” / „zrobiłaś”) ze strony startowej ----------
+   Teksty składają się z tego raz, przy starcie, dlatego po zmianie imienia gra ładuje się od nowa.
+   G('eś', 'aś') wybiera końcówkę: `Napisał${G('eś', 'aś')} to, ${KID.name}!`. Imię tylko po przecinku: mianownik brzmi wtedy naturalnie. */
+const cleanName = (t) => { const s = String(t || '').replace(/[^\p{L} -]/gu, '').replace(/([ -])[ -]+/g, '$1').replace(/^[ -]+/, '').slice(0, 14); return s.charAt(0).toUpperCase() + s.slice(1); };
+const KID = (() => {
+  let s = {}, old = false;
+  try {
+    s = JSON.parse(localStorage.getItem('leon-ustawienia')) || {};
+    old = ['leon-ustawienia', 'leon-postepy', 'leon-ostatni'].some((k) => localStorage.getItem(k) !== null);
+  } catch (e) { /* tryb prywatny */ }
+  // Gra bez imienia, ale z zapisem, była dotąd zawsze grą Leona: nic się w niej nie zmienia i strona startowa się nie pokazuje.
+  const name = cleanName(s.name).trim();
+  return { ready: !!name || old, name: name || 'Leon', girl: s.girl === true };
+})();
+const G = (m, f) => (KID.girl ? f : m);
+
 const C = {
   red: ['#e63b2e', 'czerwony'], darkred: ['#8f1d16', 'ciemnoczerwony'], orange: ['#ff8c1a', 'pomarańczowy'],
   yellow: ['#ffd23f', 'żółty'], green: ['#43a047', 'zielony'], darkgreen: ['#1b5e20', 'ciemnozielony'],
@@ -286,15 +303,15 @@ const PART_NAMES = {
 
 /* Pochwały opisujące wysiłek albo sposób, zawsze z imieniem. */
 const PRAISE = {
-  win: ['Brawo, Leon!', 'Świetna robota, Leon!', 'Udało się, Leon!', 'Wspaniale, Leon!'],
-  careful: ['Dokładnie patrzyłeś na wzór, Leon!', 'Starannie i uważnie, Leon!', 'Uważne oczy, Leon! Prawie bez pomyłek.'],
-  persist: ['Nie poddałeś się, Leon! Brawo!', 'Było trudno, a Ty dałeś radę, Leon!', 'Ćwiczysz i idzie Ci coraz lepiej, Leon!'],
-  memory: ['Masz świetną pamięć, Leon!', 'Zapamiętałeś wszystkie kolory, Leon!'],
-  precise: ['Pewna ręka, Leon! Prawie nie wyjeżdżałeś.', 'Malowałeś powoli i dokładnie, Leon!'],
-  trace: ['Równa jazda bez zatrzymywania, Leon!', 'Prowadziłeś pewnie i spokojnie, Leon!'],
-  write: ['Pisałeś płynnie, bez odrywania palca, Leon!', 'Pewna ręka, jak u ucznia, Leon!', 'Każda kreska we właściwą stronę, Leon!'],
-  listen: ['Uważnie słuchałeś, Leon!', 'Wszystko dokładnie tak, jak w poleceniu, Leon!'],
-  count: ['Dobrze policzone, Leon!', 'Ale z Ciebie matematyk, Leon!'],
+  win: [`Brawo, ${KID.name}!`, `Świetna robota, ${KID.name}!`, `Udało się, ${KID.name}!`, `Wspaniale, ${KID.name}!`],
+  careful: [`Dokładnie patrzył${G('eś', 'aś')} na wzór, ${KID.name}!`, `Starannie i uważnie, ${KID.name}!`, `Uważne oczy, ${KID.name}! Prawie bez pomyłek.`],
+  persist: [`Nie poddał${G('eś', 'aś')} się, ${KID.name}! Brawo!`, `Było trudno, a Ty dał${G('eś', 'aś')} radę, ${KID.name}!`, `Ćwiczysz i idzie Ci coraz lepiej, ${KID.name}!`],
+  memory: [`Masz świetną pamięć, ${KID.name}!`, `Zapamiętał${G('eś', 'aś')} wszystkie kolory, ${KID.name}!`],
+  precise: [`Pewna ręka, ${KID.name}! Prawie nie wyjeżdżał${G('eś', 'aś')}.`, `Malował${G('eś', 'aś')} powoli i dokładnie, ${KID.name}!`],
+  trace: [`Równa jazda bez zatrzymywania, ${KID.name}!`, `Prowadził${G('eś', 'aś')} pewnie i spokojnie, ${KID.name}!`],
+  write: [`Pisał${G('eś', 'aś')} płynnie, bez odrywania palca, ${KID.name}!`, `Pewna ręka, jak u ${G('ucznia', 'uczennicy')}, ${KID.name}!`, `Każda kreska we właściwą stronę, ${KID.name}!`],
+  listen: [`Uważnie słuchał${G('eś', 'aś')}, ${KID.name}!`, `Wszystko dokładnie tak, jak w poleceniu, ${KID.name}!`],
+  count: [`Dobrze policzone, ${KID.name}!`, `Ale z Ciebie ${G('matematyk', 'matematyczka')}, ${KID.name}!`],
   small: ['Świetnie!', 'Tak jest!', 'Dobrze!', 'Super!', 'Pięknie!', 'O to chodziło!']
 };
 /* Trzecia gwiazdka (premia): [zdobyta, wskazówka na następny raz]. */
@@ -370,7 +387,7 @@ const TRACES = [
   ['r-pszczola', 'Pszczoła do słonecznika', 'tw-1f41d', 'tw-1f33b', 'pszczołę', 'pszczoła', '#f2a20c', 'Pszczoła doleciała do kwiatka!', 80, 'M70 420 C160 420 220 340 220 260 C220 170 130 170 130 260 C130 350 220 420 360 420 C460 420 520 340 520 260 C520 170 430 170 430 260 C430 350 520 420 660 420 C760 420 830 360 900 250'],
   ['r-slimak', 'Ślimak do liści', 'tw-1f40c', 'tw-1f343', 'ślimaka', 'ślimak', '#8d6e63', 'Ślimak dotarł do liści!', 85, 'M70 400 C70 190 230 190 230 400 C230 190 390 190 390 400 C390 190 550 190 550 400 C550 190 710 190 710 400 C710 260 800 230 900 260'],
   ['r-pilka', 'Piłka do bramki', 'tw-26bd', 'tw-1f945', 'piłkę', 'piłka', '#43a047', 'Gol! Piłka w bramce!', 110, 'M110 300 C350 100 650 500 870 300'],
-  ['r-rower', 'Rowerem po puchar', 'tw-1f6b2', 'tw-1f3c6', 'rower', 'rower', '#8d939c', 'Meta! Puchar dla Leona!', 90, 'M70 300 C150 150 230 150 310 300 C390 450 470 450 550 300 C630 150 710 150 790 300 C840 390 880 380 910 330'],
+  ['r-rower', 'Rowerem po puchar', 'tw-1f6b2', 'tw-1f3c6', 'rower', 'rower', '#8d939c', `Meta! Puchar dla ${KID.name === 'Leon' ? 'Leona' : 'Ciebie'}!`, 90, 'M70 300 C150 150 230 150 310 300 C390 450 470 450 550 300 C630 150 710 150 790 300 C840 390 880 380 910 330'],
   ['r-lyzwa', 'Łyżwa na lodzie', 'tw-26f8', 'tw-26c4', 'łyżwę', 'łyżwa', '#4fa3d9', 'Piękne kółka na lodzie!', 80, 'M70 420 C170 420 230 340 230 260 C230 170 140 170 140 260 C140 350 230 420 350 420 C450 420 510 340 510 260 C510 170 420 170 420 260 C420 350 510 420 630 420 C730 420 790 340 790 260 C790 170 700 170 700 260 C700 350 790 420 920 420']
 ].forEach(([id, name, mover, goal, who, whoN, road, name2, w, d]) => TRACES.push({ id, name, topic: 'Przygody', tag: 'przygoda', w, paths: [d], name2, ride: { mover, goal, who, whoN, road } }));
 LEVELS.trace = TRACES.map((t) => Object.assign({ theme: 'czysty' }, t));
@@ -401,10 +418,16 @@ LEVELS.digits = DIGITS.map((t) => Object.assign({ theme: 'czysty', demo: true },
 
 /* ---------- Litery i słowa: pismo szkolne (js/pismo.js), wielkie i małe litery ---------- */
 const LETTERS = [];
-[['L', 'L'], ['E', 'e'], ['O', 'o'], ['N', 'n']].forEach(([id, ch], i) => LETTERS.push(Object.assign({ id: 'r-litera-' + id, name: 'Litera ' + ch, topic: 'Moje imię', tag: 'imię', dino: i % 2 === 1,
-  say: `Napisz ${['pierwszą', 'drugą', 'trzecią', 'czwartą'][i]} literę swojego imienia.` + (i ? '' : ' Imiona zaczynamy wielką literą.') }, writeSchool(ch))));
-LETTERS.push(Object.assign({ id: 'r-leon', name: 'Leon', topic: 'Moje imię', tag: 'imię', name2: 'Napisałeś swoje imię!', say: 'Napisz całe swoje imię: Leon.',
-  syl: ['Le', 'on'], word: 'Leon' }, writeSchool('Leon')));
+/* Moje imię: litery bez powtórzeń, a potem całe imię. Imiona z js/imiona.js są łączone, pozostałe mają litery obok siebie. */
+const MY = KID.name.split(/[ -]/)[0], MY_ID = (ch) => (MY === 'Leon' ? 'r-litera-' + ch.toUpperCase() : 'r-imie-' + ch);
+[...MY].forEach((ch, i, all) => { if (PISMO[ch] && all.indexOf(ch) === i) LETTERS.push(Object.assign({ id: MY_ID(ch), name: 'Litera ' + ch, topic: 'Moje imię', tag: 'imię', dino: i % 2 === 1,
+  say: `Napisz ${['pierwszą', 'drugą', 'trzecią', 'czwartą', 'piątą', 'szóstą', 'siódmą', 'ósmą', 'dziewiątą', 'dziesiątą', 'jedenastą', 'dwunastą', 'trzynastą', 'czternastą'][i]} literę swojego imienia.` + (i ? '' : ' Imiona zaczynamy wielką literą.') }, writeSchool(ch))); });
+if (!PISMO[MY] && MY.length > 1 && [...MY].every((ch) => PISMO[ch])) {
+  let x = 0; PISMO[MY] = [];
+  [...MY].forEach((ch) => { const b = strokeBox(PISMO[ch]); PISMO[ch].forEach((d) => PISMO[MY].push(TPATH(d, x - b.x, 0, 1))); x += b.w + 110; });
+}
+if (PISMO[MY] && MY.length > 1) LETTERS.push(Object.assign({ id: MY === 'Leon' ? 'r-leon' : 'r-imie-cale-' + MY, name: MY, topic: 'Moje imię', tag: 'imię', name2: `Napisał${G('eś', 'aś')} swoje imię!`, say: `Napisz całe swoje imię: ${MY}.`, word: MY },
+  MY === 'Leon' ? { syl: ['Le', 'on'] } : { after: `${MY}! To Twoje imię.` }, writeSchool(MY)));
 /* [litera, wyraz, obrazek, dla małych: która litera wyrazu (domyślnie pierwsza)]; mark = czerwona litera na podpisie */
 [['a', 'auto', 'tw-1f697'], ['o', 'ośmiornica', 'tw-1f419'], ['i', 'lis', 'tw-1f98a', 1], ['t', 'traktor', 'tw-1f69c'], ['l', 'lody', 'tw-1f366'], ['m', 'motyl', 'tw-1f98b'], ['e', 'lew', 'tw-1f981', 1],
   ['k', 'kotek', 'tw-1f431'], ['d', 'delfin', 'tw-1f42c'], ['s', 'słoń', 'tw-1f418'], ['y', 'motyl', 'tw-1f98b', 3], ['b', 'babeczka', 'tw-1f9c1'], ['u', 'ufo', 'tw-1f6f8'], ['r', 'rakieta', 'tw-1f680'],
@@ -668,3 +691,27 @@ LEVELS.count = [
   { id: 'l-liscie20', name: 'Liście do 20', topic: 'Karmienie', board: 'feed', step: 6, ask: ['more', 'less', 'equal'], max: 20, big: true }
 /* diff: 1 = 3–4 lata, 2 = 5–6 lat, 3 = 7 lat i więcej; odejmowanie Leon już zna */
 ].map((l) => Object.assign({ theme: 'warsztat', diff: l.board === 'minus' ? 2 : Math.ceil(l.step / 2) }, l));
+
+/* ---------- trudność: 1 łatwy (3–4 lata), 2 średni (5–6 lat), 3 trudny (7 lat i więcej) ----------
+   Rodzic wybiera poziom osobno dla malowania, pisania i liczenia; widać poziomy o tej trudności i łatwiejsze.
+   Pole `diff` na poziomie ma pierwszeństwo. Poziomami `big` (liczby powyżej 10) steruje tylko ustawienie „do 20”. */
+const AREA = { mosaic: 'paint', tap: 'paint', paint: 'paint', free: 'paint', trace: 'write', digits: 'write', letters: 'write', listen: 'think', count: 'think', english: 'think' };
+function levelDiff(modeId, lv) {
+  if (lv.diff) return lv.diff;
+  if (lv.big) return 1;
+  const step = (n, a, b) => (n <= a ? 1 : n <= b ? 2 : 3);
+  const parts = () => PICTURES[SCHEMES[lv.scheme].pic].parts.filter((p) => !p.fixed).length;
+  switch (modeId) {
+    case 'mosaic': { const n = lv.mosaic.rows.length * lv.mosaic.rows[0].length; return lv.mirror ? step(n, 0, 72) : step(n, 56, 126); }
+    case 'tap': return lv.memory ? step(parts(), 0, 6) : lv.topic ? step(parts(), 5, 9) : 1;
+    case 'paint': return lv.precise ? step(parts(), 0, 6) : lv.topic ? step(parts(), 5, 8) : 1;
+    case 'trace': return lv.w >= 95 ? 1 : lv.w >= 80 ? 2 : 3;
+    case 'digits': return { 'Cyfry': 1, 'Jednostki': 3 }[lv.topic] || (lv.qty <= 5 ? 1 : 2);
+    case 'letters': return lv.topic === 'Moje imię' ? 1 : lv.topic === 'Małe litery' ? ('aoitlmek'.includes(lv.name.charAt(0)) ? 1 : 2) : lv.syl ? (lv.topic === 'Słowa' && lv.word.length <= 4 ? 2 : 3) : 2;
+    case 'listen':
+      if (lv.kind === 'sound') return lv.odd || lv.rounds[0].t ? 3 : 2;
+      if (lv.three || lv.topic === 'Jasne i ciemne') return 3;
+      return ['s-auto', 's-stego', 's-syl-1', 's-mix-stego', 's-lab-1'].includes(lv.id) ? 1 : 2;
+    default: return 1;
+  }
+}

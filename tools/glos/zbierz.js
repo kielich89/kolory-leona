@@ -2,25 +2,30 @@
    Uruchom serwer w katalogu gry: python3 -m http.server 8000
    Potem: node tools/glos/zbierz.js zdania.json
    Zdania biorą się z trzech miejsc: gra otwiera każdy poziom i podsłuchujemy lektora, szablony niżej składają zdania z danych gry,
-   a stałe teksty czytamy z plików js. Czego tu zabraknie, przeczyta głos urządzenia. */
+   a stałe teksty czytamy z plików js. Czego tu zabraknie, przeczyta głos urządzenia.
+   Zbieramy dwa razy: dla chłopca („zrobiłeś”, z imieniem Leon) i dla dziewczynki („zrobiłaś”). Inne imiona nie mają nagrań,
+   dlatego każde zdanie z imieniem ma też wersję bez niego: „Brawo, Zosia!” gra jako „Brawo!”. */
 const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 const URL = process.env.LEON_URL || 'http://localhost:8000/', OUT = process.argv[2] || 'zdania.json';
 
-/* stałe zdania z kodu: '…' zaczynające się wielką literą i zakończone kropką, pytajnikiem albo wykrzyknikiem */
+/* stałe zdania z kodu: '…' albo `…` zaczynające się wielką literą i zakończone kropką, pytajnikiem albo wykrzyknikiem;
+   w `…` wolno użyć tylko imienia i końcówki G('eś', 'aś') */
 const js = path.join(__dirname, '..', '..', 'js');
-const fixed = ['app.js', 'tryby-nowe.js', 'liczenie.js', 'swiat.js', 'angielski.js', 'data.js'].flatMap((f) =>
-  [...fs.readFileSync(path.join(js, f), 'utf8').matchAll(/'([A-ZĄĆĘŁŃÓŚŹŻ][^'\\<>{}$\n]*[.!?])'/g)].map((m) => m[1]).filter((t) => /^[\p{L}\d ,.:;!?–„”-]+$/u.test(t)));
+const code = ['app.js', 'tryby-nowe.js', 'liczenie.js', 'swiat.js', 'angielski.js', 'data.js'].map((f) => fs.readFileSync(path.join(js, f), 'utf8')).join('\n');
+const fixedFor = (girl) => [...code.matchAll(/'([^'\\<>{}$\n]+)'|`((?:[^`$\\<>{}\n]|\$\{KID\.name\}|\$\{G\('[^']*', '[^']*'\)\})+)`/g)]
+  .map((m) => m[1] || m[2].replace(/\$\{KID\.name\}/g, 'Leon').replace(/\$\{G\('([^']*)', '([^']*)'\)\}/g, girl ? '$2' : '$1'))
+  .filter((t) => /^[A-ZĄĆĘŁŃÓŚŹŻ][\p{L}\d ,.:;!?–„”-]*[.!?]$/u.test(t));
 
-(async () => {
-  const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1180, height: 820 } });
+async function collect(b, girl) {
+  const p = await b.newPage({ viewport: { width: 1180, height: 820 } });
   p.on('pageerror', (e) => { console.error(e.message); process.exitCode = 1; });
-  await p.addInitScript(() => {
-    localStorage.setItem('leon-ustawienia', JSON.stringify({ maxNum: 20, sessionMin: 0, gripShown: true, plVoice: 'system' }));
+  await p.addInitScript((girl) => {
+    localStorage.setItem('leon-ustawienia', JSON.stringify({ name: 'Leon', girl, maxNum: 20, sessionMin: 0, gripShown: true, plVoice: 'system' }));
     try { speechSynthesis.speak = (u) => setTimeout(() => { if (u.onstart) u.onstart(); if (u.onend) u.onend(); }, 0); } catch (e) { /* brak lektora w przeglądarce */ }
-  });
+  }, girl);
   await p.goto(URL); await p.waitForTimeout(400);
-  const heard = await p.evaluate(async (fixed) => {
+  const heard = await p.evaluate(async ({ fixed, girl }) => {
     const L = Leon, out = new Set(), add = (t) => { if (t) out.add(String(t).trim()); }, wait = (ms) => new Promise((r) => setTimeout(r, ms));
     L.recorded.find = (t) => { add(t); return null; };
     const cap = (s) => s[0].toUpperCase() + s.slice(1), and = (a) => a.length > 1 ? a.slice(0, -1).join(', ') + ' i ' + a[a.length - 1] : a[0], small = PRAISE.small;
@@ -70,7 +75,7 @@ const fixed = ['app.js', 'tryby-nowe.js', 'liczenie.js', 'swiat.js', 'angielski.
         });
         (lv.words || []).forEach((id) => {
           const w = WORDS[id][0], s = WORDS[id][2].split('-'), n = s.length; add(w); s.forEach(add);
-          add(`${cap(w)}. Powiedz to słowo i klaśnij przy każdej sylabie. Ile razy klasnąłeś?`);
+          add(`${cap(w)}. Powiedz to słowo i klaśnij przy każdej sylabie. Ile razy ${G('klasnąłeś', 'klasnęłaś')}?`);
           add(`${n === 1 ? 'Jedno klaśnięcie' : cap(NUM_WORDS[n]) + (n < 5 ? ' klaśnięcia' : ' klaśnięć')}!`);
         });
       }
@@ -88,7 +93,7 @@ const fixed = ['app.js', 'tryby-nowe.js', 'liczenie.js', 'swiat.js', 'angielski.
     NUM_WORDS.forEach((w) => { if (w) { add(w); add(cap(w) + '.'); } });
     for (let s = 8; s <= 20; s++) add(`Masz ${s} sekund${s % 10 > 1 && s % 10 < 5 && s > 20 ? 'y' : ''}.`);
     for (let k = 2; k <= 12; k++) add(`Teraz kreska numer ${k}.`);
-    // pochwały, świat Leona, angielski
+    // pochwały, „Mój świat”, angielski
     Object.values(PRAISE).flat().forEach(add);
     Object.keys(PICTURES).forEach((k) => { const n = PICTURES[k].name; const at = L.world.sayOf(k); if (!n || !at) return; add(n); add(`${n} jest już ${at}!`); });
     ['pojazdy', 'dinozaury'].forEach((w) => { add(`Tu zamieszkają ${w}, które pomalujesz.`); add(`Wszystkie ${w} są pomalowane.`); });
@@ -101,13 +106,21 @@ const fixed = ['app.js', 'tryby-nowe.js', 'liczenie.js', 'swiat.js', 'angielski.
     L.countPhrases().forEach(add);
     // na zdania, tak samo jak w grze; wyliczanki sylab („ma... ma... mama!”) zostają w całości, żeby zachować rytm
     const all = {};
-    const texts = [...out, ...fixed]; texts.push(...texts.filter((t) => t.includes('Leon')).map(L.recorded.noName)); // bez imienia, dla innych dzieci
+    const texts = [...out, ...fixed], named = texts.filter((t) => t.includes('Leon')).map(L.recorded.noName); // bez imienia, dla innych dzieci
+    if (girl) texts.splice(0, texts.length, ...texts.filter((t) => !t.includes('Leon')));
+    texts.push(...named);
     texts.filter((t) => !t.includes('·')).forEach((t) => (t.includes('...') ? [t] : L.recorded.sentences(t)).forEach((x) => {
       const key = L.voiceKey(x); if (/[\p{L}\d]/u.test(key) && !all[key]) all[key] = x;
     }));
     return all;
-  }, fixed);
+  }, { fixed: fixedFor(girl), girl });
+  await p.close(); return heard;
+}
+
+(async () => {
+  const b = await chromium.launch(), [boy, girl] = await Promise.all([collect(b, false), collect(b, true)]);
   await b.close();
+  const heard = Object.assign({}, girl, boy);
   fs.writeFileSync(OUT, JSON.stringify(heard, null, 1));
   console.log(`${Object.keys(heard).length} zdań, ${Object.keys(heard).join('').length} znaków`);
 })();

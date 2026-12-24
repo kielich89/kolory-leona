@@ -57,9 +57,9 @@
       if (closed) return; closed = true; const w = wrote(); sfx.pick(); store(); undo.disabled = ok.disabled = true;
       const end = () => { sheet.remove(); side.remove(); hidden.forEach((x) => { x.style.display = ''; }); done(w); };
       if (!w) { end(); return; }
-      const t = 'Napisałeś to sam, Leon! Porównaj ze wzorem. Co wyszło ci najlepiej?'; side.classList.add('compare'); sfx.ok(); f.say(t); speak(t); after(end, 4600);
+      const t = `Napisał${G('eś', 'aś')} to ${G('sam', 'sama')}, ${KID.name}! Porównaj ze wzorem. Co wyszło ci najlepiej?`; side.classList.add('compare'); sfx.ok(); f.say(t); speak(t); after(end, 4600);
     };
-    upd(); f.instruct('Teraz sam! Napisz to jeszcze raz.', 'Teraz sam! Droga zniknęła. Napisz to jeszcze raz i patrz na wzór.');
+    upd(); f.instruct(`Teraz ${G('sam', 'sama')}! Napisz to jeszcze raz.`, `Teraz ${G('sam', 'sama')}! Droga zniknęła. Napisz to jeszcze raz i patrz na wzór.`);
   }
   /* modeId: 'trace' (trasy), 'digits' (cyfry i liczby), 'letters' (litery i słowa) – ta sama mechanika śladu */
   function playTrace(lv, idx, modeId) {
@@ -228,7 +228,7 @@
         done = true; f.setProgress('100%');
         if (write) {
           const t = lv.name2 || pick(['Pięknie napisane!', 'Ładnie napisane!', 'Wspaniale napisane!']);
-          const res = { kind: 'write', bonus: stops === 0, mistakes: stops + Math.floor(strays / 3), text: t + ' Brawo, Leon!' };
+          const res = { kind: 'write', bonus: stops === 0, mistakes: stops + Math.floor(strays / 3), text: t + ` Brawo, ${KID.name}!` };
           const firstTime = !L.stars(lv.id); let shown = false;
           L.onLeave(() => { if (!shown) L.award(modeId, idx, res); }); // napisane: gwiazdki są nawet, gdy Leon wyjdzie przed końcem
           f.say(t); // chwila na obejrzenie śladu, potem „Teraz sam”, a na końcu znaczenie (auta, słowa, sylaby)
@@ -241,7 +241,7 @@
         }
         const t = lv.name2 || (dino ? 'Dinozaur znalazł jajo!' : 'Auto zatankowane!'); // w przygodach name2 mówi, co się udało
         f.say(t);
-        L.finishSoon(700, 'trace', idx, { kind: 'trace', bonus: stops === 0, mistakes: stops + Math.floor(strays / 3), text: t + ' Brawo, Leon!' });
+        L.finishSoon(700, 'trace', idx, { kind: 'trace', bonus: stops === 0, mistakes: stops + Math.floor(strays / 3), text: t + ` Brawo, ${KID.name}!` });
         return;
       }
       i = 0; head = 0; trails[si].setAttribute('stroke', hex(pal.key)); place();
@@ -486,7 +486,7 @@
       f.setProgress(`${wi} / ${lv.words.length}`);
       card.innerHTML = L.pictureSVG(SCHEMES[id]); card.setAttribute('aria-label', word); card.style.background = '';
       blocks.innerHTML = '';
-      f.instruct(`${cap(word)}. Ile razy klaśniesz?`, `${cap(word)}. Powiedz to słowo i klaśnij przy każdej sylabie. Ile razy klasnąłeś?`);
+      f.instruct(`${cap(word)}. Ile razy klaśniesz?`, `${cap(word)}. Powiedz to słowo i klaśnij przy każdej sylabie. Ile razy ${G('klasnąłeś', 'klasnęłaś')}?`);
     }
     function answer(n, b) {
       if (busy) return;
