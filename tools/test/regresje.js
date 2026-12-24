@@ -135,6 +135,7 @@ const T = {
     const bad = await p.evaluate(() => {
       const out = [], has = (t) => LEVELS.letters.filter((l) => l.topic === t).map((l) => l.name.charAt(0)).join('');
       for (const ch of 'abcdefghijklłmnoprstuwyz') if (!has('Małe litery').includes(ch)) out.push('brak ' + ch);
+      for (const ch of 'ąćęńóśźż') if (!has('Polskie znaki').includes(ch)) out.push('brak ' + ch);
       for (const ch of 'ABCDEFGHIJKLŁMNOPRSTUWZ') if (!has('Wielkie litery').includes(ch)) out.push('brak ' + ch);
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', '0 0 1000 600'); document.body.append(svg);
       for (const l of [...LEVELS.letters, ...LEVELS.digits]) {

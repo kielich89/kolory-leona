@@ -195,8 +195,12 @@
     let head = 0, from = null, travel = 0;
     const R = Math.max(W, 46); // wąska droga w wyrazach nie znaczy, że palec ma być dokładniejszy
     const LOOK = Math.ceil(R * 1.1 / STEP), FAR = Math.ceil(R * 9 / STEP);
+    // folds = ostre zawroty, po których kreska wraca po sobie (np. w „w” i „ż”). Szybki palec może ominąć sam czubek,
+    // więc tuż przed zawrotem szukamy też kawałek za nim, inaczej droga powrotna wygląda jak cofanie.
+    const folds = pts.map((a) => a.map((p, j) => j).filter((j) => { const p = a[j], b = a[j - 3], c = a[j + 3]; if (!b || !c) return false;
+      const ux = p.x - b.x, uy = p.y - b.y, vx = c.x - p.x, vy = c.y - p.y; return ux * vx + uy * vy < -0.7 * Math.hypot(ux, uy) * Math.hypot(vx, vy); }));
     function track(x, y) {
-      const arr = pts[si], near = Math.min(arr.length - 1, head + LOOK); let best = head, bd = 1e9;
+      const arr = pts[si], fold = folds[si].find((j) => j >= head && j <= head + LOOK), near = Math.min(arr.length - 1, (fold === undefined ? head : 2 * fold - head) + LOOK); let best = head, bd = 1e9;
       const seek = (a, b) => { for (let j = a; j <= b; j++) { const d = dist(arr[j], x, y); if (d < bd) { bd = d; best = j; } } };
       seek(head, near); // zawsze do przodu, także gdy kreska wraca po sobie
       if (bd >= R * 0.75) {

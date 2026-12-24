@@ -2,7 +2,7 @@
 
 24 grudnia 2026 · Rafał Kieliszewski
 
-> **Status:** wdrożone w całości 24 grudnia 2026 (wersja 32). Rafał zdecydował, żeby zbudować wszystkie zabawy od razu, bez czekania na próbę z Leonem: Leon wie już, co to dodawanie i odejmowanie, a wyścig z dinozaurem zakładamy, że go bawi.
+> **Status:** wdrożone w całości 24 grudnia 2026 (wersja 33). Rafał zdecydował, żeby zbudować wszystkie zabawy od razu, bez czekania na próbę z Leonem: Leon wie już, co to dodawanie i odejmowanie, a wyścig z dinozaurem zakładamy, że go bawi.
 
 > **Różnice względem planu:** dinozaur w wyścigu rusza się sam. Trudność dopasowuje się w ramach poziomu (zakres liczb), a po poziomie bez pomyłki lektor proponuje następny krok.
 

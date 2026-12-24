@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   // Wersja widoczna w stopce menu. Zmieniaj razem z VERSION w sw.js (ten sam numer; pilnuje tego tools/test/offline.js).
-  const GAME_VERSION = 32, GAME_DATE = '24.12.2026';
+  const GAME_VERSION = 33, GAME_DATE = '24.12.2026';
   const GLOS_VERSION = 1; // zmień, gdy zmienią się pliki w glos/ (tools/glos)
   const voiceKey = (t) => t.toLowerCase().replace(/[„”"()]/g, '').replace(/\s+/g, ' ').trim();
   const app = document.getElementById('app');
