@@ -19,15 +19,15 @@ Audyt objął wersję 19: 540 poziomów w 10 trybach. Automat przechodził wszys
 | 7 | Dwie próby z Leonem na iPadzie po 15–20 minut, tata patrzy i nie podpowiada | **czeka na Rafała** |
 | 8 | Panel rodzica pokazuje, w co Leon gra i gdzie potrzebuje podpowiedzi | wersja 27 |
 | 9 | Pomalowany obrazek ożywa na końcu | wersja 27 |
-| 10 | „Świat Leona”: garaż i dolina dinozaurów | wersja 29 |
+| 10 | „Świat Leona” (od wersji 35 „Mój świat”): garaż i dolina dinozaurów | wersja 29 |
 | 11 | Lektor mówi nazwę trybu i poziomu po stuknięciu | wersja 27 |
 | 12 | „Graj dalej” prowadzi do następnego nieukończonego poziomu | wersja 27 |
 | 13 | Lista poziomów pamięta miejsce, a obrazki dzielą się na kafle z tematami | wersje 25 i 27 |
 | 14 | Niedokończona mozaika i malowanie zapisują się same | wersja 27 |
 | 15 | Galeria: dokończ rysunek, zapisz do Zdjęć, wydrukuj; nowe farby i pieczątki | wersja 27 |
 | 16 | „Teraz sam”: pisanie bez śladu, bez oceniania | wersja 30 |
-| 17 | Dodawanie i odejmowanie do 10 | gotowe, wersja 37 ([PR 25](https://github.com/kielich89/kolory-leona/pull/25)), razem z przebudową „Rytmów i liczenia” |
-| 18 | Widoczny poziom trudności, propozycja trudniejszego po trzech bezbłędnych | gotowe: poziom trudności na stronie startowej (wersja 35, [PR 23](https://github.com/kielich89/kolory-leona/pull/23)), kropki, propozycja trudniejszego i dopasowanie liczb w „Rytmach i liczeniu” (wersja 37) |
+| 17 | Dodawanie i odejmowanie do 10 | wersja 37, razem z przebudową „Rytmów i liczenia” ([plan](konsylium-liczenie.md)) |
+| 18 | Widoczny poziom trudności, propozycja trudniejszego po trzech bezbłędnych | wersja 35: poziom trudności na stronie startowej; wersja 37: kropki, dopasowanie liczb i propozycja trudniejszego (już po jednym poziomie bez pomyłki) w „Rytmach i liczeniu” |
 | 19 | Głos taty w zabawach w głoski, nagrywany w panelu rodzica | wersja 36; mikrofon i brzmienie trzeba jeszcze sprawdzić na prawdziwym iPadzie |
 
 ## Znalezione błędy
@@ -71,7 +71,7 @@ Konsylium odrzuciło albo wstrzymało te pomysły:
 
 | Pomysł | Dlaczego nie |
 |---|---|
-| Album z naklejkami za gwiazdki | Zapowiedziana nagroda może osłabić chęć do samego rysowania. Zamiast niego powstał „Świat Leona”, do którego trafia własna praca dziecka |
+| Album z naklejkami za gwiazdki | Zapowiedziana nagroda może osłabić chęć do samego rysowania. Zamiast niego powstał „Mój świat”, do którego trafia własna praca dziecka |
 | Kolejne obrazki, mozaiki i jedenasty tryb | Treści wystarczy na długo; brakowało celu, a nie poziomów |
 | Angielski, jednostki 5–13 | Wstrzymane: najpierw wyniki powtórek z jednostek 1–4 |
 | Serie dni, codzienne cele, odliczanie, blokowane poziomy | Ponaglają dziecko; Rafał odrzucił je też w angielskim |
@@ -81,7 +81,7 @@ Konsylium odrzuciło albo wstrzymało te pomysły:
 ## Czego audyt nie sprawdził
 
 - prawdziwego iPada, Safari i Apple Pencil,
-- brzmienia polskiego i angielskiego głosu na iPadzie,
+- brzmienia polskiego i angielskiego głosu na iPadzie (od wersji 37 po polsku mówi tam nagrany lektor),
 - reakcji Leona na grę.
 
 Lista rzeczy do sprawdzenia i zrobienia jest w [TODO](../README.md#todo).

@@ -2,17 +2,23 @@
 
 24 grudnia 2026 · Rafał Kieliszewski
 
-> **Status:** wdrożone w całości 24 grudnia 2026 (wersja 37). Rafał zdecydował, żeby zbudować wszystkie zabawy od razu, bez czekania na próbę z Leonem: Leon wie już, co to dodawanie i odejmowanie, a wyścig z dinozaurem zakładamy, że go bawi.
+> **Status:** wdrożone w całości 24 grudnia 2026 (wersja 37). Rafał zdecydował, żeby zbudować wszystkie zabawy od razu, bez czekania na próbę z Leonem: Leon wie już, co to dodawanie i odejmowanie, a wyścig z dinozaurem zakładamy, że go bawi. Reszta dokumentu to plan z tego dnia: „dziś” oznacza wersję 29. Aktualny opis zabaw jest w [README](../README.md#rytmy-i-liczenie-pięć-zabaw), a otwarte zadania w [TODO](../README.md#todo).
 
-> **Różnice względem planu:** dinozaur w wyścigu rusza się sam. Trudność dopasowuje się w ramach poziomu (zakres liczb), a po poziomie bez pomyłki lektor proponuje następny krok.
+> **Różnice względem planu:**
+>
+> - Dinozaur w wyścigu rusza się sam, zamiast czekać, aż dziecko przesunie oba pionki.
+> - Trudność dopasowuje się w ramach poziomu (zakres liczb). Lektor proponuje następny krok po jednym poziomie bez pomyłki, a nie po trzech rundach. Po czterech pomyłkach jest też przycisk „Łatwiejsze”.
+> - W Parkingu doszedł krok „Policz do 15”, a w Paradzie po dwa poziomy na niektórych krokach. Razem jest 35 poziomów.
+> - Trudne kroki chowają się przy łatwiejszym poziomie ze strony startowej (wersja 35).
+> - „Świat Leona” nazywa się teraz „Mój świat”.
 
 Konsylium wybrało do przebudowy moduł **„Rytmy i liczenie”**. Dziś to krótkie quizy: Leon odpowiada, słyszy pochwałę i ekran znika. Po przebudowie ma to być pięć zabaw, w których samo liczenie porusza auta i dinozaury. Dochodzi dodawanie i odejmowanie do 10, a trudność dopasowuje się do Leona.
 
 Konsylium jest symulowane: Claude odgrywa role na podstawie kodu gry, zrzutów ekranu i badań. Nie zastępuje rozmowy z prawdziwym specjalistą.
 
-## Co jeszcze zostało do zrobienia
+## Co jeszcze zostało do zrobienia (stan z dnia planu)
 
-Z 19 zadań z [audytu](https://claude.ai/artifact/4HVwMXXtiWfqzrKkj4NhjB) otwartych jest pięć. Ten plan zamyka zadanie 17 i zaczyna 18.
+Z 19 zadań z [audytu](audyt-grudzien-2026.md) otwartych jest pięć. Ten plan zamyka zadanie 17 i zaczyna 18.
 
 | Zadanie | Stan | Kto |
 | --- | --- | --- |
