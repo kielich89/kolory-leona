@@ -100,10 +100,12 @@
 
   /* ---------- dźwięk i lektor ---------- */
   let actx = null;
+  // iPad po rozmowie, Siri albo blokadzie ekranu zostawia dźwięk w stanie „interrupted”, nie tylko „suspended”
+  const wake = () => { if (actx && actx.state !== 'running' && actx.state !== 'closed') { const p = actx.resume(); if (p && p.catch) p.catch(() => {}); } };
   function tone(freq, dur, type, delay, vol) {
     try {
       actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-      if (actx.state === 'suspended') actx.resume();
+      wake();
       const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + (delay || 0);
       o.type = type || 'sine'; o.frequency.value = freq;
       g.gain.setValueAtTime(vol || 0.15, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
@@ -118,7 +120,9 @@
     win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'sine', i * 0.13))
   };
   // Dźwięk działa dopiero po pierwszym dotknięciu (Safari, Chrome na Androidzie, Firefox).
-  document.addEventListener('pointerdown', () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) { /* brak */ } }, { capture: true, once: true });
+  const unlock = () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); wake(); } catch (e) { /* brak */ } };
+  ['pointerdown', 'pointerup'].forEach((ev) => document.addEventListener(ev, unlock, { capture: true }));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
   const voiceOn = () => settings.voice && 'speechSynthesis' in window;
   // Głosy ładują się z opóźnieniem (Chrome, Android, Windows). Polski głos: "pl-PL" albo "pl_PL"; lokalny działa bez internetu.
   // Angielski (tryb „Angielski z Maxem”): głos amerykański en-US, a gdy go brak, inny angielski.
@@ -215,22 +219,26 @@
     return cancel;
   }
   /* Słowa z kursu angielskiego w innych trybach: tryb angielski podstawia tu swoje funkcje (null = mów po polsku). */
+  // Tylko w malowaniu i mozaice: przy literach, cyfrach, głoskach i poleceniach ze słuchu nazwy są zawsze polskie.
   const EN = { color: () => null, num: () => null, praise: () => false };
+  const EN_MODES = ['mosaic', 'tap', 'paint', 'free'];
+  let mode = ''; // tryb otwartego poziomu
   function sayPaint(k, numbers, i) {
-    const ec = EN.color(k), en = numbers ? EN.num(i + 1) : null;
+    if (mode === 'english') return; // lekcja sama mówi kolor głosem Maxa
+    const mix = EN_MODES.includes(mode), ec = mix ? EN.color(k) : null, en = mix && numbers ? EN.num(i + 1) : null;
     if (ec && (!numbers || en)) { speakSeq([{ en: numbers ? `${en}, ${ec}` : ec }]); return; }
     speak(numbers ? `${NUM_WORDS[i + 1]}, ${colorName(k)}` : colorName(k));
   }
   /* Liczenie na głos: każde słowo podświetla swój element. Bez lektora idzie to samym zegarem. */
   /* Zwraca funkcję, która przerywa liczenie (np. gdy dziecko stuknie w trakcie). */
-  function speakList(words, onEach, onDone) {
+  function speakList(words, onEach, onDone, force) {
     let ended = false; const timers = [], later = (fn, ms) => timers.push(setTimeout(fn, ms));
     silence();
     const me = queue = { stop: () => { ended = true; timers.forEach(clearTimeout); }, done: onDone };
     const done = () => { if (!ended) { ended = true; if (queue === me) queue = null; if (onDone) onDone(); } };
     const each = (i) => { if (!ended && onEach) onEach(i); };
-    const cancel = () => { if (ended) return; me.stop(); if (queue === me) { queue = null; if (voiceOn()) try { speechSynthesis.cancel(); } catch (e) { /* nic */ } } };
-    if (!voiceOn()) {
+    const cancel = () => { if (ended) return; me.stop(); if (queue === me) { queue = null; try { speechSynthesis.cancel(); } catch (e) { /* nic */ } } };
+    if (!voiceOn() && !(force && 'speechSynthesis' in window)) {
       words.forEach((w, i) => later(() => each(i), i * 650));
       later(done, words.length * 650 + 200); return cancel;
     }
@@ -529,7 +537,7 @@
     const s = el(`<div class="screen menu">
       <h1 id="hello">Cześć, Leon!</h1><div class="sub">W co dziś gramy?</div>
       <div class="modes"></div>
-      <div class="menu-foot"><button class="pill-btn" id="gal">${IC.gallery}<span>Moje obrazki</span></button><button class="pill-btn" id="voice"></button></div>
+      <div class="menu-foot"><button class="pill-btn" id="gal">${IC.gallery}<span>Moje obrazki</span></button></div>
       <div class="credits">Stworzone z miłości do Synka przez Rafał Kieliszewski<br><small>Część obrazków: Twemoji, © Twitter, Inc. i współtwórcy, licencja CC BY 4.0 · Dla rodzica: przytrzymaj napis „Cześć, Leon!” przez 3 sekundy</small></div></div>`);
     const icons = { mosaic: IC.grid, tap: IC.tap, paint: IC.brush, free: IC.palette, trace: IC.road, digits: IC.digits, letters: IC.letters, listen: IC.ear, count: IC.count, english: IC.hi };
     const L = LOOKS[look()], sk = skinned();
@@ -566,10 +574,12 @@
       lk.append(b);
     });
     s.querySelector('.menu-foot').append(lk);
-    const vb = s.querySelector('#voice');
-    const lab = () => { vb.textContent = 'Lektor: ' + (settings.voice ? 'włączony' : 'wyłączony'); };
-    vb.onclick = () => { settings.voice = !settings.voice; saveSettings(); lab(); if (settings.voice) speak('Cześć, Leon!'); };
-    lab();
+    // Lektora wyłącza tylko rodzic w swoim panelu. Gdy jest wyłączony, w menu widać przycisk, którym można go znowu włączyć.
+    if (!settings.voice) {
+      const vb = el('<button class="pill-btn" id="voice">Włącz lektora</button>');
+      vb.onclick = () => { settings.voice = true; saveSettings(); vb.remove(); speak('Cześć, Leon!'); };
+      s.querySelector('#gal').after(vb);
+    }
     s.querySelector('#gal').onclick = () => { sfx.pick(); showGallery(); };
     const fb = fsButton('icon-btn menu-fs'); fb.setAttribute('data-fs', ''); s.append(fb);
     // ukryty panel rodzica: przytrzymanie napisu przez 3 sekundy
@@ -639,6 +649,7 @@
 
   /* ---------- wspólna rama gry ---------- */
   function frame(modeId, lv, badge) {
+    mode = modeId;
     const s = el(`<div class="screen"></div>`);
     s.append(bar(levelName(lv), () => showLevels(modeId), `<button class="icon-btn ear" aria-label="Powtórz polecenie">${IC.speaker}</button><span class="badge">${badge}</span><span class="progress"></span>`));
     const main = el(`<div class="game-main"><div class="side"></div><div class="stage-wrap"><div class="prompt"></div><div class="stage"></div></div><div class="tray"></div></div>`);
@@ -740,7 +751,7 @@
     o2.querySelector('h2').textContent = text;
     o2.querySelector('.bonus-line').textContent = bt;
     if (o.extra) o2.querySelector('.bonus-line').after(o.extra);
-    const sayEnd = (post) => { if (o.sayParts) speakSeq(o.sayParts.concat(post || [])); else if (EN.praise()) speakSeq([o.say || text, { en: 'Great job, Leon!' }, post]); else speak(post ? `${o.say || text} ${post}` : (o.say || text)); };
+    const sayEnd = (post) => { if (o.sayParts) speakSeq(o.sayParts.concat(post || [])); else if (EN_MODES.includes(modeId) && EN.praise()) speakSeq([o.say || text, { en: 'Great job, Leon!' }, post]); else speak(post ? `${o.say || text} ${post}` : (o.say || text)); };
     const btns = o2.querySelector('.win-btns');
     const add = (label, primary, fn) => { const b = el(`<button class="${primary ? 'primary' : ''}"></button>`); b.textContent = label; b.onclick = () => { o2.remove(); fn(); }; btns.append(b); };
     if (sleepy) {
@@ -919,7 +930,7 @@
         const secs = again ? Math.max(5, Math.round(memSec / 2)) : memSec;
         const t = el(`<div class="timebar"><i style="animation-duration:${secs}s"></i></div>`); pv.append(t);
         const b = el('<button class="wide-btn" style="margin-top:8px;width:100%">Zapamiętałem!</button>'); b.onclick = hidePreview; pv.append(b);
-        f.say('Zapamiętaj kolory!'); timer = setTimeout(hidePreview, secs * 1000);
+        if (again) f.instruct('Zapamiętaj kolory!', 'Popatrz jeszcze raz i zapamiętaj kolory.'); timer = setTimeout(hidePreview, secs * 1000);
       }
     }
     function hidePreview() {
@@ -927,7 +938,7 @@
       pv.innerHTML = '<div class="note">Wzór schowany. Pamiętasz kolory?</div>';
       const b = el('<button class="wide-btn" style="margin-top:8px;width:100%">Podejrzyj</button>');
       b.onclick = () => { peeks++; sfx.pick(); showPreview(true); };
-      pv.append(b); f.say('Pomaluj z pamięci!');
+      pv.append(b); f.instruct('Pomaluj z pamięci!', 'Wzór się schował. Pomaluj obrazek z pamięci.');
     }
     showPreview(); upd();
     if (!lv.memory) f.instruct('Pomaluj tak jak na wzorze!', 'Pomaluj obrazek tak jak na wzorze.');
@@ -1064,7 +1075,7 @@
       f.stage.append(hint); setTimeout(() => hint.remove(), 5200);
     };
     const go = () => after(showDirection, 120);
-    if (!settings.gripShown) { settings.gripShown = true; saveSettings(); showGrip(go); } else go();
+    if (!settings.gripShown) { settings.gripShown = true; saveSettings(); showGrip(() => { speak(f.lastSpoken); go(); }); } else go();
     let rafId = 0, activeId = null, activeType = '';
     const drawSoon = () => { if (!rafId) rafId = requestAnimationFrame(() => { rafId = 0; draw(); }); };
     // Jedno pociągnięcie może przejść przez kilka części w tym samym kolorze (np. oba koła),
@@ -1249,6 +1260,7 @@
     s2.append(tbl);
     const s3 = sec('Ustawienia zabawy');
     choice(s3, 'Wygląd gry (można go też zmienić w menu)', Object.keys(LOOKS).map((k) => [k, LOOKS[k].name]), look, (v) => { settings.look = v; setTimeout(showParent, 0); });
+    choice(s3, 'Lektor (bez niego dziecko, które nie czyta, nie usłyszy poleceń, a „Słuchaj i maluj” i angielski są nieme)', [[true, 'Włączony'], [false, 'Wyłączony']], () => settings.voice, (v) => { settings.voice = v; if (v) speak('Cześć, Leon!'); else silence(); });
     choice(s3, 'Długość zabawy (potem dinozaur proponuje przerwę)', [[0, 'Bez limitu'], [15, '15 min'], [20, '20 min'], [30, '30 min']], () => settings.sessionMin, (v) => { settings.sessionMin = v; });
     choice(s3, 'Kolory ze znakami (pomoc przy słabszym rozróżnianiu barw)', [[false, 'Wyłączone'], [true, 'Włączone']], () => settings.symbols, (v) => { settings.symbols = v; });
     choice(s3, 'Liczby w trybach „Cyfry i liczby” oraz „Rytmy i liczenie”', [[10, 'Do 10'], [20, 'Do 20']], () => settings.maxNum, (v) => { settings.maxNum = v; });

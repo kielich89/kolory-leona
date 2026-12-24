@@ -45,10 +45,11 @@ The game is a plain web app (PWA) that is added to the iPad home screen from Saf
 
 - **Stars:** finishing a level always gives 2 stars; the 3rd is a mode bonus (`BONUS` in `data.js`). Mistakes never take stars away.
 - **Scaffolding:** the 2nd mistake on the same spot makes the right paint pulse, the 3rd makes the voice say the colour (`scaffold()` in `app.js`). This is the only spoken hint in normal tap levels.
+- **One voice at a time:** `speak`, `speakSeq` and `speakList` share one queue; a new utterance ends the previous one (its `done` still runs), leaving a screen silences everything. In mode code use `L.after()` instead of `setTimeout` and `L.finishSoon()` for a delayed win, so nothing fires after the child has left the level.
 - **Praise** describes effort or strategy and always uses Leon's name (`PRAISE` in `data.js`).
 - **Voice:** every game screen has the yellow ear button that repeats the instruction (`f.instruct()` sets it). Picking a paint says its colour name (`colorName()` also names `#hex` colours).
 - **Colour symbols:** optional patterns on paints (parent panel) so the game works with weaker colour vision. Patterns are per palette index (`SYM` in `app.js`).
-- **Parent panel:** hold "Cześć, Leon!" in the menu for 3 s. Session length (default 20 min, then the sleepy dino suggests a break and a day summary), symbols, number range, visible modes, grip picture, reset.
+- **Parent panel:** hold "Cześć, Leon!" in the menu for 3 s. Session length (default 20 min, then the sleepy dino suggests a break and a day summary), symbols, number range, visible modes, narrator on/off (only here; the menu shows "Włącz lektora" just while it is off), grip picture, reset.
 
 ### Topics to visualise (decided with Rafał, Dec 2026)
 

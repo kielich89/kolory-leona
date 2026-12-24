@@ -297,7 +297,7 @@
     f.side.append(roundBox, keyBox, earButton(f));
     const pal = L.palette(f.tray, lv.palette);
     const board = el('<div class="cards"></div>'); f.stage.append(board);
-    let ri = 0, mistakes = 0, busy = false, stopNames = null; const tries = {};
+    let ri = 0, mistakes = 0, busy = false, stopNames = null, turn = 0; const tries = {};
     const ws = (id) => WORDS[id][1];
     function round() {
       const r = lv.rounds[ri];
@@ -325,7 +325,7 @@
         cards.push([id, c]);
         c.onclick = () => {
           if (busy || c.classList.contains('done')) return;
-          if (stopNames) { stopNames(); stopNames = null; }
+          turn++; if (stopNames) { stopNames(); stopNames = null; }
           const word = WORDS[id][0], tg = target(id);
           if (!tg) {
             mistakes++; sfx.bad(); pulse(c);
@@ -354,12 +354,17 @@
       });
       if (odd) {
         const names = cards.map(([id]) => WORDS[id][0]);
-        f.instruct(`Trzy obrazki zaczynają się tak samo. Który nie pasuje? Pomaluj go ${C_NA[r.c]}.`,
-          `Trzy obrazki zaczynają się tak samo, a jeden inaczej. Znajdź ten, który nie pasuje, i pomaluj go ${C_NA[r.c]}.`);
-        // nazwy obrazków po kolei, każdy obrazek mruga przy swojej nazwie; ucho czyta je znowu
-        const readNames = () => { if (stopNames) stopNames(); stopNames = L.speakList(names, (i) => pulse(cards[i][1]), () => { stopNames = null; }); };
-        after(readNames, 3600);
-        f.repeat = () => readNames();
+        const spoken = `Trzy obrazki zaczynają się tak samo, a jeden inaczej. Znajdź ten, który nie pasuje, i pomaluj go ${C_NA[r.c]}.`;
+        f.say(`Trzy obrazki zaczynają się tak samo. Który nie pasuje? Pomaluj go ${C_NA[r.c]}.`);
+        // Najpierw całe polecenie, potem nazwy obrazków po kolei (każdy mruga przy swojej nazwie). Ucho powtarza jedno i drugie.
+        const readAll = (force) => {
+          const me = ++turn;
+          stopNames = L.speakSeq([spoken], { force, done: () => {
+            if (me === turn) stopNames = L.speakList(names, (i) => pulse(cards[i][1]), () => { stopNames = null; }, force);
+          } });
+        };
+        readAll(false);
+        f.repeat = () => readAll(true);
       } else if (targets.length === 1) {
         f.instruct(`Znajdź obrazki, które zaczynają się jak „${r.ref}”. Pomaluj je ${C_NA[r.c]}.`,
           `Znajdź obrazki, które zaczynają się tak samo, jak słowo: ${r.ref}. Pomaluj je ${C_NA[r.c]}.`);
