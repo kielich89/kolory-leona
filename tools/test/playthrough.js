@@ -187,54 +187,48 @@ const PLAY = {
       await tapAt(p, pt[0], pt[1]);
     }
   },
+  /* Rytmy i liczenie: robi zawsze to, co teraz widać na ekranie; dobre odpowiedzi mają data-good */
   async count(p, i) {
-    const lv = await p.evaluate((i) => LEVELS.count[i], i);
-    for (let round = 0; round < (lv.board === 'parade' ? 4 : 3); round++) {
-      await wait(300);
-      if (lv.board === 'park') {
-        const txt = await p.locator('.prompt').textContent();
-        const want = await p.evaluate((txt) => {
-          const cars = [...document.querySelectorAll('.road-area .car-btn')];
-          const colOf = (b) => b.querySelector('path').getAttribute('fill').toLowerCase();
-          const m = txt.match(/Zaparkuj (\d+) /);
-          const colWord = Object.keys(C_AUTA).find((c) => C_AUTA[c].some((w) => txt.includes(' ' + w + ' ')));
-          const ok = (b) => (!colWord || colOf(b) === C[colWord][0].toLowerCase()) && (m || (txt.includes('duże') ? b.classList.contains('big') : b.classList.contains('small')));
-          const idx = cars.map((b, j) => ok(b) ? j : -1).filter((j) => j >= 0);
-          return m ? idx.slice(0, +m[1]) : idx;
-        }, txt);
-        // auta zaparkowane po kolei: indeksy w .road-area się przesuwają
-        // pierwsze auto przeciągnięte palcem na parking, resztę stuknięciami
-        for (let k = want.length - 1; k >= 0; k--) {
-          if (k === want.length - 1) {
-            const c = await p.locator('.road-area .car-btn').nth(want[k]).boundingBox(), l = await p.locator('.lot').boundingBox();
-            await p.mouse.move(c.x + c.width / 2, c.y + c.height / 2); await p.mouse.down();
-            await p.mouse.move(l.x + l.width / 2, l.y + l.height / 2, { steps: 12 }); await p.mouse.up(); await wait(100);
-          } else await tapSel(p, '.road-area .car-btn', want[k]);
-        }
-        await tapSel(p, '.big-ok');
-      } else if (lv.board === 'parade') {
-        for (let g = 0; g < 2; g++) {
-          const n = await p.locator('.choice').count();
-          for (let c = 0; c < n; c++) {
-            const gaps = await p.locator('.cell.gap').count();
-            await tapSel(p, '.choice', c); await wait(150);
-            if ((await p.locator('.cell.gap').count()) < gaps) break;
-            await wait(300); // następne stuknięcie przerywa przypominanie parady
+    const lv = await p.evaluate((i) => LEVELS.count[i], i), has = (s) => p.locator(s).count();
+    let dragged = false, own = [], quiet = 0; const end = Date.now() + 150000;
+    while (Date.now() < end) {
+      if (await won(p)) return;
+      const before = await p.evaluate(() => document.querySelector('.stage').innerHTML.length + document.querySelector('.prompt').textContent);
+      if (await has('.pick-car .choice')) await tapSel(p, '.pick-car .choice', i % 4);
+      else if (await has('.wheel.ready')) await tapSel(p, '.wheel');
+      else if (await has('.rc.next')) await tapSel(p, '.rc.next');
+      else if (await has('[data-good]:not(.good)') && !(await has('.num-tile.good'))) await tapSel(p, '[data-good]');
+      else if (lv.board === 'park' && await has('.big-ok')) {
+        const txt = await p.locator('.prompt').textContent(), n = await has('.lot .car-btn');
+        if (/Zaparkuj/.test(txt) && !n) {
+          const want = await p.evaluate((txt) => {
+            const cars = [...document.querySelectorAll('.road-area .car-btn')], colOf = (b) => b.querySelector('path').getAttribute('fill').toLowerCase(), m = txt.match(/Zaparkuj (\d+) /);
+            const colWord = Object.keys(C_AUTA).find((c) => C_AUTA[c].some((w) => txt.includes(' ' + w + ' ')));
+            const ok = (b) => (!colWord || colOf(b) === C[colWord][0].toLowerCase()) && (m || (txt.includes('duże') ? b.classList.contains('big') : b.classList.contains('small')));
+            const idx = cars.map((b, j) => ok(b) ? j : -1).filter((j) => j >= 0); return m ? idx.slice(0, +m[1]) : idx;
+          }, txt);
+          // pierwsze auto przeciągnięte palcem na parking, reszta stuknięciami (od końca, bo indeksy na drodze się przesuwają)
+          for (let k = want.length - 1; k >= 0; k--) {
+            if (!dragged) {
+              dragged = true; const c = await p.locator('.road-area .car-btn').nth(want[k]).boundingBox(), l = await p.locator('.lot').boundingBox();
+              await p.mouse.move(c.x + c.width / 2, c.y + c.height / 2); await p.mouse.down(); await p.mouse.move(l.x + l.width / 2, l.y + l.height / 2, { steps: 12 }); await p.mouse.up(); await wait(480);
+            } else { await wait(330); /* auta na drodze się przesuwają */ await tapSel(p, '.road-area .car-btn', want[k]); }
           }
-        }
-      } else {
-        const txt = await p.locator('.prompt').textContent();
-        const cnt = await p.$$eval('.dcol', (a) => a.map((d) => d.querySelectorAll('.leaf-btn').length));
-        if (txt.includes('tyle samo')) {
-          const lo = cnt[0] < cnt[1] ? 0 : 1;
-          for (let k = 0; k < Math.abs(cnt[0] - cnt[1]); k++) await tapSel(p, '.dino-btn', lo);
           await tapSel(p, '.big-ok');
-        } else {
-          const more = txt.includes('więcej');
-          await tapSel(p, '.dino-btn', (cnt[0] > cnt[1]) === more ? 0 : 1);
         }
+      } else if (lv.board === 'plus' && await has('.road-area .car-btn')) await tapSel(p, '.road-area .car-btn');
+      else if (lv.board === 'minus' && await has('.lot .car-btn') && !(await has('.num-tile')) && /Wypuść/.test(await p.locator('.prompt').textContent())) await tapSel(p, '.lot .car-btn');
+      else if (await has('.cell.now')) {
+        const gaps = await has('.cell.gap'), n = await has('.choice');
+        if (lv.find === 'own') { if (gaps === 6) own = [0, 1, 0]; await tapSel(p, '.choice', own[(6 - gaps) % 3]); } else for (let c = 0; c < n && (await has('.cell.gap')) === gaps && (await has('.choice')); c++) { await tapSel(p, '.choice', c); await wait(1000); await p.mouse.click(5, 5); if ((await has('.cell.gap')) === gaps) { const b = await p.locator('.stage').boundingBox(); await p.touchscreen.tap(b.x + 6, b.y + 6); await wait(120); } }
+      } else if (await has('.dino-btn')) {
+        const c = await p.$$eval('.dcol', (a) => a.map((d) => d.querySelectorAll('.leaves .leaf-btn').length));
+        if (await has('.pile .leaf-btn')) await tapSel(p, '.dino-btn', c[0] <= c[1] ? 0 : 1);
+        else if (await has('.big-ok')) { for (let k = Math.abs(c[0] - c[1]); k > 0; k--) await tapSel(p, '.dino-btn', c[0] < c[1] ? 0 : 1); await tapSel(p, '.big-ok'); await wait(1500); }
       }
-      await wait(1500);
+      await wait(120);
+      quiet = before === await p.evaluate(() => { const s = document.querySelector('.stage'); return s ? s.innerHTML.length + document.querySelector('.prompt').textContent : ''; }) ? quiet + 1 : 0;
+      if (quiet > 120) throw new Error('nic się nie dzieje: ' + before.slice(-60));
     }
   },
   /* angielski: kolejne kroki lekcji; poprawne odpowiedzi mają data-good, malowanie ma svg[data-c] */

@@ -2,7 +2,9 @@
 (() => {
   'use strict';
   // Wersja widoczna w stopce menu. Zmieniaj razem z VERSION w sw.js (ten sam numer; pilnuje tego tools/test/offline.js).
-  const GAME_VERSION = 30, GAME_DATE = '24.12.2026';
+  const GAME_VERSION = 32, GAME_DATE = '24.12.2026';
+  const GLOS_VERSION = 1; // zmień, gdy zmienią się pliki w glos/ (tools/glos)
+  const voiceKey = (t) => t.toLowerCase().replace(/[„”"()]/g, '').replace(/\s+/g, ' ').trim();
   const app = document.getElementById('app');
   const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
   const hex = (c) => c[0] === '#' ? c : C[c][0];
@@ -85,7 +87,7 @@
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* tryb prywatny */ } };
   const progress = load('leon-postepy', {});
-  const settings = Object.assign({ voice: true, symbols: false, sessionMin: 20, maxNum: 10, modesOff: [], memSec: 15, gripShown: false, look: 'zeszyt', enVoice: 'kurs', enVoiceName: '' }, load('leon-ustawienia', {}));
+  const settings = Object.assign({ voice: true, symbols: false, sessionMin: 20, maxNum: 10, modesOff: [], memSec: 15, gripShown: false, look: 'zeszyt', plVoice: 'auto', enVoice: 'kurs', enVoiceName: '' }, load('leon-ustawienia', {}));
   const saveSettings = () => save('leon-ustawienia', settings);
 
   /* ---------- wygląd gry (wybierany w menu): zeszyt w kratkę, kosmos, plastelina albo klasyczny ---------- */
@@ -180,6 +182,8 @@
   const unlock = () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); wake(); } catch (e) { /* brak */ } };
   ['pointerdown', 'pointerup'].forEach((ev) => document.addEventListener(ev, unlock, { capture: true }));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+  // iPad: dźwięk gry (i nagrany lektor) gra także przy włączonym wyciszeniu, tak jak dotychczasowy głos systemu
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* starsze Safari */ }
   const voiceOn = () => settings.voice && 'speechSynthesis' in window;
   // Głosy ładują się z opóźnieniem (Chrome, Android, Windows). Polski głos: "pl-PL" albo "pl_PL"; lokalny działa bez internetu.
   // Angielski (tryb „Angielski z Maxem”): głos amerykański en-US, a gdy go brak, inny angielski.
@@ -247,13 +251,77 @@
   function silence(leaving) {
     const q = queue; queue = null;
     if (q) { q.stop(); if (!leaving && q.done) after(q.done, 900); }
-    if ('speechSynthesis' in window) try { speechSynthesis.cancel(); } catch (e) { /* nic */ }
+    synthCancel();
   }
+  /* ---------- nagrany polski lektor (glos/) ----------
+     Safari na iPadzie i iPhonie daje stronom tylko prosty, blaszany polski głos (lepszych, pobranych w ustawieniach, nie udostępnia).
+     Dlatego zdania lektora są nagrane wcześniej w jednym pliku: spis mówi, gdzie w nim leży każde zdanie. Brakujące zdanie czyta głos urządzenia. */
+  const recorded = (() => {
+    const CACHE = 'leon-glos'; // osobna pamięć: nowa wersja gry nie pobiera głosu od nowa (sw.js jej nie kasuje)
+    let index = null, pack = null, loading = null, src = null, run = 0; const ready = new Map();
+    const wanted = () => settings.plVoice === 'nagrany' || (settings.plVoice === 'auto' && platformName() === 'ios');
+    const get = async (url) => {
+      let c = null; try { c = window.caches ? await caches.open(CACHE) : null; } catch (e) { /* tryb prywatny */ }
+      const hit = c && await c.match(url); if (hit) return hit;
+      const r = await fetch(url); if (!r.ok) throw new Error(url);
+      if (c) try { await c.put(url, r.clone()); } catch (e) { /* brak miejsca: głos działa do zamknięcia gry */ }
+      return r;
+    };
+    const load = () => {
+      if (loading || !wanted() || !window.fetch || location.protocol === 'file:') return loading;
+      loading = (async () => {
+        const v = GLOS_VERSION, i = await (await get(`glos/spis.json?v=${v}`)).json(), b = await (await get(`glos/lektor.bin?v=${v}`)).arrayBuffer();
+        index = i; pack = b;
+        try { const c = await caches.open(CACHE); (await c.keys()).forEach((k) => { if (!k.url.endsWith('?v=' + v)) c.delete(k); }); } catch (e) { /* nic */ }
+      })().catch(() => { loading = null; });
+      return loading;
+    };
+    /* zdania, a w porównaniach także ich połówki („Ten ma pięć,” + „a ten osiem.”), żeby nie nagrywać każdej pary liczb osobno;
+       z tego samego podziału korzysta tools/glos/zbierz.js */
+    const sentences = (text) => (text.match(/[^.!?…]+[.!?…]*[”"]?/g) || []).flatMap((s) => s.split(/(?<=,) (?=a (?:ten|nie|potrzebny jest) )/)).map((s) => s.trim()).filter(Boolean);
+    const split = (text) => sentences(text).map(voiceKey).filter((k) => /[\p{L}\d]/u.test(k));
+    /* lista nagrań dla tekstu albo null, gdy czegoś brakuje */
+    const find = (text) => {
+      if (!wanted() || !index || !actx) return null;
+      const whole = voiceKey(text); if (index[whole]) return [whole];
+      const parts = split(text); return parts.length && parts.every((k) => index[k]) ? parts : null;
+    };
+    const decode = (k) => {
+      if (!ready.has(k)) {
+        const [at, len] = index[k];
+        ready.set(k, new Promise((res, rej) => { const p = actx.decodeAudioData(pack.slice(at, at + len), res, rej); if (p && p.catch) p.catch(rej); }));
+        if (ready.size > 60) ready.delete(ready.keys().next().value);
+      }
+      return ready.get(k);
+    };
+    const stop = () => { run++; if (src) { try { src.onended = null; src.stop(); } catch (e) { /* już ucichł */ } src = null; } };
+    /* mówi po kolei; onEach(i) na początku każdego nagrania */
+    const play = (keys, o) => {
+      stop(); const me = run; wake();
+      keys.slice(0, 3).forEach((k) => decode(k).catch(() => {}));
+      const next = (i) => {
+        if (me !== run) return;
+        if (i >= keys.length) { src = null; if (o.end) o.end(); return; }
+        decode(keys[i]).then((buf) => {
+          if (me !== run) return;
+          if (keys[i + 1]) decode(keys[i + 1]).catch(() => {});
+          src = actx.createBufferSource(); src.buffer = buf; src.connect(actx.destination);
+          src.onended = () => { if (me === run) setTimeout(() => next(i + 1), o.gap === undefined ? 140 : o.gap); };
+          src.start(); if (o.onEach) o.onEach(i);
+        }).catch(() => { if (me === run) { if (o.onEach) o.onEach(i); setTimeout(() => next(i + 1), 500); } });
+      };
+      next(0);
+    };
+    return { load, find, play, stop, wanted, sentences, state: () => (index ? Object.keys(index).length : 0) };
+  })();
+  const synthCancel = () => { recorded.stop(); if ('speechSynthesis' in window) try { speechSynthesis.cancel(); } catch (e) { /* nic */ } };
+
   /* force: mów nawet przy wyłączonym lektorze (przycisk "powtórz"); rate: wolniej przy powtórce */
   function speak(text, o) {
     o = o || {};
     if (!('speechSynthesis' in window) || (!settings.voice && !o.force)) return;
     silence();
+    const rec = recorded.find(text); if (rec) { recorded.play(rec, {}); return; }
     try { speechSynthesis.speak(utter(text, o.rate)); } catch (e) { /* brak lektora */ }
   }
   /* Kilka wypowiedzi po kolei, po polsku i po angielsku (Max). parts: 'tekst' albo { pl }, { en }, { wait: ms }.
@@ -262,7 +330,7 @@
     o = o || {}; let ended = false; const timers = [];
     silence();
     const me = queue = { stop: () => { ended = true; timers.forEach(clearTimeout); }, done: o.done };
-    const cancel = () => { if (ended) return; me.stop(); if (queue === me) { queue = null; try { speechSynthesis.cancel(); } catch (e) { /* nic */ } } };
+    const cancel = () => { if (ended) return; me.stop(); if (queue === me) { queue = null; synthCancel(); } };
     const finished = () => { ended = true; if (queue === me) queue = null; if (o.done) o.done(); };
     const list = parts.filter(Boolean).map((p) => typeof p === 'string' ? { pl: p } : p);
     if (!('speechSynthesis' in window) || (!settings.voice && !o.force)) { timers.push(setTimeout(finished, 300)); return cancel; }
@@ -272,7 +340,9 @@
       if (i >= list.length) { finished(); return; }
       const p = list[i++];
       if (p.wait) { timers.push(setTimeout(next, p.wait)); return; }
-      const text = p.en || p.pl, u = utter(text, p.rate || o.rate, !!p.en);
+      const text = p.en || p.pl, rec = p.en ? null : recorded.find(text);
+      if (rec) { let went = false; const go = () => { if (went) return; went = true; timers.push(setTimeout(next, 180)); }; timers.push(setTimeout(go, 4000 + text.length * 160)); recorded.play(rec, { end: go, onEach: (j) => { if (!j && p.start) p.start(); } }); return; }
+      const u = utter(text, p.rate || o.rate, !!p.en);
       let went = false; const go = () => { if (went) return; went = true; timers.push(setTimeout(next, 220)); };
       u.onend = go; u.onerror = go; if (p.start) u.onstart = p.start;
       timers.push(setTimeout(go, 1500 + text.length * 120)); // gdy przeglądarka nie zgłosi końca
@@ -300,11 +370,13 @@
     const me = queue = { stop: () => { ended = true; timers.forEach(clearTimeout); }, done: onDone };
     const done = () => { if (!ended) { ended = true; if (queue === me) queue = null; if (onDone) onDone(); } };
     const each = (i) => { if (!ended && onEach) onEach(i); };
-    const cancel = () => { if (ended) return; me.stop(); if (queue === me) { queue = null; try { speechSynthesis.cancel(); } catch (e) { /* nic */ } } };
+    const cancel = () => { if (ended) return; me.stop(); if (queue === me) { queue = null; synthCancel(); } };
     if (!voiceOn() && !(force && 'speechSynthesis' in window)) {
       words.forEach((w, i) => later(() => each(i), i * 650));
       later(done, words.length * 650 + 200); return cancel;
     }
+    const recs = words.length ? words.map((w) => recorded.find(w)) : [null];
+    if (recs.every((r) => r && r.length === 1)) { recorded.play(recs.map((r) => r[0]), { onEach: each, gap: 60, end: () => later(done, 200) }); later(done, words.length * 2600 + 3000); return cancel; }
     try {
       words.forEach((w, i) => {
         const u = utter(w, 0.9); u.onstart = () => each(i);
@@ -374,6 +446,7 @@
     count: svgIcon('<text x="12" y="16.500" font-size="11" font-weight="900" text-anchor="middle" fill="currentColor" stroke="none" font-family="system-ui,sans-serif">123</text>'),
     gallery: svgIcon('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.500" cy="9.500" r="1.800"/><path d="M21 16l-5-5-9 9"/>'),
     plus: svgIcon('<path d="M12 5v14M5 12h14"/>'),
+    eye: svgIcon('<path d="M2 12c3-5 6.500-7 10-7s7 2 10 7c-3 5-6.500 7-10 7s-7-2-10-7z"/><circle cx="12" cy="12" r="3" fill="currentColor"/>'),
     speaker: svgIcon('<path d="M4 9.5h3.5L13 5v14l-5.5-4.5H4z" fill="currentColor"/><path d="M16.5 9a4.5 4.5 0 0 1 0 6"/><path d="M19 6.5a8 8 0 0 1 0 11"/>'),
     play: svgIcon('<path d="M8 5.5v13l11-6.5z"/>', true)
   };
@@ -677,19 +750,18 @@
   function traceThumb(lv) {
     return `<svg viewBox="0 0 1000 600" class="trace-thumb"><g fill="none" stroke="#8d939c" stroke-width="${lv.w}" stroke-linecap="round" stroke-linejoin="round">${lv.paths.map((d) => `<path d="${d}"/>`).join('')}</g></svg>`;
   }
-  const COUNT_THUMB = { park: '🚗', parade: '🔴🔵', feed: '🍃' };
   function thumbFor(modeId, lv) {
     if (THUMBS[modeId]) return THUMBS[modeId](lv);
     if (lv.mosaic) return `<div style="width:${Math.round(Math.min(130, 112 * lv.mosaic.rows[0].length / lv.mosaic.rows.length))}px">${miniGrid(lv.mosaic, lv.mirror)}</div>`;
     if (lv.blank) return '<div style="width:150px;height:100px;border:4px dashed #2b2b2b;border-radius:14px"></div>';
     if (lv.paths) return traceThumb(lv);
-    if (modeId === 'count') return `<div class="count-thumb">${COUNT_THUMB[lv.board]}</div>`;
     if (modeId === 'listen' && (lv.dots || lv.kind === 'lab')) return `<div class="dots-thumb">${(lv.dots || lv.targets.slice(0, 3)).map((k) => `<i style="background:${hex(k)}"></i>`).join('')}</div>`;
     if (modeId === 'listen' && lv.kind === 'syll') return `<div class="sound-thumb">${pictureSVG(SCHEMES[lv.words[0]])}${pictureSVG(SCHEMES[lv.words[2]])}</div>`;
     if (modeId === 'listen' && lv.kind === 'sound') return `<div class="sound-thumb">${pictureSVG(SCHEMES[lv.rounds[0].cards[0]])}${pictureSVG(SCHEMES[lv.rounds[0].cards[2]])}</div>`;
     return pictureSVG(SCHEMES[lv.scheme]);
   }
   function tagFor(modeId, lv) {
+    if (lv.step) return `<span class="lv-dots" aria-label="Trudność ${lv.step} z 6">${[1, 2, 3, 4, 5, 6].map((i) => `<i class="${i <= lv.step ? 'on' : ''}"></i>`).join('')}</span>`;
     if (lv.mosaic) return lv.mirror ? 'lustro' : lv.mosaic.numbers ? 'po numerach' : 'według wzoru';
     if (lv.memory) return 'z pamięci';
     if (lv.precise) return 'precyzja';
@@ -704,8 +776,8 @@
   const SCREENS = {}, THUMBS = {}, PANEL = []; // tryby z osobnych plików: własny ekran zamiast listy, miniatura, sekcja panelu rodzica
   const listAt = {}; // tryb i temat → miejsce na liście poziomów, do którego wracamy po grze
   const topicOf = (lv) => lv.topic || (lv.memory ? 'Z pamięci' : lv.precise ? 'Precyzja' : 'Na początek');
-  /* Długie listy obrazków (ponad 60 poziomów) zaczynają się od dużych kafli z tematami. */
-  const byTopic = (modeId) => visible(modeId).length > 60;
+  /* Długie listy obrazków (ponad 60 poziomów) i zabawy z liczbami zaczynają się od dużych kafli z tematami. */
+  const byTopic = (modeId) => modeId === 'count' || visible(modeId).length > 60;
   function showLevels(modeId, topic) {
     if (SCREENS[modeId]) { SCREENS[modeId](); return; }
     const mode = MODES.find((m) => m.id === modeId), ids = visible(modeId), levels = LEVELS[modeId];
@@ -717,7 +789,7 @@
     if (tiles) topics.forEach((t) => {
       const mine = ids.filter((i) => topicOf(levels[i]) === t), done = mine.filter((i) => progress[levels[i].id]).length;
       const pics = mine.filter((i) => levels[i].scheme).slice(0, 3);
-      const c = el(`<button class="level-card topic-card"><div class="topic-pics">${pics.map((i) => pictureSVG(SCHEMES[levels[i].scheme])).join('')}</div><div class="level-name"></div>${modeId === 'free' ? '' : `<div class="topic-done" aria-label="Ukończone: ${done} z ${mine.length}"><span class="pbar"><i style="width:${Math.round(done / mine.length * 100)}%"></i></span></div>`}</button>`);
+      const c = el(`<button class="level-card topic-card"><div class="topic-pics">${pics.length ? pics.map((i) => pictureSVG(SCHEMES[levels[i].scheme])).join('') : thumbFor(modeId, levels[mine[Math.min(1, mine.length - 1)]])}</div><div class="level-name"></div>${modeId === 'free' ? '' : `<div class="topic-done" aria-label="Ukończone: ${done} z ${mine.length}"><span class="pbar"><i style="width:${Math.round(done / mine.length * 100)}%"></i></span></div>`}</button>`);
       c.querySelector('.level-name').textContent = t;
       c.onclick = () => { sfx.pick(); showLevels(modeId, t); speak(t); };
       list.append(c);
@@ -756,7 +828,7 @@
       setProgress: (t) => progressView(q('.progress'), t),
       shake: () => { const st = q('.stage'); st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake'); },
       /* polecenie: pokazane i powiedziane; przycisk z uchem je powtarza */
-      instruct: (text, spoken) => { q('.prompt').textContent = text; lastSpoken = spoken || text; speak(intro + lastSpoken); intro = ''; },
+      instruct: (text, spoken, quiet) => { q('.prompt').textContent = text; lastSpoken = spoken || text; if (!quiet) speak(intro + lastSpoken); intro = ''; },
       repeat: (slow) => speak(lastSpoken, { force: true, rate: slow ? 0.78 : 0.9 }),
       get lastSpoken() { return lastSpoken; }
     };
@@ -873,7 +945,7 @@
       if (next !== undefined) add('Dalej', true, () => play(modeId, next));
       add('Jeszcze raz', false, () => play(modeId, idx));
       add('Menu', false, showMenu);
-      sayEnd(door ? door.say : '');
+      sayEnd(door ? door.say : o.invite || '');
     }
     document.body.append(o2);
     const prev = cleanup; cleanup = () => { o2.remove(); if (prev) prev(); };
@@ -1359,7 +1431,7 @@
       const id = screenId;
       const end2 = (ok) => { if (id === screenId) finish('free', idx, {
         free: true, text: 'Piękny obrazek, Leon!',
-        say: ok ? 'Piękny obrazek, Leon! Zapisałem go w Twoich obrazkach. Opowiesz tacie, co namalowałeś?' : 'Piękny obrazek, Leon! Opowiesz tacie, co namalowałeś?',
+        say: ok ? 'Piękny obrazek, Leon! Jest już w Twoich obrazkach. Opowiesz tacie, co namalowałeś?' : 'Piękny obrazek, Leon! Opowiesz tacie, co namalowałeś?',
         extraBtn: ok ? ['Moje obrazki', showGallery] : null
       }); };
       store().then(() => end2(true)).catch(() => end2(false));
@@ -1367,7 +1439,7 @@
     cleanup = () => {
       if (saved || empty()) return;
       const nextScreen = screenId + 1;
-      store().then(() => { if (screenId === nextScreen) speak('Zapisałem Twój obrazek.'); }).catch(() => {});
+      store().then(() => { if (screenId === nextScreen) speak('Twój obrazek jest zapisany.'); }).catch(() => {});
     };
     f.setProgress('Zabawa'); setTool('brush'); f.instruct(resume ? 'Dokończ swój rysunek!' : 'Maluj, jak chcesz!');
   }
@@ -1461,6 +1533,7 @@
     const s3 = sec('Ustawienia zabawy');
     choice(s3, 'Wygląd gry (można go też zmienić w menu)', Object.keys(LOOKS).map((k) => [k, LOOKS[k].name]), look, (v) => { settings.look = v; setTimeout(showParent, 0); });
     choice(s3, 'Lektor (bez niego dziecko, które nie czyta, nie usłyszy poleceń, a „Słuchaj i maluj” i angielski są nieme)', [[true, 'Włączony'], [false, 'Wyłączony']], () => settings.voice, (v) => { settings.voice = v; if (v) speak('Cześć, Leon!'); else silence(); });
+    choice(s3, 'Polski głos (nagrany pobiera się raz, potem działa bez internetu)', [['auto', 'Sam dobierz'], ['nagrany', 'Nagrany'], ['system', 'Z urządzenia']], () => settings.plVoice, (v) => { settings.plVoice = v; Promise.resolve(recorded.load()).then(() => speak('Cześć, Leon!')); });
     choice(s3, 'Długość zabawy (potem dinozaur proponuje przerwę)', [[0, 'Bez limitu'], [15, '15 min'], [20, '20 min'], [30, '30 min']], () => settings.sessionMin, (v) => { settings.sessionMin = v; });
     choice(s3, 'Kolory ze znakami (pomoc przy słabszym rozróżnianiu barw)', [[false, 'Wyłączone'], [true, 'Włączone']], () => settings.symbols, (v) => { settings.symbols = v; });
     choice(s3, 'Liczby w trybach „Cyfry i liczby” oraz „Rytmy i liczenie”', [[10, 'Do 10'], [20, 'Do 20']], () => settings.maxNum, (v) => { settings.maxNum = v; });
@@ -1515,7 +1588,7 @@
     onLeave: (fn) => { const prev = cleanup; cleanup = () => { fn(); if (prev) prev(); }; },
     stats, endGame, draft, gallery, levelName, world: WORLD, bar, svgIcon, moveSound, confetti,
     clearStars: (id) => { delete progress[id]; save('leon-postepy', progress); },
-    play, showMenu, showLevels // także dla testów automatycznych
+    recorded, voiceKey, play, showMenu, showLevels // także dla testów automatycznych
   };
   Object.assign(PLAYERS, { mosaic: playMosaic, tap: playTap, paint: playPaint, free: playFree });
 
@@ -1550,5 +1623,5 @@
   }, { passive: false });
   document.addEventListener('touchcancel', (e) => { for (const t of e.changedTouches) pressed.delete(t.identifier); });
   // Menu startuje, gdy załadują się też tryby z osobnych plików.
-  document.addEventListener('DOMContentLoaded', showMenu);
+  document.addEventListener('DOMContentLoaded', () => { showMenu(); recorded.load(); });
 })();

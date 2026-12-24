@@ -279,6 +279,9 @@
       }
     };
   }
-  Object.assign(L.world, { menuCard, winDoor, painted, show: showWorld });
+  /* auta pomalowane przez Leona, do zabaw z liczbami (js/liczenie.js); left = obrazek jedzie w lewo */
+  const CARS = ['auto', 'wyscigowka', 'ciezarowka', 'tw-1f697', 'tw-1f693', 'tw-1f3ce', 'tw-1f68c', 'tw-1f69a', 'tw-1f692', 'tw-1f69c'];
+  const mine = () => CARS.filter(paintedAs).map((id) => ({ id, left: PLACES.garaz.items[id].move === 'left', svg: picture(id, paintedAs(id), { ink: '#2b2b2b' }) }));
+  Object.assign(L.world, { menuCard, winDoor, painted, mine, show: showWorld, sayOf: (pic) => (placeOf(pic) ? PLACES[placeOf(pic)].say : '') });
   L.showWorld = showWorld;
 })();
