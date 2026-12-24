@@ -118,10 +118,10 @@ const T = {
     const bad = await p.evaluate(async () => {
       const out = [];
       for (const mode of ['trace', 'digits', 'letters']) for (let L = 0; L < LEVELS[mode].length; L++) for (const [step, jit] of [[0.25, 0.45], [1.2, 0.3]]) {
-        Leon.play(mode, L); const lv = LEVELS[mode][L], W = lv.w, svg = document.querySelector('svg.trace'), m = svg.getScreenCTM();
+        Leon.play(mode, L); const lv = LEVELS[mode][L], W = lv.w, svg = document.querySelector('svg.trace');
         let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647 - 0.5;
         for (const q of svg.querySelectorAll('.trails path')) {
-          const tot = q.getTotalLength(), ev = (t, l, j) => { const a = q.getPointAtLength(l), d = new DOMPoint(a.x + rnd() * 2 * j * W, a.y + rnd() * 2 * j * W).matrixTransform(m); svg.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: 1, pointerType: 'touch', button: 0, buttons: 1, clientX: d.x, clientY: d.y })); };
+          const tot = q.getTotalLength(), m = svg.getScreenCTM(), /* kartka przesuwa się, gdy polecenie zmienia liczbę linijek */ ev = (t, l, j) => { const a = q.getPointAtLength(l), d = new DOMPoint(a.x + rnd() * 2 * j * W, a.y + rnd() * 2 * j * W).matrixTransform(m); svg.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: 1, pointerType: 'touch', button: 0, buttons: 1, clientX: d.x, clientY: d.y })); };
           ev('pointerdown', 0, 0.2); for (let l = 0; l < tot; l += step * W) ev('pointermove', l, jit); ev('pointermove', tot, 0.2); ev('pointerup', tot, 0.2);
         }
         if (!/100%/.test(document.querySelector('.progress').getAttribute('aria-label'))) out.push(lv.id + ' krok ' + step);
@@ -137,10 +137,10 @@ const T = {
       const out = [], names = Object.keys(PISMO).filter((k) => /^\p{Lu}/u.test(k) || 'vxq'.includes(k)); if (names.length < 300) out.push('imion tylko ' + names.length);
       for (const n of names) {
         const at = LEVELS.letters.push(Object.assign({ id: 'test-' + n, name: n, topic: 'Moje imię', word: n, say: n, theme: 'czysty' }, writeSchool(n))) - 1; Leon.play('letters', at);
-        const lv = LEVELS.letters[at], svg = document.querySelector('svg.trace'), m = svg.getScreenCTM(), b = svg.querySelector('.trails').getBBox(), h = lv.w / 2;
+        const lv = LEVELS.letters[at], svg = document.querySelector('svg.trace'), b = svg.querySelector('.trails').getBBox(), h = lv.w / 2;
         if (b.x < h || b.y < h || b.x + b.width > 1000 - h || b.y + b.height > 600 - h) out.push('poza kartką ' + n);
         for (const q of svg.querySelectorAll('.trails path')) {
-          const tot = q.getTotalLength(), ev = (t, l) => { const a = q.getPointAtLength(l), d = new DOMPoint(a.x, a.y).matrixTransform(m); svg.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: 1, pointerType: 'touch', button: 0, buttons: 1, clientX: d.x, clientY: d.y })); };
+          const tot = q.getTotalLength(), m = svg.getScreenCTM(), ev = (t, l) => { const a = q.getPointAtLength(l), d = new DOMPoint(a.x, a.y).matrixTransform(m); svg.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: 1, pointerType: 'touch', button: 0, buttons: 1, clientX: d.x, clientY: d.y })); };
           ev('pointerdown', 0); for (let l = 0; l < tot; l += 0.5 * lv.w) ev('pointermove', l); ev('pointermove', tot); ev('pointerup', tot);
         }
         if (!/100%/.test(document.querySelector('.progress').getAttribute('aria-label'))) out.push(n);
