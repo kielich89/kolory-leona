@@ -4,7 +4,8 @@ Numer i datę wersji widać w stopce menu. Najnowsza wersja jest na górze. Daty
 
 | Wersja | Data | Co się zmieniło | PR |
 |---|---|---|---|
-| 36 | 24.12.2026 | „Rytmy i liczenie” od nowa: parking, wyścig z dinozaurem, „Co w garażu?”, parada i karmienie, z dodawaniem i odejmowaniem do 10; nagrany polski lektor na iPada i iPhone'a (Ola albo Tomek) | [25](https://github.com/kielich89/kolory-leona/pull/25) |
+| 37 | 24.12.2026 | „Rytmy i liczenie” od nowa: parking, wyścig z dinozaurem, „Co w garażu?”, parada i karmienie, z dodawaniem i odejmowaniem do 10; nagrany polski lektor na iPada i iPhone'a (Ola albo Tomek) | [25](https://github.com/kielich89/kolory-leona/pull/25) |
+| 36 | 24.12.2026 | „Głos taty”: głoski i pochwały nagrywane w panelu rodzica, tylko na urządzeniu | [26](https://github.com/kielich89/kolory-leona/pull/26) |
 | 35 | 24.12.2026 | Gra dla każdego dziecka: strona startowa z imieniem, formą („zrobiłeś” albo „zrobiłaś”) i poziomem trudności, pisanie własnego imienia; „Świat Leona” nazywa się teraz „Mój świat” | [23](https://github.com/kielich89/kolory-leona/pull/23) |
 | 33 | 24.12.2026 | Małe „ł” jak w polskiej szkole: kreska na czubku „l”, styka się z laską | [22](https://github.com/kielich89/kolory-leona/pull/22) |
 | 32 | 24.12.2026 | Dział „Polskie znaki”: ą, ę, ó, ś, ż, ń, ć, ź i sześć słów | [21](https://github.com/kielich89/kolory-leona/pull/21) |

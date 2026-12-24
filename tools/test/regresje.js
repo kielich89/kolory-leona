@@ -380,6 +380,58 @@ const T = {
       send('pointerdown', 5, 'touch', 300, 300); send('pointermove', 5, 'touch', 320, 320); send('pointerdown', 6, 'pen', 100, 60); send('pointermove', 6, 'pen', 100, 200); send('pointermove', 5, 'touch', 400, 330); send('pointerup', 6, 'pen', 100, 200); send('pointerdown', 7, 'touch', 350, 300); return document.querySelectorAll('.solo .ink path').length; });
     need(n === 1, 'zostało kresek: ' + n);
   },
+  'głos taty: nagranie, zapis i plik': async (p) => {
+    const count = () => p.locator('.dad-chip.on').count(), text = (s) => p.locator(s).innerText();
+    await p.evaluate(() => Leon.showParent()); need(await count() === 0, 'są nagrania na starcie');
+    await p.getByRole('button', { name: 'Zacznij nagrywać' }).click(); need(await text('.dad-say') === 'aaa', 'zła pierwsza głoska');
+    const rec = async () => { await p.locator('.dad-mic').click(); await p.waitForFunction(() => /Mów/.test(document.querySelector('.dad-msg').textContent), null, { timeout: 8000 }); await wait(1500); await p.locator('.dad-mic').click(); await p.waitForFunction(() => /Posłuchaj\./.test(document.querySelector('.dad-msg').textContent), null, { timeout: 8000 }); };
+    await rec(); await p.locator('.dad-ok').click(); await wait(300); need(await text('.dad-say') === 'eee', 'nie przechodzi dalej');
+    await p.locator('.dad-ok').click(); need(await text('.dad-say') === 'iii', 'nie da się pominąć');
+    await rec(); await p.locator('.dad-close').click(); need(await p.locator('.dad-rec').count() === 1, 'gubi niezapisane nagranie bez pytania'); await p.locator('.dad-close').click();
+    need(await count() === 1, 'zapisane: ' + await count());
+    const [ms, loud] = await p.evaluate(() => new Promise((res) => { const r = indexedDB.open('leon-tata'); r.onsuccess = () => { const q = r.result.transaction('nagrania').objectStore('nagrania').get('g-a'); q.onsuccess = () => { const a = new Int16Array(q.result.pcm); res([Leon.dad.ms('g-a'), Math.max(...a.map(Math.abs))]); }; }; }));
+    need(ms > 60 && ms < 1700 && loud > 4000 && loud < 32768, `nagranie ${ms} ms, głośność ${loud}`);
+    const [d] = await Promise.all([p.waitForEvent('download'), p.evaluate(() => { navigator.canShare = undefined; [...document.querySelectorAll('button')].find((b) => b.textContent === 'Zapisz do pliku').click(); })]); const file = await d.path();
+    await p.reload(); await wait(300); await p.evaluate(() => Leon.showParent()); await wait(200); need(await count() === 1, 'nagranie nie przetrwało');
+    await p.getByText('Wyczyść wszystko i zacznij').click(); await p.getByText('Tak, usuń wszystko').click(); await p.waitForSelector('#kid-name'); await p.evaluate(() => Leon.showParent()); await wait(200); need(await count() === 0, 'wyczyszczenie gry zostawia nagrania');
+    await p.locator('input[type=file]').setInputFiles({ name: 'x.txt', mimeType: 'text/plain', buffer: Buffer.from('{"a":1}') }); await wait(200); need(/nie da się/.test(await text('.dialog-text')), 'przyjmuje obcy plik'); await p.locator('.win-btns button').click();
+    await p.locator('input[type=file]').setInputFiles(file); await wait(300); need(await count() === 1 && /Wczytane nagrania: 1/.test(await text('.dialog-text')), 'nie wczytuje pliku');
+  },
+  'głos taty: brak zgody na mikrofon': async (p) => {
+    await p.evaluate(() => { navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('nie', 'NotAllowedError')); Leon.showParent(); });
+    await p.getByRole('button', { name: 'Zacznij nagrywać' }).click(); await p.locator('.dad-mic').click(); await wait(300);
+    need(/zgody na mikrofon/.test(await p.locator('.dad-msg').innerText()) && await p.locator('.dad-mic').isEnabled(), 'brak wyjaśnienia');
+  },
+  'głos taty: głoski i pochwały w grze': async (p) => {
+    // bez nagrań polecenia są takie jak dotąd
+    await play(p, 'listen', 's-gloska-1').catch(() => {}); await said(p);
+    const id = await p.evaluate(() => LEVELS.listen.find((l) => l.kind === 'sound' && !l.odd && l.rounds[0].s).id), two = await p.evaluate(() => LEVELS.listen.find((l) => l.kind === 'sound' && l.rounds[0].t).id);
+    await play(p, 'listen', id); await wait(300); need(/^Znajdź obrazki/.test((await said(p)).at(-1).text), 'zmienione polecenie bez nagrań');
+    // nagrania: krótki ton dla każdej głoski i pochwały
+    await p.evaluate(() => { const a = new Int16Array(9600).map((x, i) => Math.sin(i / 10) * 9000); let s = ''; new Uint8Array(a.buffer).forEach((b) => { s += String.fromCharCode(b); });
+      const all = [...'aeiouyąęmnńlłrjszśźżfwhpbtdkgcć'].map((c) => ['g-' + c, c]).concat([['p-1', 'Brawo, Leon!'], ['p-2', 'Zosia, jestem z ciebie dumny!']]);
+      window.__file = JSON.stringify({ rodzaj: 'glos-taty', rate: 32000, nagrania: all.map(([id, text]) => ({ id, text, pcm: btoa(s) })) }); Leon.showParent(); });
+    await p.locator('input[type=file]').setInputFiles({ name: 'g.txt', mimeType: 'text/plain', buffer: Buffer.from(await p.evaluate(() => window.__file)) }); await wait(400);
+    need(await p.locator('.dad-chip.on').count() === 32, 'wczytane: ' + await p.locator('.dad-chip.on').count()); // pochwała z innym imieniem się nie liczy
+    await p.evaluate(() => { const f = Leon.dad.play; Leon.dad.play = (id, end) => { window.__say.push({ text: '#' + id }); f(id, end); }; });
+    const seq = async () => (await said(p)).map((x) => x.text);
+    const s = await p.evaluate((id) => LEVELS.listen.find((l) => l.id === id).rounds[0].s, id);
+    await said(p); await play(p, 'listen', id); await wait(1500); let q = await seq(); need(q[0] === '#g-' + s && /^Znajdź obrazki/.test(q[1]), 'polecenie: ' + q);
+    await play(p, 'listen', id); await wait(100); await p.locator('.ear').click(); await wait(1200); q = await seq(); need(q.filter((x) => x[0] === '#').length === 2 && /^Znajdź/.test(q.at(-1)), 'powtórka: ' + q);
+    await play(p, 'listen', two); await wait(9500); q = await seq(); need(q.length === 4 && q[0][0] === '#' && q[2][0] === '#' && /^A te/.test(q[3]), 'dwie głoski: ' + q);
+    // litera: po napisaniu głoska, potem słowo; także litera ze środka słowa i ó = u
+    for (const [lv, g] of [['l-gloska-M', 'm'], ['l-mala-i', 'i'], ['l-znak-ó', 'u'], ['r-litera-E', 'e']]) {
+      await play(p, 'letters', lv); await wait(100);
+      await p.evaluate(async () => { const n = document.querySelectorAll('.trails path').length; for (let s = 0; s < n; s++) { const svg = document.querySelector('svg.trace'), q = document.querySelectorAll('.trails path')[s], T = q.getTotalLength(), m = svg.getScreenCTM(); const send = (t, l) => { const z = q.getPointAtLength(l), d = new DOMPoint(z.x, z.y).matrixTransform(m); svg.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 1, pointerType: 'mouse', button: 0, buttons: 1, clientX: d.x, clientY: d.y })); }; send('pointerdown', 0); for (let l = 6; l <= T; l += 6) send('pointermove', l); send('pointermove', T); send('pointerup', T); await new Promise((r) => setTimeout(r, 60)); } });
+      await p.waitForSelector('.solo', { timeout: 5000 }); await said(p); await p.locator('.solo-ok').click(); await p.waitForSelector('.win', { timeout: 15000 }); q = await seq();
+      need(q[0] === '#g-' + g, lv + ': ' + q);
+    }
+    // pochwała taty co trzecią wygraną; po wyjściu cisza
+    const wins = []; for (let k = 0; k < 4; k++) { await p.evaluate(() => { Leon.play('tap', 0); Leon.finish('tap', 0, { kind: 'careful', bonus: true }); }); await wait(900); wins.push((await seq()).some((x) => x === '#p-1')); }
+    need(wins.filter(Boolean).length >= 1 && wins.filter(Boolean).length <= 2, 'pochwały: ' + wins);
+    await play(p, 'listen', id); await p.evaluate(() => Leon.showMenu()); await said(p); await wait(1200); need(!(await said(p)).length, 'głos po wyjściu');
+    await p.evaluate(() => { Leon.settings.dad = false; }); await play(p, 'listen', id); await wait(300); need((await seq()).every((x) => x[0] !== '#'), 'wyłączone nagrania się odzywają');
+  },
   'start: nowa gra pyta o imię i poziom, a potem mówi do dziecka po imieniu': async (p) => {
     await p.evaluate(() => localStorage.clear()); await p.reload(); await wait(300); await said(p);
     const msg = () => p.locator('.setup-msg').textContent(), go = async () => { await p.locator('.setup-go').click(); await wait(100); };
@@ -413,7 +465,8 @@ const T = {
 };
 
 (async () => {
-  const b = await chromium.launch(), names = Object.keys(T).filter((n) => !only.length || only.some((o) => n.startsWith(o))); let bad = 0;
+  const b = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] }), // udawany mikrofon: pika co sekundę
+     names = Object.keys(T).filter((n) => !only.length || only.some((o) => n.startsWith(o))); let bad = 0;
   const one = async (n) => {
     const c = await b.newContext({ viewport: { width: 1180, height: 820 }, hasTouch: true, serviceWorkers: 'block' }), p = await c.newPage(), errs = [];
     p.on('pageerror', (e) => errs.push(e.message)); await p.addInitScript(MOCK); await p.goto(URL0); await store(p, { 'leon-ustawienia': { gripShown: true } });
