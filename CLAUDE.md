@@ -37,7 +37,7 @@ The game is a plain web app (PWA) that is added to the iPad home screen from Saf
 - Paint mode: one stroke can continue into another unfinished part of the same colour, and keeps painting after a part completes (in "precyzja" only once the current part is done). Paint still never crosses a line.
 - Paints that are no longer needed anywhere fade (`pal.used()`), but stay tappable.
 - Free painting: smoothed strokes; Apple Pencil pressure changes the width.
-- Trace: the car catches up with a fast finger that is still on the road; lifting the finger just before the finish counts as finished.
+- Trace: the car catches up with a fast finger that is still on the road, but only along the road (`track()` checks consecutive points, so loops cannot be skipped); lifting the finger just before the finish counts as finished.
 - Parade: a wrong pick replays only the last two repeats, and tapping again interrupts the replay.
 - Parking: cars can be dragged into and out of the lot, as well as tapped.
 
@@ -92,7 +92,7 @@ A picture is `{ name, vb: [w, h], decor: [[cx, cy, r]], parts: [{ k, d, rule?, f
 
 Run a local server in this folder (`python3 -m http.server 8000`) and open `http://localhost:8000`. Opening `index.html` directly from disk also works, but the service worker only registers over HTTPS.
 
-Before shipping, check every mode at iPad size: win screen appears in each mode, no console errors, and in paint mode each part can actually be completed. `tools/test/playthrough.js` does this with Playwright (`--all` for every level, see `tools/test/README.md`).
+Before shipping, check every mode at iPad size: win screen appears in each mode, no console errors, and in paint mode each part can actually be completed. `tools/test/playthrough.js` does this with Playwright (`--all` for every level, see `tools/test/README.md`). It taps in order and waits, so also run `tools/test/regresje.js` (fast taps, leaving mid-round, two touches, voice timing) and `tools/test/offline.js`.
 
 ## Hosting
 
