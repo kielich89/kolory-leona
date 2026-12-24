@@ -211,8 +211,8 @@ def main(path):
                 if n.startswith('acute'): a, z = max(e, key=lambda q: q[1]), min(e, key=lambda q: q[1])
                 if n.startswith('ogonek'): a, z = max(e, key=lambda q: q[1]), min(e, key=lambda q: (q[1] > -60, -q[0]))
                 line = [(a[0], a[1]+13), (a[0], a[1]-13)] if n.startswith('dotaccent') else k.walk(k.near(*a), k.near(*z))
-                if n == 'slashshortcomb':  # małe ł: w szkole kreska (lekka fala) leży nad l, a nie przecina laski
-                    c = (a[0] + z[0]) / 2; line = [(c - 140 + 280*i/40, 1100 - Y + 20*np.sin(2*np.pi*i/40)) for i in range(41)]
+                if n == 'slashshortcomb':  # małe ł: w szkole kreska (lekka fala) leży na czubku l i go dotyka, a nie przecina laski
+                    c = (a[0] + z[0]) / 2 - 12; line = [(c - 140 + 280*i/40, 982 - Y + 20*np.sin(2*np.pi*i/40)) for i in range(41)]
                 late.append(move([line], X, Y)); continue
             o_at = None
             nx = next((q for q in gl[i+1:] if not q[0].startswith(LATE)), None)  # łącznik może stać za kreską nad ó
