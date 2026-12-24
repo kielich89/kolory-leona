@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   // Wersja widoczna w stopce menu. Zmieniaj razem z VERSION w sw.js (ten sam numer; pilnuje tego tools/test/offline.js).
-  const GAME_VERSION = 33, GAME_DATE = '24.12.2026';
+  const GAME_VERSION = 35, GAME_DATE = '24.12.2026';
   const app = document.getElementById('app');
   const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
   const hex = (c) => c[0] === '#' ? c : C[c][0];
@@ -85,7 +85,7 @@
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* tryb prywatny */ } };
   const progress = load('leon-postepy', {});
-  const settings = Object.assign({ voice: true, symbols: false, sessionMin: 20, maxNum: 10, modesOff: [], memSec: 15, gripShown: false, look: 'zeszyt', enVoice: 'kurs', enVoiceName: '' }, load('leon-ustawienia', {}));
+  const settings = Object.assign({ voice: true, symbols: false, sessionMin: 20, maxNum: 10, modesOff: [], memSec: 15, gripShown: false, look: 'zeszyt', enVoice: 'kurs', enVoiceName: '', diff: { paint: 3, write: 3, think: 3 } }, load('leon-ustawienia', {})); // diff: gra sprzed strony startowej ma wszystko
   const saveSettings = () => save('leon-ustawienia', settings);
 
   /* ---------- wygląd gry (wybierany w menu): zeszyt w kratkę, kosmos, plastelina albo klasyczny ---------- */
@@ -199,7 +199,7 @@
   }
   function utter(text, rate, en) {
     const u = new SpeechSynthesisUtterance(text); u.lang = en ? 'en-US' : 'pl-PL'; u.rate = rate || (en ? 0.85 : 0.95);
-    if (en) { const v = enVoice(); if (v) u.voice = v; return u; }
+    if (en) { u.text = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l').replace(/Ł/g, 'L'); const v = enVoice(); if (v) u.voice = v; return u; }
     if (!voices.length) loadVoices();
     const v = voices.find((x) => x.localService) || voices[0];
     if (v) u.voice = v;
@@ -596,15 +596,15 @@
     const b = node.querySelector('.bar'); setBack(b && b._back ? b._back : null);
   }
   const modeOn = (m) => !settings.modesOff.includes(m.id);
-  const levelOn = (modeId, lv) => !(lv.big && settings.maxNum < 20); // liczby powyżej 10 (liczenie, cyfry) tylko przy „do 20”
+  const levelOn = (modeId, lv) => levelDiff(modeId, lv) <= settings.diff[AREA[modeId]] && !(lv.big && settings.maxNum < 20); // liczby powyżej 10 (liczenie, cyfry) tylko przy „do 20”
   const visible = (modeId) => LEVELS[modeId].map((lv, i) => i).filter((i) => levelOn(modeId, LEVELS[modeId][i]));
 
   function showMenu() {
     const s = el(`<div class="screen menu">
-      <h1 id="hello">Cześć, Leon!</h1><div class="sub">W co dziś gramy?</div>
+      <h1 id="hello">Cześć, ${KID.name}!</h1><div class="sub">W co dziś gramy?</div>
       <div class="modes"></div>
       <div class="menu-foot"><button class="pill-btn" id="gal">${IC.gallery}<span>Moje obrazki</span></button></div>
-      <div class="credits">Stworzone z miłości do Synka przez Rafał Kieliszewski<span class="version">Wersja ${GAME_VERSION} z ${GAME_DATE}</span><small>Część obrazków: Twemoji, © Twitter, Inc. i współtwórcy, licencja CC BY 4.0 · Dla rodzica: przytrzymaj napis „Cześć, Leon!” przez 3 sekundy</small></div></div>`);
+      <div class="credits">Stworzone z miłości do Synka przez Rafał Kieliszewski<span class="version">Wersja ${GAME_VERSION} z ${GAME_DATE}</span><small>Część obrazków: Twemoji, © Twitter, Inc. i współtwórcy, licencja CC BY 4.0 · Dla rodzica: przytrzymaj napis „Cześć, ${KID.name}!” przez 3 sekundy</small></div></div>`);
     const icons = { mosaic: IC.grid, tap: IC.tap, paint: IC.brush, free: IC.palette, trace: IC.road, digits: IC.digits, letters: IC.letters, listen: IC.ear, count: IC.count, english: IC.hi };
     const L = LOOKS[look()], sk = skinned();
     // menu mieści się na jednym ekranie: kolumny siatki zależą od liczby widocznych trybów
@@ -637,7 +637,7 @@
       c.onclick = () => { sfx.pick(); play(lm.id, li); };
       s.querySelector('.modes').before(c);
     }
-    // obok „Graj dalej”: wejście do „Świata Leona”
+    // obok „Graj dalej”: wejście do „Mojego świata”
     const wc = WORLD.menuCard && WORLD.menuCard();
     if (wc) { const row = el('<div class="menu-top"></div>'), c = s.querySelector('.continue'); s.querySelector('.modes').before(row); if (c) row.append(c); row.append(wc); }
     // wybór wyglądu gry
@@ -651,7 +651,7 @@
     // Lektora wyłącza tylko rodzic w swoim panelu. Gdy jest wyłączony, w menu widać przycisk, którym można go znowu włączyć.
     if (!settings.voice) {
       const vb = el('<button class="pill-btn" id="voice">Włącz lektora</button>');
-      vb.onclick = () => { settings.voice = true; saveSettings(); vb.remove(); speak('Cześć, Leon!'); };
+      vb.onclick = () => { settings.voice = true; saveSettings(); vb.remove(); speak(`Cześć, ${KID.name}!`); };
       s.querySelector('#gal').after(vb);
     }
     s.querySelector('#gal').onclick = () => { sfx.pick(); showGallery(); };
@@ -699,7 +699,7 @@
     if (modeId === 'listen') return { say: lv.per === 2 ? 'dwa polecenia' : 'słuchaj', sound: 'głoski', mix: 'mieszanie farb', syll: 'sylaby', guess: 'zgadywanie', lab: 'odkrywanie' }[lv.kind];
     return '';
   }
-  const WORLD = {}; // „Świat Leona” (js/swiat.js): menuCard, winDoor, painted, show
+  const WORLD = {}; // „Mój świat” (js/swiat.js): menuCard, winDoor, painted, show
   let fromWorld = ''; // malowanie otwarte ze świata wraca do świata
   const SCREENS = {}, THUMBS = {}, PANEL = []; // tryby z osobnych plików: własny ekran zamiast listy, miniatura, sekcja panelu rodzica
   const listAt = {}; // tryb i temat → miejsce na liście poziomów, do którego wracamy po grze
@@ -801,7 +801,7 @@
   function nudge(node) { if (!node) return; node.classList.remove('nope'); void node.getBoundingClientRect(); node.classList.add('nope'); setTimeout(() => node.classList.remove('nope'), 450); }
   /* Stopniowa podpowiedź: 2. pomyłka w tym samym miejscu = migająca farba, 3. = lektor podaje kolor. */
   function scaffold(counts, where, correctKey, pal, f, voiceText) {
-    counts[where] = (counts[where] || 0) + 1; const n = counts[where];
+    counts[where] = (counts[where] || 0) + 1; const n = counts[where] + (settings.diff[AREA[mode]] === 1 ? 1 : 0); // na łatwym podpowiedź przychodzi już po pierwszej pomyłce
     if (n === 2) { pal.hint(correctKey); f.say('Podpowiedź: zobacz, która farba mruga.'); }
     else if (n >= 3) { pal.hint(correctKey); const t = voiceText || `Tu pasuje kolor ${colorName(correctKey)}.`; f.say(t); speak(t); }
     return n;
@@ -857,17 +857,17 @@
     o2.querySelector('h2').textContent = text;
     o2.querySelector('.bonus-line').textContent = bt;
     if (o.extra) o2.querySelector('.bonus-line').after(o.extra);
-    const sayEnd = (post) => { if (o.sayParts) speakSeq(o.sayParts.concat(post || [])); else if (EN_MODES.includes(modeId) && EN.praise()) speakSeq([o.say || text, { en: 'Great job, Leon!' }, post]); else speak(post ? `${o.say || text} ${post}` : (o.say || text)); };
+    const sayEnd = (post) => { if (o.sayParts) speakSeq(o.sayParts.concat(post || [])); else if (EN_MODES.includes(modeId) && EN.praise()) speakSeq([o.say || text, { en: `Great job, ${KID.name}!` }, post]); else speak(post ? `${o.say || text} ${post}` : (o.say || text)); };
     const live = o2.querySelector('.live'), door = !sleepy && live && WORLD.winDoor ? WORLD.winDoor(modeId, LEVELS[modeId][idx]) : null;
     if (door) door.dress(live, () => o2.remove());
     const btns = o2.querySelector('.win-btns');
     const add = (label, primary, fn) => { const b = el(`<button class="${primary ? 'primary' : ''}"></button>`); b.textContent = label; b.onclick = () => { o2.remove(); fn(); }; btns.append(b); };
     if (sleepy) {
       sess.nudged = Date.now(); save('leon-sesja', sess);
-      o2.querySelector('.sleepy').innerHTML = `<div class="sleepy-box">${pictureSVG(SCHEMES.stego1, { cls: 'sleepy-dino', skip: ['egg', 'eggspots'] })}<span>Dinozaur ziewa... Czas na przerwę! Pokaż tacie, co dziś zrobiłeś.</span></div>`;
-      add('Pokaż tacie', true, showSummary);
+      o2.querySelector('.sleepy').innerHTML = `<div class="sleepy-box">${pictureSVG(SCHEMES.stego1, { cls: 'sleepy-dino', skip: ['egg', 'eggspots'] })}<span>Dinozaur ziewa... Czas na przerwę! Pokaż tacie, co dziś zrobił${G('eś', 'aś')}.</span></div>`;
+      add(`Pokaż tacie`, true, showSummary);
       add('Menu', false, showMenu);
-      sayEnd('Dinozaur ziewa. Czas na przerwę! Pokaż tacie, co dziś zrobiłeś.');
+      sayEnd(`Dinozaur ziewa. Czas na przerwę! Pokaż tacie, co dziś zrobił${G('eś', 'aś')}.`);
     } else {
       if (o.extraBtn) add(o.extraBtn[0], false, o.extraBtn[1]);
       if (next !== undefined) add('Dalej', true, () => play(modeId, next));
@@ -883,7 +883,7 @@
     const d = dayStats();
     const pl = (n, a, b, c) => n === 1 ? a : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? b : c;
     const s = el(`<div class="screen summary"><div class="summary-box">${pictureSVG(SCHEMES.stego1, { cls: 'sleepy-dino', skip: ['egg', 'eggspots'] })}
-      <h1>Dziś Leon zrobił:</h1>
+      <h1>Dziś ${KID.name} zrobił${G('', 'a')}:</h1>
       <div class="sum-row"><span class="big-num">${d.levels}</span> ${pl(d.levels, 'ukończony poziom', 'ukończone poziomy', 'ukończonych poziomów')}</div>
       <div class="sum-row"><span class="big-num">${d.stars}</span> ${pl(d.stars, 'gwiazdka', 'gwiazdki', 'gwiazdek')}</div>
       <div class="sum-row"><span class="big-num">${d.pictures}</span> ${pl(d.pictures, 'obrazek', 'obrazki', 'obrazków')} w galerii</div>
@@ -891,7 +891,7 @@
     s.querySelector('#g').onclick = () => { sfx.pick(); showGallery(); };
     s.querySelector('#m').onclick = () => { sfx.pick(); showMenu(); };
     show(s);
-    speak(`Dziś ukończyłeś ${d.levels} ${pl(d.levels, 'poziom', 'poziomy', 'poziomów')} i zdobyłeś ${d.stars} ${pl(d.stars, 'gwiazdkę', 'gwiazdki', 'gwiazdek')}. Brawo, Leon! Opowiesz tacie, co było najfajniejsze?`);
+    speak(`Dziś ukończył${G('eś', 'aś')} ${d.levels} ${pl(d.levels, 'poziom', 'poziomy', 'poziomów')} i zdobył${G('eś', 'aś')} ${d.stars} ${pl(d.stars, 'gwiazdkę', 'gwiazdki', 'gwiazdek')}. Brawo, ${KID.name}! Opowiesz tacie, co było najfajniejsze?`);
   }
 
   const PLAYERS = {};
@@ -1052,7 +1052,7 @@
       if (lv.memory) {
         const secs = again ? Math.max(5, Math.round(memSec / 2)) : memSec;
         const t = el(`<div class="timebar"><i style="animation-duration:${secs}s"></i></div>`); pv.append(t);
-        const b = el('<button class="wide-btn" style="margin-top:8px;width:100%">Zapamiętałem!</button>'); b.onclick = hidePreview; pv.append(b);
+        const b = el(`<button class="wide-btn" style="margin-top:8px;width:100%">Zapamiętał${G('em', 'am')}!</button>`); b.onclick = hidePreview; pv.append(b);
         if (again) f.instruct('Zapamiętaj kolory!', 'Popatrz jeszcze raz i zapamiętaj kolory.'); timer = setTimeout(hidePreview, secs * 1000);
       }
     }
@@ -1358,8 +1358,8 @@
       if (empty()) { sfx.soft(); const t = 'Tu jeszcze nic nie ma. Namaluj coś, a potem stuknij Gotowe.'; f.say(t); speak(t); return; }
       const id = screenId;
       const end2 = (ok) => { if (id === screenId) finish('free', idx, {
-        free: true, text: 'Piękny obrazek, Leon!',
-        say: ok ? 'Piękny obrazek, Leon! Zapisałem go w Twoich obrazkach. Opowiesz tacie, co namalowałeś?' : 'Piękny obrazek, Leon! Opowiesz tacie, co namalowałeś?',
+        free: true, text: `Piękny obrazek, ${KID.name}!`,
+        say: ok ? `Piękny obrazek, ${KID.name}! Zapisałem go w Twoich obrazkach. Opowiesz tacie, co namalował${G('eś', 'aś')}?` : `Piękny obrazek, ${KID.name}! Opowiesz tacie, co namalował${G('eś', 'aś')}?`,
         extraBtn: ok ? ['Moje obrazki', showGallery] : null
       }); };
       store().then(() => end2(true)).catch(() => end2(false));
@@ -1391,7 +1391,7 @@
   function showGallery(parent) {
     parent = parent === true;
     const s = el('<div class="screen"></div>');
-    s.append(bar(parent ? 'Obrazki Leona' : 'Moje obrazki', parent ? showParent : showMenu));
+    s.append(bar(parent ? 'Zapisane obrazki' : 'Moje obrazki', parent ? showParent : showMenu));
     const list = el('<div class="levels gallery"></div>'); s.append(list);
     show(s, 'warsztat');
     gallery.all().then((items) => {
@@ -1414,11 +1414,80 @@
             btns.push({ label: 'Usuń', action: () => notice('Usunąć ten obrazek? Tego nie da się cofnąć.', [{ label: 'Nie', primary: true }, { label: 'Tak, usuń', action: () => gallery.del(it.id).then(() => showGallery(true)) }]) });
           } else if (at >= 0 && it.layer) btns.unshift({ label: 'Dokończ', primary: true, action: () => play('free', at, { id: it.id, layer: it.layer }) });
           notice(it.name || 'Mój obrazek', btns, big);
-          if (!parent) speak(it.solo ? 'To napisałeś sam, Leon!' : 'Opowiedz, co tu namalowałeś!');
+          if (!parent) speak(it.solo ? `To napisał${G('eś', 'aś')} ${G('sam', 'sama')}, ${KID.name}!` : `Opowiedz, co tu namalował${G('eś', 'aś')}!`);
         };
         list.append(c);
       });
     }).catch(() => list.append(el('<div class="empty-note">Galeria nie działa w tej przeglądarce.</div>')));
+  }
+
+  /* ---------- strona startowa: imię, forma i poziom trudności (dla rodzica) ----------
+     Pokazuje się przy pierwszym uruchomieniu i po wyczyszczeniu danych; edit = otwarta z panelu rodzica. */
+  const DIFFS = [
+    { name: 'Łatwy', age: '3–4 lata', desc: 'Duże części, mało kolorów, szybka podpowiedź. Liczenie do 5.' },
+    { name: 'Średni', age: '5–6 lat', desc: 'Więcej części, malowanie z pamięci, litery i krótkie słowa. Liczby do 10.' },
+    { name: 'Trudny', age: '7 lat i więcej', desc: 'Wszystko: duże mozaiki, małe części, trudniejsze głoski. Liczby do 20.' }
+  ];
+  const AREAS = [['paint', 'Malowanie'], ['write', 'Pisanie'], ['think', 'Liczenie i słuchanie']];
+  const MEM_SEC = [20, 15, 12]; // czas patrzenia na wzór na początek; potem gra dopasowuje go sama
+  function resetAll() {
+    const wipe = () => { try { Object.keys(localStorage).filter((k) => k.startsWith('leon-')).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* tryb prywatny */ } location.reload(); };
+    Promise.race([gallery.clear().catch(() => {}), new Promise((ok) => setTimeout(ok, 2000))]).then(wipe);
+  }
+  function showSetup(edit) {
+    edit = edit === true;
+    const st = { girl: edit ? KID.girl : null, diff: edit ? Object.assign({}, settings.diff) : null };
+    const s = el('<div class="screen setup"></div>');
+    if (edit) s.append(bar('Imię i poziom', showParent));
+    const box = el(`<form class="scroll setup-box" novalidate>
+      ${edit ? '' : '<h1>Dla kogo jest ta gra?</h1><p class="setup-sub">Tę stronę wypełnia rodzic. Wszystko można później zmienić w panelu rodzica.</p>'}
+      <section class="psec" data-s="name"><h2><label for="kid-name">Imię dziecka</label></h2><div class="setup-row"><input id="kid-name" type="text" maxlength="14" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="Wpisz imię"><button type="button" class="icon-btn ear" aria-label="Posłuchaj, jak lektor mówi imię">${IC.speaker}</button></div></section>
+      <section class="psec" data-s="girl"><h2>Jak lektor ma mówić?</h2><div class="setup-row"></div></section>
+      <section class="psec" data-s="diff"><h2>Poziom trudności</h2><div class="setup-cards"></div><div class="setup-areas"></div></section>
+      <div class="setup-end"><p class="setup-msg" role="status"></p><button type="submit" class="setup-go">${edit ? 'Zapisz' : 'Zaczynamy!'}</button></div>
+      ${edit ? '<p class="setup-sub">Gwiazdki i obrazki zostają. Dla innego dziecka użyj w panelu „Wyczyść wszystko i zacznij od nowa”.</p>' : `<p class="setup-sub">Imię i postępy zostają tylko na tym urządzeniu.${platformName() === 'ios' && !standalone() ? ' Najpierw dodaj grę do ekranu początkowego (Udostępnij, „Do ekranu początkowego”) i tam wpisz imię, bo ikona ma osobny zapis.' : ''}</p>`}
+    </form>`);
+    s.append(box);
+    const q = (x) => box.querySelector(x), name = q('#kid-name'), msg = q('.setup-msg'), val = () => cleanName(name.value).trim();
+    if (edit) name.value = KID.name;
+    const mark = (b, on) => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); };
+    const ok = () => { msg.textContent = ''; box.querySelectorAll('.missing').forEach((x) => x.classList.remove('missing')); };
+    name.oninput = ok;
+    name.onblur = () => { name.value = val(); window.scrollTo(0, 0); }; // Safari zostawia stronę przesuniętą po schowaniu klawiatury
+    q('.ear').onclick = () => { sfx.pick(); speak(val() ? `Cześć, ${val()}!` : 'Wpisz imię dziecka.', { force: true }); };
+    const forms = [[false, 'Zrobiłeś to!', 'do chłopca'], [true, 'Zrobiłaś to!', 'do dziewczynki']].map(([v, t, d]) => {
+      const b = el(`<button type="button" class="setup-pick"><b>„${t}”</b><span>${d}</span></button>`);
+      b.onclick = () => { sfx.pick(); st.girl = v; forms.forEach((f) => f.upd()); ok(); }; q('[data-s="girl"] .setup-row').append(b);
+      const upd = () => mark(b, st.girl === v); upd(); return { upd };
+    });
+    const cards = DIFFS.map((d, i) => {
+      const b = el(`<button type="button" class="setup-pick setup-card"><span class="setup-lv" aria-hidden="true">${IC.star.repeat(i + 1)}</span><b>${d.name}</b><span class="setup-age">${d.age}</span><span>${d.desc}</span></button>`);
+      b.onclick = () => { sfx.pick(); st.diff = { paint: i + 1, write: i + 1, think: i + 1 }; upd(); ok(); }; q('.setup-cards').append(b); return b;
+    });
+    const areas = q('.setup-areas');
+    function upd() {
+      const v = st.diff && Object.values(st.diff), one = v && v.every((x) => x === v[0]) ? v[0] : 0;
+      cards.forEach((b, i) => mark(b, one === i + 1));
+      areas.replaceChildren(); if (!st.diff) return;
+      AREAS.forEach(([k, label]) => {
+        const r = el('<div class="setup-area" role="group"><span></span></div>'); r.firstChild.textContent = label; r.setAttribute('aria-label', label);
+        DIFFS.forEach((d, i) => { const b = el(`<button type="button" class="pill-btn">${d.name}</button>`); mark(b, st.diff[k] === i + 1); b.onclick = () => { sfx.pick(); st.diff[k] = i + 1; upd(); }; r.append(b); });
+        areas.append(r);
+      });
+    }
+    upd();
+    box.onsubmit = (e) => {
+      e.preventDefault();
+      const miss = !val() ? ['name', 'Wpisz imię dziecka.'] : st.girl === null ? ['girl', 'Wybierz, jak lektor ma mówić.'] : !st.diff ? ['diff', 'Wybierz poziom trudności.'] : null;
+      if (miss) { sfx.soft(); ok(); msg.textContent = miss[1]; const x = q(`[data-s="${miss[0]}"]`); x.classList.add('missing'); x.scrollIntoView({ block: 'center', behavior: 'smooth' }); if (miss[0] === 'name') name.focus(); return; }
+      const was = edit ? settings.diff : {};
+      if (was.paint !== st.diff.paint) settings.memSec = MEM_SEC[st.diff.paint - 1];
+      if (was.think !== st.diff.think) settings.maxNum = st.diff.think === 3 ? 20 : 10;
+      settings.name = val(); settings.girl = st.girl; settings.diff = st.diff; saveSettings(); sfx.win();
+      if (load('leon-ustawienia', {}).name !== settings.name) { Object.assign(KID, { ready: true, name: settings.name, girl: st.girl }); showMenu(); return; } // przeglądarka nic nie zapisuje: gramy bez przeładowania
+      setTimeout(() => location.reload(), 350);
+    };
+    show(s, 'czysty');
   }
 
   /* ---------- panel rodzica ---------- */
@@ -1440,17 +1509,21 @@
     const s7 = sec('Ostatnie 7 dni'), st7 = stats(), sum7 = {};
     Object.keys(st7.days).filter((k) => k > dayKey(Date.now() - 7 * DAY)).forEach((k) => Object.entries(st7.days[k]).forEach(([m, x]) => { const y = sum7[m] = sum7[m] || { s: 0, d: 0, u: 0 }; y.s += x.s; y.d += x.d; y.u += x.u; }));
     const rows7 = MODES.filter((m) => sum7[m.id]).sort((x, y) => sum7[y.id].s - sum7[x.id].s), most = rows7.length ? Math.max(1, sum7[rows7[0].id].s) : 1;
-    if (!rows7.length) s7.append(el('<div class="prow"><div>Tu pojawi się, w co Leon gra najchętniej i gdzie potrzebuje podpowiedzi. Zagrajcie w kilka poziomów.</div></div>'));
+    if (!rows7.length) s7.append(el(`<div class="prow"><div>Tu pojawi się, w co ${KID.name} gra najchętniej i gdzie potrzebuje podpowiedzi. Zagrajcie w kilka poziomów.</div></div>`));
     else {
       const t7 = el('<table class="ptable stats"><tr><th>Tryb</th><th>Czas gry</th><th>Ukończone</th><th>Przerwane</th></tr></table>');
       rows7.forEach((m) => { const x = sum7[m.id], mn = Math.round(x.s / 60), tr = el(`<tr><td></td><td><span class="tbar"><i style="width:${Math.round(x.s / most * 100)}%"></i></span> ${mn < 1 ? 'poniżej 1' : mn} min</td><td>${x.d}</td><td>${x.u}</td></tr>`); tr.firstChild.textContent = m.name; t7.append(tr); });
       s7.append(t7);
       const hard = Object.entries(st7.help).filter(([, h]) => h.h > 0 && MODES.some((m) => m.id === h.m)).sort(([, x], [, y]) => y.h - x.h || y.t - x.t).slice(0, 6);
-      const box7 = el('<div class="prow"><div class="plabel">Gdzie Leon potrzebował podpowiedzi (ostatnie 30 dni)</div><ul class="phelp"></ul></div>');
+      const box7 = el(`<div class="prow"><div class="plabel">Gdzie ${KID.name} potrzebował${G('', 'a')} podpowiedzi (ostatnie 30 dni)</div><ul class="phelp"></ul></div>`);
       hard.forEach(([id, h]) => { const lv = LEVELS[h.m].find((l) => l.id === id); if (!lv) return; const li = el('<li></li>'); li.textContent = `${MODES.find((m) => m.id === h.m).name}: ${levelName(lv)} (${h.h} z ${h.n} ${h.n === 1 ? 'ukończenia' : 'ukończeń'})`; box7.querySelector('ul').append(li); });
       if (!hard.length) box7.querySelector('ul').replaceWith(el('<div>Na razie nigdzie.</div>'));
       s7.append(box7);
     }
+    const sk = sec('Dziecko i poziom trudności');
+    const kr = el('<div class="prow"><div></div><div class="pbtns"></div></div>'), same = new Set(Object.values(settings.diff)).size === 1;
+    kr.firstChild.textContent = `${KID.name}, mówimy „${G('zrobiłeś', 'zrobiłaś')}”. ` + (same ? `Poziom: ${DIFFS[settings.diff.paint - 1].name.toLowerCase()}.` : AREAS.map(([k, n]) => `${n}: ${DIFFS[settings.diff[k] - 1].name.toLowerCase()}`).join(', ') + '.');
+    const kb = el('<button class="pill-btn">Zmień imię lub poziom</button>'); kb.onclick = () => { sfx.pick(); showSetup(true); }; kr.lastChild.append(kb); sk.append(kr);
     const s2 = sec('Postępy w trybach');
     const tbl = el('<table class="ptable"><tr><th>Tryb</th><th>Ukończone poziomy</th><th>Gwiazdki</th></tr></table>');
     MODES.filter((m) => m.id !== 'free').forEach((m) => {
@@ -1460,7 +1533,7 @@
     s2.append(tbl);
     const s3 = sec('Ustawienia zabawy');
     choice(s3, 'Wygląd gry (można go też zmienić w menu)', Object.keys(LOOKS).map((k) => [k, LOOKS[k].name]), look, (v) => { settings.look = v; setTimeout(showParent, 0); });
-    choice(s3, 'Lektor (bez niego dziecko, które nie czyta, nie usłyszy poleceń, a „Słuchaj i maluj” i angielski są nieme)', [[true, 'Włączony'], [false, 'Wyłączony']], () => settings.voice, (v) => { settings.voice = v; if (v) speak('Cześć, Leon!'); else silence(); });
+    choice(s3, 'Lektor (bez niego dziecko, które nie czyta, nie usłyszy poleceń, a „Słuchaj i maluj” i angielski są nieme)', [[true, 'Włączony'], [false, 'Wyłączony']], () => settings.voice, (v) => { settings.voice = v; if (v) speak(`Cześć, ${KID.name}!`); else silence(); });
     choice(s3, 'Długość zabawy (potem dinozaur proponuje przerwę)', [[0, 'Bez limitu'], [15, '15 min'], [20, '20 min'], [30, '30 min']], () => settings.sessionMin, (v) => { settings.sessionMin = v; });
     choice(s3, 'Kolory ze znakami (pomoc przy słabszym rozróżnianiu barw)', [[false, 'Wyłączone'], [true, 'Włączone']], () => settings.symbols, (v) => { settings.symbols = v; });
     choice(s3, 'Liczby w trybach „Cyfry i liczby” oraz „Rytmy i liczenie”', [[10, 'Do 10'], [20, 'Do 20']], () => settings.maxNum, (v) => { settings.maxNum = v; });
@@ -1499,6 +1572,9 @@
       { label: 'Nie', primary: true },
       { label: 'Tak, usuń', action: () => gallery.clear().then(() => notice('Galeria jest pusta.')).catch(() => {}) }
     ]));
+    btn('Wyczyść wszystko i zacznij od nowa', () => notice('Usunąć wszystko: imię, ustawienia, gwiazdki, obrazki i postępy w angielskim? Gra zacznie się od strony startowej, jak nowa. Tego nie da się cofnąć.', [
+      { label: 'Nie', primary: true }, { label: 'Tak, usuń wszystko', action: resetAll }
+    ]));
     box.append(el('<p class="pnote">Wszystko zapisuje się tylko na tym urządzeniu. Gra nie wysyła żadnych danych.</p>'));
     show(s, 'czysty');
   }
@@ -1511,7 +1587,7 @@
     stars: (id) => progress[id] || 0, today,
     register: (id, fn) => { PLAYERS[id] = fn; },
     screen: (id, fn) => { SCREENS[id] = fn; }, thumb: (id, fn) => { THUMBS[id] = fn; }, panel: (fn) => { PANEL.push(fn); },
-    showParent, showNode: (node, theme) => show(node, theme),
+    showParent, showSetup, levelDiff, showNode: (node, theme) => show(node, theme),
     onLeave: (fn) => { const prev = cleanup; cleanup = () => { fn(); if (prev) prev(); }; },
     stats, endGame, draft, gallery, levelName, world: WORLD, bar, svgIcon, moveSound, confetti,
     clearStars: (id) => { delete progress[id]; save('leon-postepy', progress); },
@@ -1536,8 +1612,8 @@
     for (const t of e.changedTouches) { const b = t.target.closest && t.target.closest('button'); if (b) pressed.set(t.identifier, { b, at: Date.now(), pen: penTouch(t) }); }
   }, { passive: false });
   let lastTouchEnd = 0;
-  document.addEventListener('touchend', (e) => { const now = Date.now(); if (now - lastTouchEnd < 350 && !(e.target.closest && e.target.closest('button'))) e.preventDefault(); lastTouchEnd = now; }, { passive: false });
-  ['gesturestart', 'gesturechange', 'gestureend', 'dblclick', 'contextmenu', 'selectstart', 'dragstart'].forEach((ev) => document.addEventListener(ev, (e) => e.preventDefault(), { passive: false }));
+  document.addEventListener('touchend', (e) => { const now = Date.now(); if (now - lastTouchEnd < 350 && !(e.target.closest && e.target.closest('button, input'))) e.preventDefault(); lastTouchEnd = now; }, { passive: false });
+  ['gesturestart', 'gesturechange', 'gestureend', 'dblclick', 'contextmenu', 'selectstart', 'dragstart'].forEach((ev) => document.addEventListener(ev, (e) => { if (!(e.target.closest && e.target.closest('input'))) e.preventDefault(); }, { passive: false }));
   // Przycisk działa tylko wtedy, gdy palec podnosi się nad nim (z małym zapasem), a w tym czasie nie pracował rysik (wtedy to dłoń). Stuknięcie samym rysikiem działa zawsze.
   document.addEventListener('touchend', (e) => {
     for (const t of e.changedTouches) {
@@ -1550,5 +1626,5 @@
   }, { passive: false });
   document.addEventListener('touchcancel', (e) => { for (const t of e.changedTouches) pressed.delete(t.identifier); });
   // Menu startuje, gdy załadują się też tryby z osobnych plików.
-  document.addEventListener('DOMContentLoaded', showMenu);
+  document.addEventListener('DOMContentLoaded', () => (KID.ready ? showMenu() : showSetup()));
 })();

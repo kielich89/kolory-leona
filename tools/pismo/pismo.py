@@ -2,6 +2,7 @@
 
 Użycie:  pip install fonttools uharfbuzz scikit-image scipy pillow
          python3 pismo.py PlaywritePL[wght].ttf > ../../js/pismo.js
+         python3 pismo.py PlaywritePL[wght].ttf imiona.txt > ../../js/imiona.js   (imiona dzieci, nowe imię: dopisz do imiona.txt)
 
 Krój ma obrysy, a gra potrzebuje środka kreski, kolejności i kierunku. Dlatego: cienka odmiana kroju → szkielet
 (linia środkowa) → trasa po szkielecie przez punkty z tabeli ROUTES (kolejność szkolna) → gładkie krzywe.
@@ -46,6 +47,9 @@ ROUTES = {
  'w': '{l},496 {l},200 280,0 420,60 {r},200 {r},496! {r},200 600,0 780,250 700,500',
  'y': '130,492 130,200 280,0 440,60 474,200 476,496! 476,200 476,-300 320,-486 220,-340 350,-150 -560,0 X',
  'z': '90,482 415,482! 95,20! {z}',
+ 'q': '440,470 90,250 270,0 420,60 460,200 460,496! 460,-476',
+ 'v': '{a} {l},200 {m},0 {r},230 {d}',
+ 'x': '{a} {d};{b} -{c}',
  'A': '58,20 330,150 540,700 604,970! 680,700 860,100 1116,252;460,357 750,357',
  'B': '330,844 330,200 200,0 62,88;112,830 500,986 800,780 621,545 514,530! 621,539 860,300 600,0 424,40',
  'C': '800,816 500,986 120,500 480,0 776,148',
@@ -62,10 +66,13 @@ ROUTES = {
  'N': '118,286 210,5 390,400 398,960! 650,500 896,20! 900,500 1050,980 1220,926',
  'O': '760,850 500,986 120,500 500,0 885,500 760,850',
  'P': '332,846 330,200 200,0 62,88;110,828 500,986 830,750 432,416',
+ 'Q': '760,850 500,986 120,500 500,0 885,500 760,850;524,164 -752,-160',
  'R': '328,842 330,200 200,0 62,88;110,828 500,986 820,750 525,458 456,478! 525,455 750,100 870,5 1002,72',
  'S': '634,882 400,986 150,770 400,510 640,250 380,0 102,108',
  'T': '428,966 428,200 300,0 162,88;32,830 200,960 760,970',
  'U': '44,880 200,986 300,850 300,200 510,0 740,100 790,200 796,982! 792,200 890,0 1022,90',
+ 'V': '28,854 160,986 300,800 540,0 820,600 805,920 752,962! 805,920 988,872',
+ 'X': '{a} {d};{b} -{c}',
  'W': '34,856 180,986 270,800 500,0 730,400 757,690! 790,400 1000,0 1230,500 -1204,920 1154,962! 1210,918 1390,870',
  'Z': '130,886 300,980 600,945 800,962! 105,18! 270,40 700,0 866,178',
 }
@@ -96,9 +103,9 @@ class Skel:
         nb = lambda p: sum((p[0]+a, p[1]+b) in self.px for a in (-1,0,1) for b in (-1,0,1)) - 1
         self.ends = [self.xy(p) for p in self.px if nb(p) == 1]
     def xy(self, p): return (p[1]/S - OX, OY - p[0]/S)
-    def near(self, x, y):
+    def near(self, x, y, quiet=False):
         d = np.hypot(self.arr[:,1]/S - OX - x, OY - self.arr[:,0]/S - y); i = d.argmin()
-        if d[i] > 60: print('daleko', x, y, d[i], file=sys.stderr)
+        if d[i] > 60 and not quiet: print('daleko', x, y, d[i], file=sys.stderr)
         return tuple(self.arr[i].tolist())
     def walk(self, a, b):
         q = [(0, a)]; D = {a: 0}; P = {}
@@ -156,6 +163,9 @@ def strokes(sk, name, o_at):
     if base in 'mnr':
         ini = [e for e in ends if e[0] < 130 and e[1] > 300]; v['a'] = '%d,%d' % min(ini); st = sorted(round(e[0]) for e in ends if e[1] < 12 and e[0] < 560); v['l'] = st[0]; v['r'] = st[1] if len(st) > 1 else 0
         if base == 'r': tail = [e for e in ends if e[0] > 500]; v['t'] = '350,390 %d,%d' % tail[0] if tail else ''
+    if base in 'xXv': pt = lambda e: '%d,%d' % e; up = sorted(e for e in ends if e[1] > 400); v['a'], v['d' if base == 'v' else 'b'] = map(pt, up[:2])
+    if base in 'xX': v['c'], v['d'] = map(pt, sorted(e for e in ends if e[1] <= 400)[:2])
+    if base == 'v': v['l'] = round(up[0][0]); v['m'] = v['l'] + 150; v['r'] = v['l'] + 340
     if base in 'uw': up = sorted(round(e[0]) for e in ends if 490 < e[1] < 500.5); v['l'], v['r'] = up[0], up[1]
     if base == 't': v['c'] = round(max(e[0] for e in ends if 470 < e[1] < 500))
     if base == 's': v['b'] = '-58,0' if any(e[0] < 0 for e in ends) else ''
@@ -165,15 +175,23 @@ def strokes(sk, name, o_at):
     if base == 's' and any(e[0] > 450 for e in low): route += '! 300,0 494,0'
     if base == 'e' and 'med' in var: route = '182,92 340,360 212,500'
     if base == 'e' and var[-1] == 'med_o_': route = '120,258 330,300 248,500'
+    if base == 'e' and ('ini' in var or var[-1:] == ['med_g_']) and max(e[0] for e in ends) < 220: route = '%d,%d 340,360 212,500' % min(ends, key=lambda e: e[1])
+    if base == 'f' and 'ful_de' in var and var[-1] in ('med', 'fin'): route = '336,834 250,986 166,850 166,400 -165,200 164,100 164,-480;103,11 %d,%d' % max(low if 'med' in var else [(386, 162)])
+    # w wyrazie pętlę G, J i Y domyka dopiero łącznik
+    if base in 'GJY' and 'ini' in var: route = route[:route.index({'G': ' 760,-50', 'J': ' 320,-50', 'Y': ' 690,-90'}[base])].replace('125,-340', '100,-368').replace('570,-340', '534,-366').replace('525,-370', '482,-372')
     if base == 'r' and 'med' in var or base == 'r' and var[-1] == 'ini': route = ROUTES['r'].replace('! {t}', '')
     X = '%d,%d' % max(low, key=lambda e: e[0]) if low else ''
     O = '%d,%d' % (o_at or (430, 470))
     route = route.format(**v).replace('X', X).replace('O', O)
-    def run(txt):
+    def run(txt, tail=base.isupper()):
         segs, cur, last = [], [], None
-        for tok in txt.split():
+        toks = txt.split()
+        for ti, tok in enumerate(toks):
             c = tok.endswith('!'); tok = tok.rstrip('!'); jump = tok.startswith('-') and tok.count(',') == 1 and last is not None
             x, y = map(float, (tok[1:] if jump else tok.lstrip('=')).split(','))
+            if tail and ti == len(toks) - 1 and segs + cur: # wielka litera w wyrazie ma krótszy ogonek niż sama: jedź do jego prawdziwego końca
+                q = [e for e in ends if e[1] < 260 and e[0] > x - 460]; far = np.hypot(*np.subtract(sk.xy(sk.near(x, y, True)), (x, y))) > 60
+                if far and q: x, y = max(q)
             if jump: cur = cur or [last]; p = cur[-1]; k = max(2, int(np.hypot(x-p[0], y-p[1]) / 3)); cur += [(p[0] + (x-p[0])*i/k, p[1] + (y-p[1])*i/k) for i in range(1, k+1)]
             elif last is None: cur = [sk.xy(sk.near(x, y))]
             else: cur += sk.walk(sk.near(*cur[-1]), sk.near(x, y))
@@ -187,13 +205,14 @@ Y_UP = '44,874 200,986 300,850 300,300 500,80 700,180 766,300 766,978! 766,100 -
 # łączniki i znaki diakrytyczne: zwykłe linie, tylko kierunek (od lewej); e zaczyna się od góry
 LATE = ('acute', 'dotaccent', 'ogonek', 'slashshort')
 
-def main(path):
+def main(path, names=None):
+    letters, words = (LETTERS, WORDS) if not names else ('ĆÓŚŹŻYVXQvxq', open(names).read().split())
     f = instantiateVariableFont(TTFont(path), {'wght': 100}); b = io.BytesIO(); f.save(b); gs = f.getGlyphSet()
     font = hb.Font(hb.Face(b.getvalue())); cache = {}; out = {}
     def sk(n):
         if n not in cache: cache[n] = Skel(gs, n)
         return cache[n]
-    for w in list(LETTERS) + WORDS:
+    for w in list(letters) + words:
         buf = hb.Buffer(); buf.add_str(w); buf.guess_segment_properties(); hb.shape(font, buf)
         gl = [(font.glyph_to_string(i.codepoint), p) for i, p in zip(buf.glyph_infos, buf.glyph_positions)]; x = 0; now, late = [], []
         move = lambda segs, dx, dy: [[(a+dx, b_+dy) for a, b_ in s] for s in segs]
@@ -202,10 +221,11 @@ def main(path):
             if n.startswith('cnct'):
                 a, z = sorted(k.ends)[0], sorted(k.ends)[-1]
                 if n.split('.')[1].split('_')[1] == 'e': a = max((e for e in k.ends if e[0] < 0), key=lambda e: e[1])
-                line = move([k.walk(k.near(*a), k.near(*z))], X, Y)[0]; last = now[-1][-1]
+                line = move([k.walk(k.near(*a), k.near(*z))], X, Y)[0]
+                t = min(range(prev, len(now)), key=lambda j: (np.hypot(now[j][-1][-1][0]-line[0][0], now[j][-1][-1][1]-line[0][1]) // 20, -j)); last = now[t][-1]  # w A łącznik wychodzi z nogi, nie z poprzeczki
                 gap = np.hypot(last[-1][0]-line[0][0], last[-1][1]-line[0][1])
                 if gap > 25: print('przerwa', w, n, round(gap), last[-1], line[0], file=sys.stderr)
-                now[-1][-1] = last + line; continue
+                now[t][-1] = last + line; continue
             if n.startswith(LATE):
                 e = sorted(k.ends); a, z = (e[0], e[-1])
                 if n.startswith('acute'): a, z = max(e, key=lambda q: q[1]), min(e, key=lambda q: q[1])
@@ -217,7 +237,7 @@ def main(path):
             o_at = None
             nx = next((q for q in gl[i+1:] if not q[0].startswith(LATE)), None)  # łącznik może stać za kreską nad ó
             if split_name(n)[0] == 'o' and nx and nx[0].startswith('cnct'): c = sorted(sk(nx[0]).ends)[0]; o_at = (c[0] + p.x_advance + nx[1].x_offset, c[1])
-            m, l = strokes(k, n, o_at); now += [move(s, X, Y) for s in m]; late += [move(s, X, Y) for s in l]
+            m, l = strokes(k, n, o_at); prev = len(now); now += [move(s, X, Y) for s in m]; late += [move(s, X, Y) for s in l]
         paths = []
         for s in now + late:
             d = ''
@@ -227,5 +247,5 @@ def main(path):
             paths.append(d)
         out[w] = paths; print(w, len(paths), sum(map(len, paths)), file=sys.stderr)
     print('/* Plik wygenerowany przez tools/pismo/pismo.py, nie poprawiaj ręcznie.\n   Polskie pismo szkolne: kreski liter i wyrazów według kroju Playwrite PL (TypeTogether, SIL OFL 1.1).\n   y = 0 to linia, -500 góra małych liter, -986 góra wielkich, 486 dół ogonków. */')
-    print('const PISMO = {\n' + ',\n'.join('  %s: %s' % (json.dumps(k, ensure_ascii=False), json.dumps(v)) for k, v in out.items()) + '\n};')
-main(sys.argv[1])
+    print(('Object.assign(PISMO, {\n' if names else 'const PISMO = {\n') + ',\n'.join('  %s: %s' % (json.dumps(k, ensure_ascii=False), json.dumps(v)) for k, v in out.items()) + ('\n});' if names else '\n};'))
+main(*sys.argv[1:])

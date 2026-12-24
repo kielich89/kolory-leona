@@ -25,7 +25,7 @@ const server = http.createServer((q, r) => {
   check('numer w stopce zgodny z sw.js', inFooter === inSw, `${inFooter} / ${inSw}`);
   for (const m of ['503', 'hang', 'halfbad', 'update']) {
     mode = 'ok';
-    const c = await b.newContext(), p = await c.newPage();
+    const c = await b.newContext(), p = await c.newPage(); await p.addInitScript(() => { try { localStorage.setItem('leon-ustawienia', '{"name":"Leon"}'); } catch (e) { /* pusta strona */ } });
     const opens = async () => { try { await p.goto(URL0, { timeout: 5000, waitUntil: 'domcontentloaded' }); return await p.locator('.menu h1').isVisible(); } catch (e) { return false; } };
     await p.goto(URL0);
     await p.evaluate(async () => { await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }); await navigator.serviceWorker.ready; });

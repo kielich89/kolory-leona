@@ -27,7 +27,7 @@ Audyt objął wersję 19: 540 poziomów w 10 trybach. Automat przechodził wszys
 | 15 | Galeria: dokończ rysunek, zapisz do Zdjęć, wydrukuj; nowe farby i pieczątki | wersja 27 |
 | 16 | „Teraz sam”: pisanie bez śladu, bez oceniania | wersja 30 |
 | 17 | Dodawanie i odejmowanie do 10 | **w budowie**, razem z przebudową „Rytmów i liczenia” |
-| 18 | Widoczny poziom trudności, propozycja trudniejszego po trzech bezbłędnych | **w budowie**: poziom trudności na stronie startowej ([PR 23](https://github.com/kielich89/kolory-leona/pull/23)), kropki i dopasowanie w liczeniu |
+| 18 | Widoczny poziom trudności, propozycja trudniejszego po trzech bezbłędnych | **w budowie**: poziom trudności na stronie startowej jest w wersji 35 ([PR 23](https://github.com/kielich89/kolory-leona/pull/23)), kropki i dopasowanie w liczeniu |
 | 19 | Głos taty w zabawach w głoski, nagrywany w panelu rodzica | **do decyzji Rafała** |
 
 ## Znalezione błędy

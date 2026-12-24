@@ -4,6 +4,7 @@ Numer i datę wersji widać w stopce menu. Najnowsza wersja jest na górze. Daty
 
 | Wersja | Data | Co się zmieniło | PR |
 |---|---|---|---|
+| 35 | 24.12.2026 | Gra dla każdego dziecka: strona startowa z imieniem, formą („zrobiłeś” albo „zrobiłaś”) i poziomem trudności, pisanie własnego imienia; „Świat Leona” nazywa się teraz „Mój świat” | [23](https://github.com/kielich89/kolory-leona/pull/23) |
 | 33 | 24.12.2026 | Małe „ł” jak w polskiej szkole: kreska na czubku „l”, styka się z laską | [22](https://github.com/kielich89/kolory-leona/pull/22) |
 | 32 | 24.12.2026 | Dział „Polskie znaki”: ą, ę, ó, ś, ż, ń, ć, ź i sześć słów | [21](https://github.com/kielich89/kolory-leona/pull/21) |
 | 31 | 24.12.2026 | Litery krojem polskiego pisma szkolnego, wielkie i małe, słowa pisane łącznie | [20](https://github.com/kielich89/kolory-leona/pull/20) |

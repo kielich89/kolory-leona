@@ -120,7 +120,7 @@
     const s = el('<div class="screen en-screen"></div>');
     s.append(topBar('Angielski z Maxem', L.showMenu, `<button class="icon-btn en-album-btn" aria-label="Album słówek">${BOOK}</button><button class="icon-btn ear" aria-label="Powtórz">${L.IC.speaker}</button>`));
     const wrap = el('<div class="en-road scroll"><div class="en-track"><svg class="en-road-svg" aria-hidden="true"></svg></div></div>');
-    const foot = el(`<div class="en-foot"><button class="en-max-mini" aria-label="Max">${maxSVG('talk')}</button><div class="en-bubble">Let's go, Leon!</div><div class="en-unitinfo"><span></span><span class="pbar"><i></i></span></div></div>`);
+    const foot = el(`<div class="en-foot"><button class="en-max-mini" aria-label="Max">${maxSVG('talk')}</button><div class="en-bubble">Let's go, ${KID.name}!</div><div class="en-unitinfo"><span></span><span class="pbar"><i></i></span></div></div>`);
     s.append(wrap, foot);
     const track = wrap.querySelector('.en-track'), svg = wrap.querySelector('svg');
     const lv = lessons(), STEP = 150, PAD = 110;
@@ -156,14 +156,14 @@
     const u = EN_UNITS[lv[curIdx].unit];
     foot.querySelector('.en-unitinfo span').textContent = `Jednostka ${lv[curIdx].unit + 1} z ${EN_UNITS.length} · ${u.name}`;
     foot.querySelector('.pbar i').style.width = Math.round(lv.filter((x) => L.stars(x.id)).length / lv.length * 100) + '%';
-    const hi = () => say([{ en: "Let's go, Leon!" }], { force: true });
+    const hi = () => say([{ en: `Let's go, ${KID.name}!` }], { force: true });
     foot.querySelector('.en-max-mini').onclick = hi;
-    s.querySelector('.ear').onclick = () => { sfx.pick(); say([{ en: "Let's go, Leon!" }, 'Stuknij lekcję przy aucie.'], { force: true }); };
+    s.querySelector('.ear').onclick = () => { sfx.pick(); say([{ en: `Let's go, ${KID.name}!` }, 'Stuknij lekcję przy aucie.'], { force: true }); };
     s.querySelector('.en-album-btn').onclick = () => { sfx.pick(); showAlbum(); };
     showScreen(s);
     layout();
     wrap.scrollLeft = Math.max(0, PAD + curIdx * STEP - wrap.clientWidth / 2);
-    setTimeout(() => { if (s.isConnected) say([{ en: "Let's go, Leon!" }]); }, 300);
+    setTimeout(() => { if (s.isConnected) say([{ en: `Let's go, ${KID.name}!` }]); }, 300);
   }
   /* ekran pokazujemy tak jak inne ekrany gry: przez showLevels → tu, a wygląd (skórka) ustawia show() w app.js */
   let showScreen = null;
@@ -346,8 +346,8 @@
       situation(st) {
         tries = 0;
         const S = {
-          arrive: { pl: 'Max przychodzi do Ciebie. Co powiesz?', good: 'hello', bad: 'bye', reply: 'Hello, Leon!' },
-          leave: { pl: 'Max idzie już do domu. Co powiesz?', good: 'bye', bad: 'hello', reply: 'Bye, Leon! See you!' },
+          arrive: { pl: 'Max przychodzi do Ciebie. Co powiesz?', good: 'hello', bad: 'bye', reply: `Hello, ${KID.name}!` },
+          leave: { pl: 'Max idzie już do domu. Co powiesz?', good: 'bye', bad: 'hello', reply: `Bye, ${KID.name}! See you!` },
           gift: { pl: 'Max daje Ci prezent. Co powiesz?', good: 'thanks', bad: 'bye', reply: "You're welcome!" },
           like: { pl: 'Max pyta, czy lubisz auta.', good: null, en: 'Do you like cars?' }
         }[st.s];
@@ -434,7 +434,7 @@
         const check = () => {
           clearTimeout(timer);
           timer = after(() => {
-            if (inG === n) { grade(id, firstTry); ok(garage, `${cap(W(id).en)} cars! Thank you, Leon!`); return; }
+            if (inG === n) { grade(id, firstTry); ok(garage, `${cap(W(id).en)} cars! Thank you, ${KID.name}!`); return; }
             if (inG > n) { mistakes++; tries++; firstTry = false; mood('think'); if (tries >= 3) { hint = true; talk([`Max prosi o ${W(id).pl}. Oddaj kilka aut.`, { en: `${cap(W(id).en)} cars, please.` }]); } else talk([{ en: `Hmm, ${W('n' + Math.min(10, inG)).en}? ${cap(W(id).en)} cars, please.` }]); }
           }, 900);
         };
@@ -508,7 +508,7 @@
         extra.append(row);
       }
       const praise = jump ? `Te słowa już znasz! Cała jednostka ${u.name} jest otwarta.` : mistakes >= 3 ? pick(PRAISE.persist) : pick(PRAISE.english);
-      L.finish('english', idx, { kind: 'english', bonus: !hint, mistakes, text: 'Great job, Leon!', sayParts: [{ en: 'Great job, Leon!' }, praise], extra });
+      L.finish('english', idx, { kind: 'english', bonus: !hint, mistakes, text: `Great job, ${KID.name}!`, sayParts: [{ en: `Great job, ${KID.name}!` }, praise], extra });
       const winBox = document.querySelector('.overlay .win'); if (winBox) winBox.prepend(el(`<div class="en-win-max">${maxSVG('happy')}</div>`));
     }
     after(next, 50);
@@ -518,7 +518,7 @@
   L.panel((sec, choice) => {
     const s = sec('Angielski z Maxem');
     choice(s, 'Lektor w innych trybach', [['pl', 'Polski'], ['kurs', 'Słowa z kursu (zalecane)']], () => L.settings.enVoice, (v) => { L.settings.enVoice = v; });
-    s.append(el('<div class="prow"><div class="pnote">„Słowa z kursu”: w malowaniu i mozaice Max mówi po angielsku tylko te nazwy kolorów i liczby, które Leon już poznał. Reszta zostaje po polsku.</div></div>'));
+    s.append(el(`<div class="prow"><div class="pnote">„Słowa z kursu”: w malowaniu i mozaice Max mówi po angielsku tylko te nazwy kolorów i liczby, które ${KID.name} już zna. Reszta zostaje po polsku.</div></div>`));
     choice(s, 'Lekcje angielskiego', [[false, 'Po kolei'], [true, 'Wszystkie otwarte']], () => !!L.settings.enAll, (v) => { L.settings.enAll = v; });
     // głos Maxa
     const vs = L.voicesEn(), vr = el('<div class="prow"><div class="plabel">Głos Maxa</div><div class="pbtns wrap"></div></div>'); s.append(vr);
@@ -526,10 +526,10 @@
     if (!vs.length) vr.append(el('<div class="pnote">Brak angielskiego głosu na tym urządzeniu. Na iPadzie: Ustawienia → Dostępność → Treść mówiona → Głosy → Angielski (USA) → Samantha. Na Androidzie: Ustawienia → Zamiana tekstu na mowę.</div>'));
     vs.filter((v) => (v.lang || '').replace('_', '-').toLowerCase() === 'en-us').slice(0, 6).forEach((v) => {
       const b = el('<button class="pill-btn"></button>'); b.textContent = v.name; b.classList.toggle('on', cur && cur.name === v.name);
-      b.onclick = () => { L.settings.enVoiceName = v.name; L.saveSettings(); vr.querySelectorAll('.pill-btn').forEach((x) => x.classList.toggle('on', x === b)); say([{ en: 'Hello, Leon!' }], { force: true }); };
+      b.onclick = () => { L.settings.enVoiceName = v.name; L.saveSettings(); vr.querySelectorAll('.pill-btn').forEach((x) => x.classList.toggle('on', x === b)); say([{ en: `Hello, ${KID.name}!` }], { force: true }); };
       vr.querySelector('.pbtns').append(b);
     });
-    const test = el('<button class="pill-btn">Posłuchaj: Hello, Leon!</button>'); test.onclick = () => say([{ en: 'Hello, Leon!' }], { force: true }); vr.querySelector('.pbtns').append(test);
+    const test = el(`<button class="pill-btn">Posłuchaj: Hello, ${KID.name}!</button>`); test.onclick = () => say([{ en: `Hello, ${KID.name}!` }], { force: true }); vr.querySelector('.pbtns').append(test);
     // poznane słowa
     const ids = Object.keys(ST.w).filter((id) => EN_WORDS[id]);
     const tbl = el(`<table class="ptable en-ptable"><tr><th></th><th>Słowo</th><th>Po polsku</th><th>Stan</th></tr></table>`);
@@ -544,7 +544,7 @@
     if (ids.length) { const sc = el('<div class="en-pwords"></div>'); sc.append(tbl); s.append(sc); }
     // zróbcie razem
     const open = EN_UNITS.filter((u) => L.stars(`en-${u.id}-4`) > 0 || L.stars(`en-${u.id}-1`) > 0);
-    const tr = el('<div class="prow"><div class="plabel">Zróbcie razem (tu Leon mówi na głos, bez mikrofonu)</div></div>'); s.append(tr);
+    const tr = el(`<div class="prow"><div class="plabel">Zróbcie razem (tu ${KID.name} mówi na głos, bez mikrofonu)</div></div>`); s.append(tr);
     if (!open.length) s.append(el('<div class="prow"><div class="pnote">Pierwsza karta pojawi się po pierwszej lekcji angielskiego.</div></div>'));
     const cards = el('<div class="en-together"></div>');
     open.forEach((u) => { const t = EN_TOGETHER[u.id]; const c = el('<div class="en-tcard"><b></b><span></span></div>'); c.querySelector('b').textContent = `${u.name} · ${t[0]}`; c.querySelector('span').textContent = t[1]; cards.append(c); });
