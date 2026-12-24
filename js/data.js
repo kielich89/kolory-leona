@@ -666,4 +666,5 @@ LEVELS.count = [
   { id: 'l-ser', name: 'Podziel po równo', topic: 'Karmienie', board: 'feed', step: 5, ask: ['share'], max: 10,
     feed: { a: Ws('myszka, kotek'), food: WID('ser'), who: 'zwierzak', whoDat: 'zwierzakom', gen: 'kawałków sera', acc: 'kawałek sera', pl: 'kawałki sera' } },
   { id: 'l-liscie20', name: 'Liście do 20', topic: 'Karmienie', board: 'feed', step: 6, ask: ['more', 'less', 'equal'], max: 20, big: true }
-].map((l) => Object.assign({ theme: 'warsztat' }, l));
+/* diff: 1 = 3–4 lata, 2 = 5–6 lat, 3 = 7 lat i więcej; odejmowanie Leon już zna */
+].map((l) => Object.assign({ theme: 'warsztat', diff: l.board === 'minus' ? 2 : Math.ceil(l.step / 2) }, l));

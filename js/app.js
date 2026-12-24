@@ -258,8 +258,9 @@
      Dlatego zdania lektora są nagrane wcześniej w jednym pliku: spis mówi, gdzie w nim leży każde zdanie. Brakujące zdanie czyta głos urządzenia. */
   const recorded = (() => {
     const CACHE = 'leon-glos'; // osobna pamięć: nowa wersja gry nie pobiera głosu od nowa (sw.js jej nie kasuje)
-    let index = null, pack = null, loading = null, src = null, run = 0; const ready = new Map();
-    const wanted = () => settings.plVoice === 'nagrany' || (settings.plVoice === 'auto' && platformName() === 'ios');
+    let index = null, pack = null, loading = null, which = '', src = null, run = 0; const ready = new Map();
+    /* 'ola' albo 'tomek' (katalogi w glos/), '' = głos urządzenia */
+    const wanted = () => (settings.plVoice === 'auto' ? (platformName() === 'ios' ? 'ola' : '') : settings.plVoice === 'system' ? '' : settings.plVoice);
     const get = async (url) => {
       let c = null; try { c = window.caches ? await caches.open(CACHE) : null; } catch (e) { /* tryb prywatny */ }
       const hit = c && await c.match(url); if (hit) return hit;
@@ -268,12 +269,15 @@
       return r;
     };
     const load = () => {
-      if (loading || !wanted() || !window.fetch || location.protocol === 'file:') return loading;
+      const name = wanted();
+      if (!name || !window.fetch || location.protocol === 'file:' || (loading && which === name)) return loading;
+      which = name; index = pack = null; ready.clear();
       loading = (async () => {
-        const v = GLOS_VERSION, i = await (await get(`glos/spis.json?v=${v}`)).json(), b = await (await get(`glos/lektor.bin?v=${v}`)).arrayBuffer();
+        const v = GLOS_VERSION, i = await (await get(`glos/${name}/spis.json?v=${v}`)).json(), b = await (await get(`glos/${name}/lektor.bin?v=${v}`)).arrayBuffer();
+        if (which !== name) return; // w międzyczasie wybrano inny głos
         index = i; pack = b;
         try { const c = await caches.open(CACHE); (await c.keys()).forEach((k) => { if (!k.url.endsWith('?v=' + v)) c.delete(k); }); } catch (e) { /* nic */ }
-      })().catch(() => { loading = null; });
+      })().catch(() => { if (which === name) loading = null; });
       return loading;
     };
     /* zdania, a w porównaniach także ich połówki („Ten ma pięć,” + „a ten osiem.”), żeby nie nagrywać każdej pary liczb osobno;
@@ -1537,7 +1541,7 @@
     const s3 = sec('Ustawienia zabawy');
     choice(s3, 'Wygląd gry (można go też zmienić w menu)', Object.keys(LOOKS).map((k) => [k, LOOKS[k].name]), look, (v) => { settings.look = v; setTimeout(showParent, 0); });
     choice(s3, 'Lektor (bez niego dziecko, które nie czyta, nie usłyszy poleceń, a „Słuchaj i maluj” i angielski są nieme)', [[true, 'Włączony'], [false, 'Wyłączony']], () => settings.voice, (v) => { settings.voice = v; if (v) speak('Cześć, Leon!'); else silence(); });
-    choice(s3, 'Polski głos (nagrany pobiera się raz, potem działa bez internetu)', [['auto', 'Sam dobierz'], ['nagrany', 'Nagrany'], ['system', 'Z urządzenia']], () => settings.plVoice, (v) => { settings.plVoice = v; Promise.resolve(recorded.load()).then(() => speak('Cześć, Leon!')); });
+    choice(s3, 'Polski głos (nagrany pobiera się raz, potem działa bez internetu)', [['auto', 'Sam dobierz'], ['ola', 'Ola'], ['tomek', 'Tomek'], ['system', 'Z urządzenia']], () => settings.plVoice, (v) => { settings.plVoice = v; Promise.resolve(recorded.load()).then(() => speak('Cześć, Leon!')); });
     choice(s3, 'Długość zabawy (potem dinozaur proponuje przerwę)', [[0, 'Bez limitu'], [15, '15 min'], [20, '20 min'], [30, '30 min']], () => settings.sessionMin, (v) => { settings.sessionMin = v; });
     choice(s3, 'Kolory ze znakami (pomoc przy słabszym rozróżnianiu barw)', [[false, 'Wyłączone'], [true, 'Włączone']], () => settings.symbols, (v) => { settings.symbols = v; });
     choice(s3, 'Liczby w trybach „Cyfry i liczby” oraz „Rytmy i liczenie”', [[10, 'Do 10'], [20, 'Do 20']], () => settings.maxNum, (v) => { settings.maxNum = v; });

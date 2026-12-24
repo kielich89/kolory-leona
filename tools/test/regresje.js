@@ -191,9 +191,9 @@ const T = {
   },
   'ekrany: liczenie po pomyłce można przerwać': async (p) => {
     await store(p, { 'leon-ustawienia': { maxNum: 20 } }); const id = await p.evaluate(() => LEVELS.count.find((l) => l.board === 'feed' && l.max > 10).id);
-    await play(p, 'count', id); await wait(300); const n = await p.evaluate(() => [...document.querySelectorAll('.leaves')].map((x) => x.children.length));
-    await p.locator('.dino-btn').nth(n[0] > n[1] ? 1 : 0).click(); await wait(800); await p.locator('.dino-btn').nth(n[0] > n[1] ? 0 : 1).click(); await wait(1700);
-    need(/2 \/ 3/.test(await p.locator('.side .big-num').first().textContent()), 'trzeba czekać do końca liczenia');
+    await play(p, 'count', id); await wait(300); await p.locator('.dino-btn:not([data-good])').click(); await wait(1200);
+    await tap(p, '.stage'); await wait(500); await p.locator('.dino-btn[data-good]').click(); await wait(500);
+    need(/^\D*1 /.test(await progress(p)), 'trzeba czekać do końca liczenia: ' + await progress(p));
   },
   'ekrany: panel kawałków, liczba aut i podobne farby': async (p) => {
     await play(p, 'mosaic', await p.evaluate(() => LEVELS.mosaic[0].id)); await wait(200); need(!await p.locator('.band-nav').isVisible(), 'panel „Kawałek 1 z 1”');
@@ -204,9 +204,12 @@ const T = {
     need(await p.evaluate(() => SCHEMES['tw-1f6f7'].colors.length) === 5, 'dwa takie same brązy w sankach');
   },
   'liczenie: zgadywanie nie daje trzeciej gwiazdki, a gra i tak się kończy': async (p) => {
-    // stuka zawsze pierwszy kafelek z liczbą, bez liczenia
-    await store(p, { 'leon-ustawienia': { voice: false } }); await play(p, 'count', 'l-garaz6'); const end = Date.now() + 70000;
-    while (Date.now() < end && !await p.locator('.overlay .win').count()) { const n = await p.locator('.num-tile').count(); if (n) await p.evaluate(() => { const t = [...document.querySelectorAll('.num-tile')], b = t.find((x) => !x.dataset.good) || t[0]; b.click(); }); await wait(150); if (n) await p.evaluate(() => { const g = document.querySelector('.num-tile[data-good]'); if (g) g.click(); }); await wait(250); }
+    // dwa razy zgaduje źle, potem odpowiada dobrze
+    await store(p, { 'leon-ustawienia': { voice: false } }); await play(p, 'count', 'l-garaz6'); const end = Date.now() + 90000; let bad = 0;
+    while (Date.now() < end && !await p.locator('.overlay .win').count()) {
+      if (await p.locator('.num-tile[data-good]:not(.good)').count()) await p.evaluate((wrong) => [...document.querySelectorAll('.num-tile')].find((x) => wrong !== !!x.dataset.good).click(), bad++ < 2);
+      await wait(1100); await p.locator('.stage').click({ position: { x: 8, y: 8 } }).catch(() => {}); await wait(300);
+    }
     need(await p.locator('.overlay .win').count() === 1, 'poziom się nie kończy'); need(await p.evaluate(() => Leon.stars('l-garaz6')) === 2, 'gwiazdki: ' + await p.evaluate(() => Leon.stars('l-garaz6')));
   },
   'liczenie: szybkie stukanie auta parkuje je raz': async (p) => {
@@ -222,7 +225,7 @@ const T = {
     }
   },
   'głos: nagrany lektor mówi zamiast głosu urządzenia, a brakujące zdanie czyta urządzenie': async (p) => {
-    await store(p, { 'leon-ustawienia': { plVoice: 'nagrany' } });
+    await store(p, { 'leon-ustawienia': { plVoice: 'ola' } });
     await p.evaluate(() => { const N = AudioBufferSourceNode.prototype, st = N.start, sp = N.stop; window.__rec = []; N.start = function (...a) { if (this.buffer && this.buffer.duration > 0.2) window.__rec.push(this); return st.apply(this, a); }; N.stop = function (...a) { this.__cut = true; return sp.apply(this, a); }; });
     await p.mouse.click(5, 5); await p.waitForFunction(() => Leon.recorded.state() > 1000, null, { timeout: 15000 });
     const rec = () => p.evaluate(() => window.__rec.splice(0).map((n) => !!n.__cut)); await said(p);

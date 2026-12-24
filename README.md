@@ -65,7 +65,7 @@ Każda zmiana zapisuje się od razu, nie trzeba niczego zatwierdzać.
 | Kolory ze znakami | wyłączone, włączone | wyłączone | Na farbach, kafelkach mozaiki i na wzorach pojawiają się wzory (kropka, paski, krzyżyk, trójkąt, szachownica itp.), każdy kolor palety ma swój znak. Pomaga przy słabszym rozróżnianiu barw i uczy łączyć znak z kolorem. |
 | Wygląd gry | Zeszyt w kratkę, Kosmos, Plastelina, Klasyczny | Zeszyt w kratkę | Kolory, tło i czcionka całej gry (więcej w części „Wygląd gry”). Pierwsze trzy Leon może też wybrać sam przyciskami „Wygląd” w menu; „Klasyczny” jest tylko w panelu rodzica. |
 | Liczby w trybach „Cyfry i liczby” oraz „Rytmy i liczenie” | do 10, do 20 | do 10 | „Do 20” odsłania poziomy z liczbami powyżej 10: liczby 12, 15, 17, 20 i „12 m” w „Cyfrach i liczbach” (5 poziomów) oraz „Policz do 15”, „Tor do 15”, „Tor do 20” i „Liście do 20” w „Rytmach i liczeniu” (4 poziomy). |
-| Polski głos | Sam dobierz, Nagrany, Z urządzenia | Sam dobierz | Na iPadzie i iPhonie mówi nagrany lektor, bo Safari udostępnia grom tylko prosty, blaszany głos. Na innych urządzeniach mówi głos systemu. Nagrania (ok. 16 MB) pobierają się raz, w tle, a potem działają bez internetu. Zdanie, którego nie ma w nagraniach, czyta głos urządzenia. |
+| Polski głos | Sam dobierz, Ola, Tomek, Z urządzenia | Sam dobierz | Na iPadzie i iPhonie mówi nagrany lektor (Ola), bo Safari udostępnia grom tylko prosty, blaszany głos. Na innych urządzeniach mówi głos systemu. Nagrania (ok. 20 MB) pobierają się raz, w tle, a potem działają bez internetu. Zdanie, którego nie ma w nagraniach, czyta głos urządzenia. |
 
 **Widoczne tryby.** Przyciski z nazwami wszystkich 9 trybów; podświetlony tryb jest widoczny w menu Leona. Stuknięcie ukrywa albo przywraca tryb, np. żeby na początek zostawić tylko dwa najprostsze. Ostatniego trybu nie da się ukryć. Ukrycie trybu nie kasuje jego gwiazdek.
 
@@ -171,7 +171,7 @@ i otwórz w przeglądarce http://localhost:8000. Można też po prostu otworzyć
 - `js/swiat.js`: „Świat Leona” (garaż i dolina).
 - `js/tryby-nowe.js`: tryby Trasa po śladzie, Cyfry i liczby, Litery i słowa (ta sama mechanika śladu), Słuchaj i maluj.
 - `js/liczenie.js`: tryb „Rytmy i liczenie” (parking, wyścig, garaż, parada, karmienie).
-- `glos/`: nagrany polski lektor (`lektor.bin`: nagrania, `spis.json`: gdzie leży które zdanie). Robią go `tools/glos/zbierz.js` i `tools/glos/nagraj.py`.
+- `glos/`: nagrany polski lektor, głosy `ola` i `tomek` (`lektor.bin`: nagrania, `spis.json`: gdzie leży które zdanie). Robią go `tools/glos/zbierz.js` i `tools/glos/nagraj.py`.
 - `js/angielski-dane.js`: słowa, jednostki i lekcje kursu angielskiego.
 - `js/angielski.js`: tryb „Angielski z Maxem” (droga lekcji, ćwiczenia, album słówek, część panelu rodzica, lektor „Słowa z kursu”).
 - `sw.js`, `manifest.webmanifest`, `icons/`: działanie offline i ikona na ekranie iPada.
@@ -202,7 +202,7 @@ Czcionki są w folderze `fonts/`, więc gra działa bez internetu. Wszystkie na 
 
 ## Głos lektora
 
-Nagrany polski głos powstał w programie [Piper](https://github.com/OHF-Voice/piper1-gpl), głos **pl_PL-gosia-medium** ze zbioru [piper-voices](https://huggingface.co/rhasspy/piper-voices). Nagrania głosu, na których się uczył, są na licencji CC0; model dostrojono z amerykańskiego głosu „lessac”, którego warunki warto sprawdzić, gdyby gra miała być kiedyś sprzedawana. Sam program nie jest dołączony do gry.
+Nagrany polski głos powstał modelem [Supertonic 3](https://github.com/supertone-inc/supertonic) firmy Supertone Inc. (kod na licencji MIT, model na licencji OpenRAIL-M). Sam model nie jest dołączony do gry, są tylko gotowe nagrania.
 
 ## Wygląd gry
 
