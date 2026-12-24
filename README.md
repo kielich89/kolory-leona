@@ -21,7 +21,7 @@ Gra w kolorowanie i dopasowywanie kolorów na iPada, zrobiona dla Leona (6 lat).
 
 **Teraz sam** (w „Cyfrach i liczbach” oraz „Literach i słowach”): po śladzie droga znika i Leon pisze to samo na pustej kartce z liniami, patrząc na wzór. Gra tego nie ocenia. Kartki są w „Moich obrazkach”, w dziale „Moje pisanie”.
 
-**Świat Leona** (karta z obrazkiem w menu): pojazdy pomalowane w „Stuknij i pomaluj” albo „Maluj palcem” wjeżdżają do garażu, a dinozaury do doliny, w swoich kolorach. Po stuknięciu jadą, lecą albo tupią. Białe obrazki czekają na pomalowanie: stuknięcie otwiera malowanie. Nie ma tu punktów ani kar i nic nie znika.
+**Mój świat** (karta z obrazkiem w menu): pojazdy pomalowane w „Stuknij i pomaluj” albo „Maluj palcem” wjeżdżają do garażu, a dinozaury do doliny, w swoich kolorach. Po stuknięciu jadą, lecą albo tupią. Białe obrazki czekają na pomalowanie: stuknięcie otwiera malowanie. Nie ma tu punktów ani kar i nic nie znika.
 
 Za ukończenie poziomu są zawsze **2 gwiazdki**, a trzecia to premia trybu (np. bez podglądania, bez odrywania palca, prawie bez pomyłek). Pomyłki nie odbierają gwiazdek: po drugiej pomyłce w tym samym miejscu mruga właściwa farba, po trzeciej lektor podpowiada kolor. Pochwały mówią, co Leon zrobił dobrze („Dokładnie patrzyłeś na wzór, Leon!”).
 
@@ -177,7 +177,7 @@ i otwórz w przeglądarce http://localhost:8000. Można też po prostu otworzyć
 - `js/data.js`: kolory, własne obrazki, mozaiki i lista poziomów. Tu najłatwiej dodać nowe poziomy.
 - `js/pictures-twemoji.js`: obrazki z Twemoji, wygenerowane automatycznie (nie edytować ręcznie).
 - `js/app.js`: logika gry i pierwsze cztery tryby, panel rodzica, galeria.
-- `js/swiat.js`: „Świat Leona” (garaż i dolina).
+- `js/swiat.js`: „Mój świat” (garaż i dolina).
 - `js/tryby-nowe.js`: tryby Trasa po śladzie, Cyfry i liczby, Litery i słowa (ta sama mechanika śladu), Słuchaj i maluj, Rytmy i liczenie.
 - `js/angielski-dane.js`: słowa, jednostki i lekcje kursu angielskiego.
 - `js/angielski.js`: tryb „Angielski z Maxem” (droga lekcji, ćwiczenia, album słówek, część panelu rodzica, lektor „Słowa z kursu”).

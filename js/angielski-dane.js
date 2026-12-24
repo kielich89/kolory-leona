@@ -61,7 +61,7 @@ EN_UNITS.forEach((u) => { u.words = [].concat(...u.lessons); });
 /* Zadania do zrobienia razem z tatą: karta otwiera się po ukończeniu 4. lekcji jednostki. */
 const EN_TOGETHER = {
   hello: ['Hello! Na co dzień', `Witajcie się rano po angielsku: „Hello, ${KID.name}!” – „Hello, Dad!”. Na pożegnanie „Bye!”, a gdy coś podajesz, poczekaj na „Thank you!”.`],
-  colors: ['I spy', `Zabawa „I spy something red”: szukajcie w pokoju rzeczy w tym kolorze. Potem ${KID.name} zadaje zagadkę rodzicom.`],
+  colors: ['I spy', `Zabawa „I spy something red”: szukajcie w pokoju rzeczy w tym kolorze. Potem ${KID.name} zadaje zagadkę tacie.`],
   numbers: ['Liczymy auta', 'Na spacerze liczcie auta na parkingu po angielsku: „one, two, three…”. Ile jest czerwonych? „Two red cars!”'],
   cars: ['Co jedzie?', `Przy oknie albo nad książką pytaj: „What is it?”. ${KID.name} odpowiada: „A bus!”, „A red car!”. Potem zamiana ról.`]
 };

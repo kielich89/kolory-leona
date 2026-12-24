@@ -12,7 +12,7 @@ const KID = (() => {
   } catch (e) { /* tryb prywatny */ }
   // Gra bez imienia, ale z zapisem, była dotąd zawsze grą Leona: nic się w niej nie zmienia i strona startowa się nie pokazuje.
   const name = cleanName(s.name).trim();
-  return { ready: !!name || old, name: name || 'Leon', girl: s.girl === true, to: !name || name === 'Leon' ? 'tacie' : 'rodzicom' };
+  return { ready: !!name || old, name: name || 'Leon', girl: s.girl === true };
 })();
 const G = (m, f) => (KID.girl ? f : m);
 

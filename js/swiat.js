@@ -1,4 +1,4 @@
-/* „Świat Leona”: pomalowane pojazdy mieszkają w garażu, a dinozaury w dolinie. Bez punktów, sklepu i kar; nic stąd nie znika.
+/* „Mój świat”: pomalowane pojazdy mieszkają w garażu, a dinozaury w dolinie. Bez punktów, sklepu i kar; nic stąd nie znika.
    Obrazek trafia tu po ukończeniu w „Stuknij i pomaluj” albo „Maluj palcem”. Białe obrazki otwierają malowanie, kolorowe ożywają. */
 (() => {
   'use strict';
@@ -13,7 +13,7 @@
     plastelina: { ink: '#34204F', wait: '#8C78A6', sw: 6, sky: '#FFE27A', surf: '#FFFFFF', prim: '#6C3FD1', hl: '#FF5D8F',
       wall: '#FF9DBB', inside: '#FFF3CF', slab: '#6C3FD1', road: '#8A78B8', dash: '#FFFFFF', path: '#FFC58A', ground: '#8EDB7A', hillA: '#9BDFD0', hillB: '#B9E88F', water: '#8FBEFF', rock: '#FFB36B', lava: '#FF5D8F', leaf: '#3FB984', trunk: '#C98455', cloud: '#FFFFFF' }
   };
-  const TITLE = KID.name === 'Leon' ? 'Świat Leona' : 'Mój świat';
+  const TITLE = 'Mój świat';
   const look = () => (SK[L.settings.look] ? L.settings.look : 'zeszyt');
 
   /* Mieszkańcy: box = gdzie w obrazku naprawdę coś jest (bez pustych marginesów), move = jak się rusza,

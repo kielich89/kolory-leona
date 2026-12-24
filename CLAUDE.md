@@ -65,7 +65,7 @@ The game is a plain web app (PWA) that is added to the iPad home screen from Saf
 - In `digits` and `letters`, order: trace → "Teraz sam" (the same sign on an empty sheet with writing lines, pattern beside it) → meaning (`outro`) → win. Stars depend only on the trace. **The game never judges the free writing**; the voice asks Leon to compare it with the pattern himself. An empty sheet can be skipped ("Dalej").
 - The sheet is saved to the gallery (`solo: true`, section "Moje pisanie"), also when Leon leaves with the back arrow. The first time a level is finished, the win screen suggests writing the same with a pencil on paper.
 
-### Świat Leona (`js/swiat.js`, approved by Rafał 24 Dec 2026)
+### Mój świat (called "Świat Leona" until version 35; `js/swiat.js`, approved by Rafał 24 Dec 2026)
 
 - Two scenes, **Garaż** (14 vehicles) and **Dolina** (6 dinosaurs), opened from the picture card in the menu (`.menu-top`, beside "Graj dalej") and from the door on the win screen (`winDoor`). No points, shop or penalties; nothing ever disappears.
 - A picture counts as painted when any `tap` or `paint` level of it has stars, so older progress counts too. `leon-swiat` only remembers the scheme painted last (its colours). White pictures open painting (`play(mode, idx, { world })`, the back arrow returns to the world); painted ones move and the voice says the name. After a win the picture drives or walks in (`drive`).
@@ -75,7 +75,7 @@ The game is a plain web app (PWA) that is added to the iPad home screen from Saf
 ### Child and difficulty (start page, asked for by Rafał 24 Dec 2026)
 
 - The game is for any child now. `showSetup()` in `app.js` opens on the first run and after "Wyczyść wszystko i zacznij od nowa" (`resetAll()`), and from the parent panel (`showSetup(true)`). It asks for the name, the grammatical form ("zrobiłeś" / "zrobiłaś", always chosen, never guessed from the name) and the difficulty. One child per device, no profiles (Rafał's choice). A game with saved data but no name is Leon's: it skips the page and keeps every level.
-- **Never write "Leon" or a masculine form in a text for the player.** Use `KID.name`, `G(masculine, feminine)` and `KID.to` ("tacie" for Leon, "rodzicom" for others) from `data.js`: `` `Napisał${G('eś', 'aś')} to, ${KID.name}!` ``. Put the name after a comma, in the nominative. Texts are built once at load, so a change of name reloads the page.
+- **Never write "Leon" or a masculine form in a text for the player.** Use `KID.name` and `G(masculine, feminine)` from `data.js`: `` `Napisał${G('eś', 'aś')} to, ${KID.name}!` ``. Put the name after a comma, in the nominative. The voice always speaks about dad ("Opowiesz tacie", Rafał, 24 Dec 2026). Texts are built once at load, so a change of name reloads the page.
 - **Difficulty** 1–3 (`settings.diff`), separately for `paint`, `write` and `think` (`AREA`). `levelDiff(mode, lv)` in `data.js` says how hard a level is; an explicit `diff` on a level wins; `levelOn()` hides harder ones. Give new levels a `diff` when the rule does not fit. `big` levels depend only on "do 20". Easy also hints after the first mistake and gives more time in "z pamięci".
 - "Moje imię" in `letters` is built from the name. About 330 joined names are in the generated `js/imiona.js` (list: `tools/pismo/imiona.txt`); any other name gets its letters side by side. Look at every newly generated name.
 
@@ -103,7 +103,7 @@ Difficulty idea agreed earlier (for adding levels): easy ≈ 5 parts / 4 colours
 - `js/app.js`: screens (menu, level list, game, gallery, parent panel, day summary), the first four modes, sound (Web Audio), Polish voice (`speechSynthesis`, `pl-PL`), stars and settings in `localStorage` (`leon-postepy`, `leon-ustawienia`, `leon-sesja`, `leon-dzis`), confetti. It exposes `window.Leon` (helpers + `register(modeId, fn)`, `play`, `showMenu`) for other mode files and for tests.
 - `js/tryby-nowe.js`: the modes `trace`, `digits`, `letters`, `listen`, `count`, registered through `Leon.register`.
 - `js/angielski-dane.js`, `js/angielski.js`: the English mode (data, then engine), registered through `Leon.register`, `Leon.screen` (own level screen), `Leon.thumb` and `Leon.panel` (parent panel section).
-- `js/swiat.js`: "Świat Leona"; plugs into `app.js` through `Leon.world` (`menuCard`, `winDoor`, `painted`, `show`).
+- `js/swiat.js`: "Mój świat"; plugs into `app.js` through `Leon.world` (`menuCard`, `winDoor`, `painted`, `show`).
 - `sw.js`, `manifest.webmanifest`, `icons/`, `fonts/`: offline cache, home-screen icon, fonts of the looks.
 - `tools/` (if present): the converter that produced `pictures-twemoji.js`.
 

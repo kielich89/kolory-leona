@@ -637,7 +637,7 @@
       c.onclick = () => { sfx.pick(); play(lm.id, li); };
       s.querySelector('.modes').before(c);
     }
-    // obok „Graj dalej”: wejście do „Świata Leona”
+    // obok „Graj dalej”: wejście do „Mojego świata”
     const wc = WORLD.menuCard && WORLD.menuCard();
     if (wc) { const row = el('<div class="menu-top"></div>'), c = s.querySelector('.continue'); s.querySelector('.modes').before(row); if (c) row.append(c); row.append(wc); }
     // wybór wyglądu gry
@@ -699,7 +699,7 @@
     if (modeId === 'listen') return { say: lv.per === 2 ? 'dwa polecenia' : 'słuchaj', sound: 'głoski', mix: 'mieszanie farb', syll: 'sylaby', guess: 'zgadywanie', lab: 'odkrywanie' }[lv.kind];
     return '';
   }
-  const WORLD = {}; // „Świat Leona” (js/swiat.js): menuCard, winDoor, painted, show
+  const WORLD = {}; // „Mój świat” (js/swiat.js): menuCard, winDoor, painted, show
   let fromWorld = ''; // malowanie otwarte ze świata wraca do świata
   const SCREENS = {}, THUMBS = {}, PANEL = []; // tryby z osobnych plików: własny ekran zamiast listy, miniatura, sekcja panelu rodzica
   const listAt = {}; // tryb i temat → miejsce na liście poziomów, do którego wracamy po grze
@@ -864,10 +864,10 @@
     const add = (label, primary, fn) => { const b = el(`<button class="${primary ? 'primary' : ''}"></button>`); b.textContent = label; b.onclick = () => { o2.remove(); fn(); }; btns.append(b); };
     if (sleepy) {
       sess.nudged = Date.now(); save('leon-sesja', sess);
-      o2.querySelector('.sleepy').innerHTML = `<div class="sleepy-box">${pictureSVG(SCHEMES.stego1, { cls: 'sleepy-dino', skip: ['egg', 'eggspots'] })}<span>Dinozaur ziewa... Czas na przerwę! Pokaż ${KID.to}, co dziś zrobił${G('eś', 'aś')}.</span></div>`;
-      add(`Pokaż ${KID.to}`, true, showSummary);
+      o2.querySelector('.sleepy').innerHTML = `<div class="sleepy-box">${pictureSVG(SCHEMES.stego1, { cls: 'sleepy-dino', skip: ['egg', 'eggspots'] })}<span>Dinozaur ziewa... Czas na przerwę! Pokaż tacie, co dziś zrobił${G('eś', 'aś')}.</span></div>`;
+      add(`Pokaż tacie`, true, showSummary);
       add('Menu', false, showMenu);
-      sayEnd(`Dinozaur ziewa. Czas na przerwę! Pokaż ${KID.to}, co dziś zrobił${G('eś', 'aś')}.`);
+      sayEnd(`Dinozaur ziewa. Czas na przerwę! Pokaż tacie, co dziś zrobił${G('eś', 'aś')}.`);
     } else {
       if (o.extraBtn) add(o.extraBtn[0], false, o.extraBtn[1]);
       if (next !== undefined) add('Dalej', true, () => play(modeId, next));
@@ -891,7 +891,7 @@
     s.querySelector('#g').onclick = () => { sfx.pick(); showGallery(); };
     s.querySelector('#m').onclick = () => { sfx.pick(); showMenu(); };
     show(s);
-    speak(`Dziś ukończył${G('eś', 'aś')} ${d.levels} ${pl(d.levels, 'poziom', 'poziomy', 'poziomów')} i zdobył${G('eś', 'aś')} ${d.stars} ${pl(d.stars, 'gwiazdkę', 'gwiazdki', 'gwiazdek')}. Brawo, ${KID.name}! Opowiesz ${KID.to}, co było najfajniejsze?`);
+    speak(`Dziś ukończył${G('eś', 'aś')} ${d.levels} ${pl(d.levels, 'poziom', 'poziomy', 'poziomów')} i zdobył${G('eś', 'aś')} ${d.stars} ${pl(d.stars, 'gwiazdkę', 'gwiazdki', 'gwiazdek')}. Brawo, ${KID.name}! Opowiesz tacie, co było najfajniejsze?`);
   }
 
   const PLAYERS = {};
@@ -1359,7 +1359,7 @@
       const id = screenId;
       const end2 = (ok) => { if (id === screenId) finish('free', idx, {
         free: true, text: `Piękny obrazek, ${KID.name}!`,
-        say: ok ? `Piękny obrazek, ${KID.name}! Zapisałem go w Twoich obrazkach. Opowiesz ${KID.to}, co namalował${G('eś', 'aś')}?` : `Piękny obrazek, ${KID.name}! Opowiesz ${KID.to}, co namalował${G('eś', 'aś')}?`,
+        say: ok ? `Piękny obrazek, ${KID.name}! Zapisałem go w Twoich obrazkach. Opowiesz tacie, co namalował${G('eś', 'aś')}?` : `Piękny obrazek, ${KID.name}! Opowiesz tacie, co namalował${G('eś', 'aś')}?`,
         extraBtn: ok ? ['Moje obrazki', showGallery] : null
       }); };
       store().then(() => end2(true)).catch(() => end2(false));
@@ -1484,7 +1484,7 @@
       if (was.paint !== st.diff.paint) settings.memSec = MEM_SEC[st.diff.paint - 1];
       if (was.think !== st.diff.think) settings.maxNum = st.diff.think === 3 ? 20 : 10;
       settings.name = val(); settings.girl = st.girl; settings.diff = st.diff; saveSettings(); sfx.win();
-      if (load('leon-ustawienia', {}).name !== settings.name) { Object.assign(KID, { ready: true, name: settings.name, girl: st.girl, to: 'rodzicom' }); showMenu(); return; } // przeglądarka nic nie zapisuje: gramy bez przeładowania
+      if (load('leon-ustawienia', {}).name !== settings.name) { Object.assign(KID, { ready: true, name: settings.name, girl: st.girl }); showMenu(); return; } // przeglądarka nic nie zapisuje: gramy bez przeładowania
       setTimeout(() => location.reload(), 350);
     };
     show(s, 'czysty');
