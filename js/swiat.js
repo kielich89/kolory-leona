@@ -13,6 +13,7 @@
     plastelina: { ink: '#34204F', wait: '#8C78A6', sw: 6, sky: '#FFE27A', surf: '#FFFFFF', prim: '#6C3FD1', hl: '#FF5D8F',
       wall: '#FF9DBB', inside: '#FFF3CF', slab: '#6C3FD1', road: '#8A78B8', dash: '#FFFFFF', path: '#FFC58A', ground: '#8EDB7A', hillA: '#9BDFD0', hillB: '#B9E88F', water: '#8FBEFF', rock: '#FFB36B', lava: '#FF5D8F', leaf: '#3FB984', trunk: '#C98455', cloud: '#FFFFFF' }
   };
+  const TITLE = KID.name === 'Leon' ? 'Świat Leona' : 'Mój świat';
   const look = () => (SK[L.settings.look] ? L.settings.look : 'zeszyt');
 
   /* Mieszkańcy: box = gdzie w obrazku naprawdę coś jest (bez pustych marginesów), move = jak się rusza,
@@ -184,14 +185,14 @@
     const s = el(`<div class="screen world" style="--w-sky:${S.sky};--w-ink:${S.ink};--w-hl:${S.hl};--w-prim:${S.prim}"><div class="w-view"></div></div>`);
     const ICON = { garaz: '<path d="M3 20V10l9-6 9 6v10M7 20v-7h10v7M7 16.5h10"/>', dolina: '<path d="M3 20l6-12h6l6 12zM9 8c0-3 2-2 3-5 1 3 3 2 3 5"/>' };
     const tabs = Object.keys(PLACES).map((k) => `<button class="icon-btn w-tab${k === place ? ' cur' : ''}" data-w="${k}" aria-label="${PLACES[k].name}"${k === place ? ' aria-current="page"' : ''}>${L.svgIcon(ICON[k])}<span>${PLACES[k].name}</span></button>`).join('');
-    const bar = L.bar('Świat Leona', L.showMenu, `${tabs}<button class="icon-btn ear" aria-label="Powtórz polecenie">${IC.speaker}</button>`);
+    const bar = L.bar(TITLE, L.showMenu, `${tabs}<button class="icon-btn ear" aria-label="Powtórz polecenie">${IC.speaker}</button>`);
     s.prepend(bar);
     bar.querySelectorAll('.w-tab').forEach((b) => { b.onclick = () => { L.sfx.pick(); showWorld(b.dataset.w); }; });
     const left = () => pics.filter((k) => !paintedAs(k)).length, canPaint = MODES_IN.some(on);
     const text = () => {
       const n = left(), who = place === 'garaz' ? 'pojazdy' : 'dinozaury';
-      if (n === pics.length) return `To jest twój świat, Leon! Tu zamieszkają ${who}, które pomalujesz. Stuknij obrazek w ramce.`;
-      if (!n) return `Brawo, Leon! Wszystkie ${who} są pomalowane. Stuknij, a się poruszą.`;
+      if (n === pics.length) return `To jest twój świat, ${KID.name}! Tu zamieszkają ${who}, które pomalujesz. Stuknij obrazek w ramce.`;
+      if (!n) return `Brawo, ${KID.name}! Wszystkie ${who} są pomalowane. Stuknij, a się poruszą.`;
       return `Stuknij kolorowy obrazek, a się poruszy.${canPaint ? ' Białe czekają na twoje farby.' : ''}`;
     };
     bar.querySelector('.ear').onclick = () => { L.sfx.pick(); L.speak(text(), { force: true, rate: .9 }); };
@@ -240,7 +241,7 @@
     function settle() {
       if (!arriving) return;
       const name = PICTURES[arriving].name; arriving = ''; draw(); L.sfx.ok();
-      L.speak(left() ? `${name} jest już ${P.say}!` : `${name} jest już ${P.say}! Brawo, Leon, masz tu już wszystkich!`); if (!left()) L.confetti();
+      L.speak(left() ? `${name} jest już ${P.say}!` : `${name} jest już ${P.say}! Brawo, ${KID.name}, masz tu już wszystkich!`); if (!left()) L.confetti();
     }
     L.showNode(s, 'czysty');
     draw(); // rozmiar jest znany od razu po wstawieniu ekranu
@@ -254,7 +255,7 @@
     const as = (pic, d) => paintedAs(pic) || d;
     const g = garage(S, 1180, 820, 'wide', 0).svg, v = valley(S, 1180, 820, 'wide', 0).svg;
     const at = (pic, x, y, w) => { const [x0, y0, x1, y1] = PLACES[placeOf(pic)].items[pic].box, h = w * (y1 - y0) / (x1 - x0); return `<svg x="${x}" y="${y - h}" width="${w}" height="${h}" overflow="visible">${picture(pic, as(pic, pic === 'auto' ? 'auto1' : 'stego1'), S).replace('<svg ', `<svg width="${w}" height="${h}" `)}</svg>`; };
-    const b = el(`<button class="world-card" aria-label="Świat Leona"><svg aria-hidden="true" viewBox="640 530 1130 290" preserveAspectRatio="xMidYMax slice" style="background:${S.sky}"><svg width="1180" height="820" viewBox="0 0 1180 820">${g}</svg><svg x="1180" width="1180" height="820" viewBox="0 0 1180 820">${v}</svg>${at('auto', 900, 774, 220)}${at('stegozaur', 1330, 786, 260)}</svg><span>Świat Leona</span></button>`);
+    const b = el(`<button class="world-card" aria-label="${TITLE}"><svg aria-hidden="true" viewBox="640 530 1130 290" preserveAspectRatio="xMidYMax slice" style="background:${S.sky}"><svg width="1180" height="820" viewBox="0 0 1180 820">${g}</svg><svg x="1180" width="1180" height="820" viewBox="0 0 1180 820">${v}</svg>${at('auto', 900, 774, 220)}${at('stegozaur', 1330, 786, 260)}</svg><span>${TITLE}</span></button>`);
     b.onclick = () => { L.sfx.pick(); showWorld('garaz'); };
     return MODES_IN.some(on) ? b : null;
   }

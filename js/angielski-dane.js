@@ -60,10 +60,10 @@ EN_UNITS.forEach((u) => { u.words = [].concat(...u.lessons); });
 
 /* Zadania do zrobienia razem z tatą: karta otwiera się po ukończeniu 4. lekcji jednostki. */
 const EN_TOGETHER = {
-  hello: ['Hello! Na co dzień', 'Witajcie się rano po angielsku: „Hello, Leon!” – „Hello, Dad!”. Na pożegnanie „Bye!”, a gdy coś podajesz, poczekaj na „Thank you!”.'],
-  colors: ['I spy', 'Zabawa „I spy something red”: szukajcie w pokoju rzeczy w tym kolorze. Potem Leon zadaje zagadkę tacie.'],
+  hello: ['Hello! Na co dzień', `Witajcie się rano po angielsku: „Hello, ${KID.name}!” – „Hello, Dad!”. Na pożegnanie „Bye!”, a gdy coś podajesz, poczekaj na „Thank you!”.`],
+  colors: ['I spy', `Zabawa „I spy something red”: szukajcie w pokoju rzeczy w tym kolorze. Potem ${KID.name} zadaje zagadkę rodzicom.`],
   numbers: ['Liczymy auta', 'Na spacerze liczcie auta na parkingu po angielsku: „one, two, three…”. Ile jest czerwonych? „Two red cars!”'],
-  cars: ['Co jedzie?', 'Przy oknie albo nad książką pytaj: „What is it?”. Leon odpowiada: „A bus!”, „A red car!”. Potem zamiana ról.']
+  cars: ['Co jedzie?', `Przy oknie albo nad książką pytaj: „What is it?”. ${KID.name} odpowiada: „A bus!”, „A red car!”. Potem zamiana ról.`]
 };
 
 /* Polskie nazwy farb (colorName) → słowo z kursu, dla lektora w innych trybach („Słowa z kursu”). */
@@ -71,7 +71,7 @@ const EN_FROM_PL = { czerwony: 'red', niebieski: 'blue', żółty: 'yellow', zie
 
 MODES.push({ id: 'english', name: 'Angielski z Maxem', desc: 'Słuchaj i poznawaj angielskie słowa', color: '#1F8A5B' });
 BONUS.english = ['Gwiazdka premii: wszystko zrozumiane bez polskiej podpowiedzi!', 'Trzecia gwiazdka czeka, gdy zrozumiesz Maxa bez polskiej podpowiedzi.'];
-PRAISE.english = ['Uważnie słuchałeś Maxa, Leon!', 'Rozumiesz coraz więcej po angielsku, Leon!', 'Słuchałeś i szukałeś do końca, Leon!'];
+PRAISE.english = [`Uważnie słuchał${G('eś', 'aś')} Maxa, ${KID.name}!`, `Rozumiesz coraz więcej po angielsku, ${KID.name}!`, `Słuchał${G('eś', 'aś')} i szukał${G('eś', 'aś')} do końca, ${KID.name}!`];
 LEVELS.english = [];
 EN_UNITS.forEach((u, ui) => u.lessons.forEach((w, k) => {
   LEVELS.english.push({ id: `en-${u.id}-${k + 1}`, name: `${u.name} · lekcja ${k + 1}`, unit: ui, k, theme: 'czysty', topic: u.name });
