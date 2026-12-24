@@ -795,7 +795,7 @@ body.skin { font-family: var(--font); color: var(--ink); background: var(--bg); 
 }
 
 /* ---------- pomalowany obrazek ożywa po wygranej ---------- */
-.live { width: min(640px, 78vw); height: clamp(84px, 21vh, 190px); overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.live { width: min(640px, 78vw); min-width: 100%; height: clamp(84px, 21vh, 190px); overflow: hidden; display: flex; align-items: center; justify-content: center; }
 .live-in { height: 86%; display: flex; justify-content: center; transform-origin: 50% 100%; animation: 2.4s ease-in-out .7s 3 both; }
 .live-in svg { height: 100%; width: auto; max-width: 70vw; display: block; }
 .live-left .live-in { animation-name: live-left; animation-iteration-count: 2; }
