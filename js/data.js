@@ -311,8 +311,7 @@ const BONUS = {
 /* ---------- Trasa po śladzie: drogi w układzie 1000 × 600 ---------- */
 /* Przesuwa i skaluje ścieżkę zapisaną samymi współrzędnymi bezwzględnymi (M, L, Q, C). */
 const TPATH = (d, dx, dy, s) => d.replace(/(-?\d+(?:\.\d+)?)[ ,](-?\d+(?:\.\d+)?)/g, (m, x, y) => `${Math.round(+x * s + dx)} ${Math.round(+y * s + dy)}`);
-/* Cyfry i litery w polu 300 × 400 (małe litery: od y=170, ogonek g do 490).
-   Kolejność i kierunek kresek jak w szkole. */
+/* Cyfry w polu 300 × 400. Kolejność i kierunek kresek jak w szkole. Litery i wyrazy są w js/pismo.js. */
 const GLYPHS = {
   '0': ['M165 10 C60 10 20 110 20 200 C20 300 70 390 150 390 C230 390 280 300 280 200 C280 110 240 10 165 10'],
   '1': ['M70 110 L210 10 L210 390'],
@@ -323,39 +322,29 @@ const GLYPHS = {
   '6': ['M240 40 C200 10 160 5 130 10 C50 25 25 140 25 240 C25 340 80 392 150 392 C230 392 275 340 275 285 C275 220 225 180 155 180 C90 180 35 220 28 270'],
   '7': ['M30 15 L270 15 L110 390'],
   '8': ['M240 70 C230 20 180 10 150 10 C90 10 55 45 55 95 C55 150 110 180 150 195 C200 212 255 245 255 305 C255 365 205 392 150 392 C95 392 45 365 45 305 C45 245 100 212 150 195 C190 180 245 150 245 95 C245 85 243 77 240 70'],
-  '9': ['M255 110 C250 40 200 10 150 10 C80 10 40 55 40 110 C40 170 85 205 145 205 C205 205 255 170 255 110 C255 250 230 330 120 392'],
-  A: ['M150 10 L30 390', 'M150 10 L270 390', 'M85 250 L215 250'],
-  D: ['M60 10 L60 390', 'M60 10 C330 10 330 390 60 390'],
-  E: ['M250 10 L60 10 L60 390 L260 390', 'M60 200 L220 200'],
-  I: ['M150 10 L150 390'],
-  K: ['M60 10 L60 390', 'M250 10 L75 215 L260 390'],
-  L: ['M60 10 L60 390 L260 390'],
-  M: ['M40 390 L40 10 L150 260 L260 10 L260 390'],
-  N: ['M40 390 L40 10 L260 390 L260 10'],
-  O: ['M160 10 C60 10 15 100 15 200 C15 300 70 390 150 390 C240 390 285 300 285 200 C285 100 250 10 160 10'],
-  P: ['M60 10 L60 390', 'M60 10 C310 10 310 215 60 215'],
-  R: ['M60 10 L60 390', 'M60 10 C310 10 310 215 60 215', 'M150 215 L265 390'],
-  S: ['M255 70 C230 20 190 10 150 10 C90 10 50 45 50 100 C50 160 110 180 150 195 C200 212 255 240 255 300 C255 360 210 392 150 392 C95 392 55 370 40 330'],
-  T: ['M20 10 L280 10', 'M150 10 L150 390'],
-  U: ['M40 10 L40 260 C40 350 90 390 150 390 C210 390 260 350 260 260 L260 10'],
-  W: ['M20 10 L90 390 L150 120 L210 390 L280 10'],
-  c: ['M250 210 C220 180 190 170 160 170 C90 170 50 220 50 280 C50 345 95 390 160 390 C195 390 225 380 250 355'],
-  g: ['M245 220 C225 185 190 170 150 170 C90 170 55 215 55 270 C55 325 95 360 150 360 C205 360 245 325 245 270', 'M245 170 L245 410 C245 470 200 490 150 490 C110 490 80 475 65 455'],
-  k: ['M70 10 L70 390', 'M245 170 L85 300 L255 390'],
-  l: ['M150 10 L150 390'],
-  'ł': ['M150 10 L150 390', 'M75 260 L225 150'],
-  m: ['M45 170 L45 390', 'M45 245 C55 195 80 170 105 170 C135 170 155 195 155 245 L155 390', 'M155 245 C165 195 190 170 215 170 C245 170 265 195 265 245 L265 390'],
-  z: ['M60 170 L240 170 L60 390 L250 390']
+  '9': ['M255 110 C250 40 200 10 150 10 C80 10 40 55 40 110 C40 170 85 205 145 205 C205 205 255 170 255 110 C255 250 230 330 120 392']
 };
 /* Szerokość znaku i przesunięcie w polu 300 (wąskie znaki mają mniej miejsca). */
-const GLYPH_ADV = { I: [150, -75], l: [150, -75], 'ł': [190, -55], '1': [250, -20], ' ': [110, 0] };
-/* Napis wyśrodkowany w polu 1000 × 600: ścieżki kresek i szerokość drogi. */
+const GLYPH_ADV = { '1': [250, -20] };
+const PISMO_H = 380 / 986; // wielka litera ma tyle wysokości co cyfra
+/* Granice kresek (z punktów kontrolnych krzywych). */
+const strokeBox = (paths) => { const n = paths.join(' ').match(/-?\d+/g).map(Number), x = n.filter((v, i) => i % 2 === 0), y = n.filter((v, i) => i % 2);
+  return { x: Math.min(...x), y: Math.min(...y), w: Math.max(...x) - Math.min(...x), h: Math.max(...y) - Math.min(...y) }; };
+/* Liniatura: górna linia, linia małych liter, linia pisania, dolna linia (tylko te, które mieszczą się na kartce). */
+const ruling = (base, u) => ({ base, mid: base - 500 * u, top: base - 986 * u, low: base + 486 * u });
+/* Litera albo wyraz pismem szkolnym (klucz PISMO) na środku pola 1000 × 600. */
+function writeSchool(str) {
+  const p = PISMO[str], b = strokeBox(p), s = Math.min(0.72, 900 / b.w, 510 / b.h), dx = 500 - (b.x + b.w / 2) * s, dy = 300 - (b.y + b.h / 2) * s;
+  return { paths: p.map((d) => TPATH(d, dx, dy, s)), w: Math.round(Math.max(30, Math.min(64, s * 100))), lines: ruling(dy, s) };
+}
+/* Cyfry, a po spacji skrót jednostki pismem szkolnym; wyśrodkowane w polu 1000 × 600. */
 function writePaths(str) {
-  const ch = [...str], gap = 30, adv = (c) => (GLYPH_ADV[c] || [300, 0]);
-  const W = ch.reduce((a, c) => a + adv(c)[0], 0) + gap * (ch.length - 1), H = ch.some((c) => c === 'g') ? 490 : 400;
+  const [num, unit] = str.split(' '), ch = [...num], gap = 30, adv = (c) => (GLYPH_ADV[c] || [300, 0]), b = unit && strokeBox(PISMO[unit]);
+  const W = ch.reduce((a, c) => a + adv(c)[0], 0) + gap * (ch.length - 1) + (unit ? 110 + b.w * PISMO_H : 0), H = unit ? Math.max(400, 390 + (b.y + b.h) * PISMO_H + 10) : 400;
   const s = Math.min(1, 920 / W, 520 / H); let x = 500 - W * s / 2; const y = 300 - H * s / 2, paths = [];
-  ch.forEach((c) => { if (GLYPHS[c]) GLYPHS[c].forEach((d) => paths.push(TPATH(d, x + adv(c)[1] * s, y, s))); x += (adv(c)[0] + gap) * s; });
-  return { paths, w: s > 0.95 ? 68 : s > 0.8 ? 56 : 46, lines: [y, y + 400 * s] }; // lines: góra i dół liter (liniatura w „Teraz sam”)
+  ch.forEach((c) => { GLYPHS[c].forEach((d) => paths.push(TPATH(d, x + adv(c)[1] * s, y, s))); x += (adv(c)[0] + gap) * s; });
+  if (unit) PISMO[unit].forEach((d) => paths.push(TPATH(d, x + (80 - b.x * PISMO_H) * s, y + 390 * s, PISMO_H * s)));
+  return { paths, w: unit ? 40 : s > 0.95 ? 68 : s > 0.8 ? 56 : 46, lines: unit ? ruling(y + 390 * s, PISMO_H * s) : { base: y + 400 * s, top: y } };
 }
 const TRACES = [
   { id: 'r-autostrada', name: 'Autostrada', topic: 'Proste linie', w: 120, paths: ['M100 300 L900 300'] },
@@ -410,24 +399,36 @@ const DIGITS = [];
   say: `Napisz ${NUM_WORDS[n]} ${plForm(n, UNITS[u])}. Najpierw liczba, potem skrót.` }, writePaths(n + ' ' + u))));
 LEVELS.digits = DIGITS.map((t) => Object.assign({ theme: 'czysty', demo: true }, t));
 
-/* ---------- Litery i słowa ---------- */
+/* ---------- Litery i słowa: pismo szkolne (js/pismo.js), wielkie i małe litery ---------- */
 const LETTERS = [];
-'LEON'.split('').forEach((ch, i) => LETTERS.push(Object.assign({ id: 'r-litera-' + ch, name: 'Litera ' + ch, topic: 'Moje imię', tag: 'imię', dino: i % 2 === 1,
-  say: `Napisz ${['pierwszą', 'drugą', 'trzecią', 'czwartą'][i]} literę swojego imienia.` }, writePaths(ch))));
-LETTERS.push(Object.assign({ id: 'r-leon', name: 'LEON', topic: 'Moje imię', tag: 'imię', name2: 'Napisałeś swoje imię!', say: 'Napisz całe swoje imię: Leon.',
-  syl: ['le', 'on'], word: 'LEON' }, writePaths('LEON')));
+[['L', 'L'], ['E', 'e'], ['O', 'o'], ['N', 'n']].forEach(([id, ch], i) => LETTERS.push(Object.assign({ id: 'r-litera-' + id, name: 'Litera ' + ch, topic: 'Moje imię', tag: 'imię', dino: i % 2 === 1,
+  say: `Napisz ${['pierwszą', 'drugą', 'trzecią', 'czwartą'][i]} literę swojego imienia.` + (i ? '' : ' Imiona zaczynamy wielką literą.') }, writeSchool(ch))));
+LETTERS.push(Object.assign({ id: 'r-leon', name: 'Leon', topic: 'Moje imię', tag: 'imię', name2: 'Napisałeś swoje imię!', say: 'Napisz całe swoje imię: Leon.',
+  syl: ['Le', 'on'], word: 'Leon' }, writeSchool('Leon')));
+/* [litera, wyraz, obrazek, dla małych: która litera wyrazu (domyślnie pierwsza)]; mark = czerwona litera na podpisie */
+[['a', 'auto', 'tw-1f697'], ['o', 'ośmiornica', 'tw-1f419'], ['i', 'lis', 'tw-1f98a', 1], ['t', 'traktor', 'tw-1f69c'], ['l', 'lody', 'tw-1f366'], ['m', 'motyl', 'tw-1f98b'], ['e', 'lew', 'tw-1f981', 1],
+  ['k', 'kotek', 'tw-1f431'], ['d', 'delfin', 'tw-1f42c'], ['s', 'słoń', 'tw-1f418'], ['y', 'motyl', 'tw-1f98b', 3], ['b', 'babeczka', 'tw-1f9c1'], ['u', 'ufo', 'tw-1f6f8'], ['r', 'rakieta', 'tw-1f680'],
+  ['w', 'wiewiórka', 'tw-1f43f'], ['p', 'piesek', 'tw-1f436'], ['n', 'nosorożec', 'tw-1f98f'], ['z', 'zamek', 'tw-1f3f0'], ['j', 'jabłko', 'tw-1f34e'], ['g', 'gruszka', 'tw-1f350'], ['c', 'słońce', 'tw-1f31e', 4],
+  ['ł', 'łyżwa', 'tw-26f8'], ['f', 'delfin', 'tw-1f42c', 3], ['h', 'helikopter', 'tw-1f681']].forEach(([ch, w, pic, mark], i) => LETTERS.push(Object.assign({
+  id: 'l-mala-' + ch, name: `${ch} jak ${w}`, topic: 'Małe litery', tag: 'mała litera', pic, word: w, label: w, mark: mark || 0, dino: i % 2 === 1,
+  say: `Mała litera. Posłuchaj: ${w}. ` + (mark ? `Napisz czerwoną literę ze słowa ${w}.` : `Napisz pierwszą literę słowa ${w}.`) }, mark ? { after: `${w.charAt(0).toUpperCase()}${w.slice(1)}! Ta litera jest w środku słowa.` } : { sound: ch }, writeSchool(ch))));
 [['A', 'auto', 'tw-1f697'], ['T', 'traktor', 'tw-1f69c'], ['K', 'kotek', 'tw-1f431'], ['M', 'motyl', 'tw-1f98b'], ['S', 'słoń', 'tw-1f418'],
   ['R', 'rakieta', 'tw-1f680'], ['P', 'piesek', 'tw-1f436'], ['D', 'delfin', 'tw-1f42c'], ['N', 'nosorożec', 'tw-1f98f'],
-  ['W', 'wiewiórka', 'tw-1f43f'], ['U', 'ufo', 'tw-1f6f8']].forEach(([ch, w, pic], i) => LETTERS.push(Object.assign({
-  id: 'l-gloska-' + ch, name: ch + ' jak ' + w, topic: 'Pierwsza głoska', tag: 'głoska', pic, word: w.toUpperCase(), label: w, sound: ch.toLowerCase(), dino: i % 2 === 1,
-  say: `Posłuchaj: ${w}. Napisz pierwszą literę słowa ${w}.` }, writePaths(ch))));
-[['KOT', 'kot', 'tw-1f431', ['kot']], ['LEW', 'lew', 'tw-1f981', ['lew']], ['LIS', 'lis', 'tw-1f98a', ['lis']], ['AUTO', 'auto', 'tw-1f697', ['au', 'to']],
-  ['SOWA', 'sowa', 'tw-1f989', ['so', 'wa']], ['SMOK', 'smok', 'tw-1f409', ['smok']], ['TORT', 'tort', 'tw-1f382', ['tort']],
-  ['DINO', 'dino', 'stego1', ['di', 'no']], ['PIES', 'pies', 'tw-1f436', ['pies']], ['SER', 'ser', 'tw-1f9c0', ['ser']],
-  ['KIWI', 'kiwi', 'tw-1f95d', ['ki', 'wi']], ['ANANAS', 'ananas', 'tw-1f34d', ['a', 'na', 'nas']], ['ROWER', 'rower', 'tw-1f6b2', ['ro', 'wer']],
-  ['MEDAL', 'medal', 'tw-1f3c5', ['me', 'dal']], ['MLEKO', 'mleko', 'tw-1f95b', ['mle', 'ko']], ['KOSMOS', 'kosmos', 'tw-1fa90', ['kos', 'mos']]].forEach(([W2, w, pic, syl]) => LETTERS.push(Object.assign({
-  id: 'l-slowo-' + w, name: W2, topic: 'Słowa', tag: 'słowo', pic, word: W2, syl,
-  say: `Napisz słowo ${w}. Litera po literze, od zielonej kropki.` }, writePaths(W2))));
+  ['W', 'wiewiórka', 'tw-1f43f'], ['U', 'ufo', 'tw-1f6f8'], ['L', 'lew', 'tw-1f981'], ['O', 'ośmiornica', 'tw-1f419'], ['J', 'jabłko', 'tw-1f34e'], ['B', 'babeczka', 'tw-1f9c1'], ['Z', 'zamek', 'tw-1f3f0'],
+  ['G', 'gruszka', 'tw-1f350'], ['H', 'helikopter', 'tw-1f681'], ['Ł', 'łyżwa', 'tw-26f8']].forEach(([ch, w, pic], i) => LETTERS.push(Object.assign({
+  id: 'l-gloska-' + ch, name: `${ch} jak ${w}`, topic: 'Wielkie litery', tag: 'wielka litera', pic, word: ch + w.slice(1), label: w, mark: 0, sound: ch.toLowerCase(), dino: i % 2 === 1,
+  say: `Wielka litera. Posłuchaj: ${w}. Napisz pierwszą literę słowa ${w}.` }, writeSchool(ch))));
+/* na te litery nie ma obrazka, więc są imiona: je zawsze piszemy wielką literą */
+[['E', 'Ewa'], ['I', 'Iga'], ['F', 'Filip'], ['C', 'Celina']].forEach(([ch, w], i) => LETTERS.push(Object.assign({
+  id: 'l-gloska-' + ch, name: `${ch} jak ${w}`, topic: 'Wielkie litery', tag: 'wielka litera', word: w, label: w, mark: 0, dino: i % 2 === 1,
+  say: `Wielka litera. Posłuchaj: ${w}. Napisz pierwszą literę imienia ${w}.`, after: `${w}! Imiona piszemy wielką literą.` }, writeSchool(ch))));
+[['kot', 'tw-1f431', ['kot']], ['lew', 'tw-1f981', ['lew']], ['lis', 'tw-1f98a', ['lis']], ['auto', 'tw-1f697', ['au', 'to']],
+  ['sowa', 'tw-1f989', ['so', 'wa']], ['smok', 'tw-1f409', ['smok']], ['tort', 'tw-1f382', ['tort']],
+  ['dino', 'stego1', ['di', 'no']], ['pies', 'tw-1f436', ['pies']], ['ser', 'tw-1f9c0', ['ser']],
+  ['kiwi', 'tw-1f95d', ['ki', 'wi']], ['ananas', 'tw-1f34d', ['a', 'na', 'nas']], ['rower', 'tw-1f6b2', ['ro', 'wer']],
+  ['medal', 'tw-1f3c5', ['me', 'dal']], ['mleko', 'tw-1f95b', ['mle', 'ko']], ['kosmos', 'tw-1fa90', ['kos', 'mos']]].forEach(([w, pic, syl]) => LETTERS.push(Object.assign({
+  id: 'l-slowo-' + w, name: w, topic: 'Słowa', tag: 'słowo', pic, word: w, syl,
+  say: `Napisz słowo ${w}. Litera po literze, od zielonej kropki.` }, writeSchool(w))));
 LEVELS.letters = LETTERS.map((t) => Object.assign({ theme: 'czysty', demo: true }, t));
 
 /* ---------- Słuchaj i maluj ---------- */
