@@ -8,6 +8,13 @@ Instructions for Claude (and other AI assistants) working on this repository.
 
 The game is a plain web app (PWA) that is added to the iPad home screen from Safari ("Udostępnij → Do ekranu początkowego"). Rafał deliberately chose this over a native Xcode app: he does not want to pay for an Apple developer account and does not accept the 7-day expiry of free provisioning. Do not suggest moving to Xcode/App Store unless he asks.
 
+## Documentation (keep it current, part of every change)
+
+- `README.md` (Polish): for Rafał and other parents, plus the section **TODO**, the one list of open work. Remove an item when it is done, add what was left out.
+- `docs/historia.md`: one row per version. `docs/audyt-grudzien-2026.md`: audit, task status, **rejected ideas (check before proposing features)**. `docs/konsylium-*.md`: why the modes work the way they do; add a dated note when a decision changes.
+- This file: rules, decisions and the code map. The repository is public: no private details about the family in any file.
+- Level counts in `README.md` ("Razem … poziomów") come from `LEVELS`; recount after adding content.
+
 ## Hard rules
 
 - **No build step, no frameworks, no npm dependencies at runtime.** Vanilla HTML, CSS and JavaScript only, so the folder can be opened or hosted as is.
@@ -83,7 +90,7 @@ Every mode draws its pictures, mosaics and puzzles from these topics: **samochod
 - Shared look rules: "Graj dalej" hero in the menu (last level in `leon-ostatni`), stars as star + number, progress as dots (up to 12) or a bar instead of "5 / 9" and "45%", speaker icon on repeat buttons, white sheet behind the stage, visible keyboard focus. Text contrast ≥ 4.5:1.
 - Fonts live in `fonts/` (SIL OFL, credited in README). Fredoka was rejected because it has no Polish letters.
 
-Difficulty idea agreed earlier (for adding levels): easy ≈ 5 parts / 4 colours, medium 6–8 parts / 6 colours, hard 8–10 parts incl. small ones and similar shades, then "z pamięci", then "mistrz" (spoken description + colour mixing, not built yet).
+Difficulty idea agreed earlier (for adding levels): easy ≈ 5 parts / 4 colours, medium 6–8 parts / 6 colours, hard 8–10 parts incl. small ones and similar shades, then "z pamięci", then "mistrz" (spoken description + colour mixing; built as mode 8, `listen`).
 
 ## Code map
 
@@ -97,7 +104,7 @@ Difficulty idea agreed earlier (for adding levels): easy ≈ 5 parts / 4 colours
 - `js/angielski-dane.js`, `js/angielski.js`: the English mode (data, then engine), registered through `Leon.register`, `Leon.screen` (own level screen), `Leon.thumb` and `Leon.panel` (parent panel section).
 - `js/swiat.js`: "Świat Leona"; plugs into `app.js` through `Leon.world` (`menuCard`, `winDoor`, `painted`, `show`).
 - `sw.js`, `manifest.webmanifest`, `icons/`, `fonts/`: offline cache, home-screen icon, fonts of the looks.
-- `tools/` (if present): the converter that produced `pictures-twemoji.js`.
+- `tools/test/`: Playwright tests. `tools/pismo/`: script that generates `js/pismo.js`. `tools/twemoji/`: converter that produced `pictures-twemoji.js`.
 
 ### Picture format
 
@@ -119,4 +126,4 @@ Before shipping, check every mode at iPad size: win screen appears in each mode,
 
 ## Hosting
 
-The game is published on **GitHub Pages**. After pushing, wait about a minute, then on the iPad reload the page in Safari (or reopen the home-screen app twice) to pick up the new `VERSION`.
+The game is published on **GitHub Pages**. The site is built from `main`, so merging a pull request publishes it: merge only when Rafał asks. Changes only in docs or `tools/` need no new `VERSION`. After merging, wait about a minute, then on the iPad reload the page in Safari (or reopen the home-screen app twice) to pick up the new `VERSION`.

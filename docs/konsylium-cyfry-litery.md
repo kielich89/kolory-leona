@@ -4,7 +4,7 @@
 
 > **Status:** wdrożone razem z tym dokumentem. Konsylium jest symulowane przez AI (Claude odgrywa role specjalistów) i nie zastępuje rozmowy z prawdziwym logopedą czy nauczycielem.
 
-> **Zmiana 24 grudnia 2026:** na prośbę Rafała litery mają krój polskiego pisma szkolnego, są też małe litery, a słowa pisze się łącznie. Zasada nr 4 (tylko wielkie drukowane) już nie obowiązuje.
+> **Zmiana 24 grudnia 2026:** na prośbę Rafała litery mają krój polskiego pisma szkolnego, są też małe litery, a słowa pisze się łącznie. Zasada nr 4 (tylko wielkie drukowane) już nie obowiązuje. Doszły też polskie znaki (ą, ć, ę, ń, ó, ś, ź, ż i sześć słów), które konsylium na razie odradzało, oraz „Teraz sam”: pisanie bez śladu, bez oceniania. Tabele poniżej pokazują pierwszą wersję trybów, a aktualny opis jest w `README.md`.
 
 Rafał poprosił o wyodrębnienie z „Trasy po śladzie” dwóch nowych trybów: **cyfry, liczby i jednostki** oraz **litery, głoski i słowa**. Konsylium zaleca, żeby oba tryby korzystały z tej samej mechaniki śladu (Leon już ją zna), ale każde ćwiczenie kończyło się **znaczeniem**: cyfra zamienia się w tyle aut, ile pokazuje, litera w obrazek, a słowo jest czytane sylabami. „Trasa po śladzie” zostaje przy liniach, łukach i szlaczkach, czyli przy czystej grafomotoryce.
 
@@ -53,7 +53,7 @@ Konsylium odradza na razie: polskie znaki z ogonkami i kreskami (Ą, Ę, Ś, Ż�
 
 ## Do zrobienia później
 
-- Nagrania głosek i sylab głosem taty (syntezator nie wymawia samych głosek).
-- Kolejne litery według elementarza (I, U, W, D, B…) i małe litery drukowane.
+- Nagrania głosek głosem taty (syntezator nie wymawia samych głosek).
+- ~~Kolejne litery i małe litery~~: zrobione w wersji 31, pismem szkolnym zamiast drukowanego.
 - Zegar: pełne godziny na tarczy.
 - Dyktando obrazkowe: lektor mówi słowo, Leon wybiera pierwszą literę z trzech.
