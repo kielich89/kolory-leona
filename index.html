@@ -23,7 +23,17 @@
 <script src="js/tryby-nowe.js"></script>
 <script src="js/angielski.js"></script>
 <script>
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  // Gra startuje z pamięci urządzenia, a nowa wersja pobiera się w tle. Jeśli nikt jeszcze nie dotknął ekranu, włącza się od razu,
+  // a jeśli dziecko już gra, dopiero przy następnym otwarciu.
+  let touched = false;
+  const hadVersion = !!navigator.serviceWorker.controller;
+  addEventListener('pointerdown', () => { touched = true; }, { capture: true, once: true });
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadVersion && !touched) location.reload(); });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
+}
+// Prośba do systemu, żeby nie kasował gwiazdek i obrazków, gdy brakuje miejsca (tylko gra zainstalowana na ekranie początkowym).
+if (navigator.storage && navigator.storage.persist && (navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches)) navigator.storage.persist().catch(() => {});
 </script>
 </body>
 </html>

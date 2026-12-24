@@ -166,7 +166,7 @@ i otwórz w przeglądarce http://localhost:8000. Można też po prostu otworzyć
 - `tools/test/`: testy Playwright (przejście poziomów, rysik, myszka, przycisk „wstecz”), opis w `tools/test/README.md`.
 - `tools/twemoji/`: konwerter, który zrobił `pictures-twemoji.js`.
 
-**Ważne:** po każdej zmianie plików zwiększ numer `VERSION` w `sw.js`, żeby iPad pobrał nową wersję.
+**Ważne:** po każdej zmianie plików zwiększ numer `VERSION` w `sw.js`, żeby iPad pobrał nową wersję. Gra otwiera się z pamięci urządzenia (dlatego działa od razu, także przy słabym Wi-Fi), a nowa wersja pobiera się w tle: włącza się od razu, jeśli nikt jeszcze nie dotknął ekranu, a w innym razie przy następnym otwarciu.
 
 ## Źródła grafik
 
