@@ -2,7 +2,7 @@
 
 20 grudnia 2026 · Rafał Kieliszewski
 
-> **Status:** Rafał zatwierdził wszystkie poprawki i trzy nowe tryby. Zostały wdrożone w [PR #1](https://github.com/kielich89/kolory-leona/pull/1) 20 grudnia 2026. Nie zrobiono tylko nagrań głosu taty do zabawy w głoski: lektor używa syntezatora i słowa wzorcowego („zaczynają się jak tata”). Konsylium było symulowane przez AI i nie zastępuje konsultacji z prawdziwym specjalistą.
+> **Status:** Rafał zatwierdził wszystkie poprawki i trzy nowe tryby. Zostały wdrożone w [PR #1](https://github.com/kielich89/kolory-leona/pull/1) 20 grudnia 2026. Od tego czasu gra się zmieniła (np. cyfry i litery mają osobne tryby), a aktualny opis jest w `README.md`. Nie zrobiono tylko nagrań głosu taty do zabawy w głoski: lektor używa syntezatora i słowa wzorcowego („zaczynają się jak tata”). Konsylium było symulowane przez AI i nie zastępuje konsultacji z prawdziwym specjalistą.
 
 Konsylium zaleca 14 poprawek do obecnych czterech trybów i trzy nowe tryby: **Trasa po śladzie** (grafomotoryka przed nauką pisania), **Słuchaj i maluj** (język, słuchanie, głoski) oraz **Rytmy i liczenie** (myślenie matematyczne). Najważniejsza poprawka globalna: sprawdzić Leona pod kątem daltonizmu i dodać do palety znaki, nie tylko kolory.
 
