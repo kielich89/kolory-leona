@@ -19,6 +19,8 @@ Gra w kolorowanie i dopasowywanie kolorów na iPada, zrobiona dla Leona (6 lat).
 | **Rytmy i liczenie** | Liczenie, porównywanie i rytmy z autami i dinozaurami. | parking (licz i sortuj), parada (dokończ rytm), karmienie dinozaurów (więcej, mniej, tyle samo) | liczenie i przeliczanie, porównywanie liczebności, rytmy i ciągi, klasyfikacja według jednej i dwóch cech |
 | **Angielski z Maxem** | Ścieżka lekcji jak w Duolingo: dinozaur Max (zielony, w czerwonej czapce) mówi po angielsku (akcent amerykański), polski lektor tylko tłumaczy. Najpierw poznajesz 4 słowa, potem ich słuchasz i używasz. Bez mówienia do mikrofonu. | jednostki Hello! (dom), Colors (pracownia farb), Numbers (parking), Cars (warsztat), po 4 lekcje; poznaj, posłuchaj i wskaż, co powiesz?, pomaluj na kolor, daj Maxowi tyle aut, znajdź „the red car”; album „Moje słówka” | rozumienie ze słuchu, pierwsze słowa i zwroty (hello, thank you, kolory, liczby 1–10, pojazdy), szyk „red car”, liczba mnoga -s, powtórki rozłożone w czasie |
 
+**Świat Leona** (karta z obrazkiem w menu): pojazdy pomalowane w „Stuknij i pomaluj” albo „Maluj palcem” wjeżdżają do garażu, a dinozaury do doliny, w swoich kolorach. Po stuknięciu jadą, lecą albo tupią. Białe obrazki czekają na pomalowanie: stuknięcie otwiera malowanie. Nie ma tu punktów ani kar i nic nie znika.
+
 Za ukończenie poziomu są zawsze **2 gwiazdki**, a trzecia to premia trybu (np. bez podglądania, bez odrywania palca, prawie bez pomyłek). Pomyłki nie odbierają gwiazdek: po drugiej pomyłce w tym samym miejscu mruga właściwa farba, po trzeciej lektor podpowiada kolor. Pochwały mówią, co Leon zrobił dobrze („Dokładnie patrzyłeś na wzór, Leon!”).
 
 Polski lektor czyta polecenia i nazywa wybrane farby. Żółty przycisk z uchem na górze powtarza polecenie. Lektora można wyłączyć w panelu rodzica.
@@ -162,6 +164,7 @@ i otwórz w przeglądarce http://localhost:8000. Można też po prostu otworzyć
 - `js/data.js`: kolory, własne obrazki, mozaiki i lista poziomów. Tu najłatwiej dodać nowe poziomy.
 - `js/pictures-twemoji.js`: obrazki z Twemoji, wygenerowane automatycznie (nie edytować ręcznie).
 - `js/app.js`: logika gry i pierwsze cztery tryby, panel rodzica, galeria.
+- `js/swiat.js`: „Świat Leona” (garaż i dolina).
 - `js/tryby-nowe.js`: tryby Trasa po śladzie, Cyfry i liczby, Litery i słowa (ta sama mechanika śladu), Słuchaj i maluj, Rytmy i liczenie.
 - `js/angielski-dane.js`: słowa, jednostki i lekcje kursu angielskiego.
 - `js/angielski.js`: tryb „Angielski z Maxem” (droga lekcji, ćwiczenia, album słówek, część panelu rodzica, lektor „Słowa z kursu”).

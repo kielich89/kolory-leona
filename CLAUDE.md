@@ -60,6 +60,13 @@ The game is a plain web app (PWA) that is added to the iPad home screen from Saf
 - **Free painting:** gallery records keep `level` and `layer` (paint without lines), so "Dokończ" updates the same picture. Saving to Photos and printing are in the parent gallery only.
 - **Parent statistics** (`leon-statystyki`): time, finished and interrupted levels for 7 days, levels that needed hints. On the device only.
 
+### Świat Leona (`js/swiat.js`, approved by Rafał 24 Dec 2026)
+
+- Two scenes, **Garaż** (14 vehicles) and **Dolina** (6 dinosaurs), opened from the picture card in the menu (`.menu-top`, beside "Graj dalej") and from the door on the win screen (`winDoor`). No points, shop or penalties; nothing ever disappears.
+- A picture counts as painted when any `tap` or `paint` level of it has stars, so older progress counts too. `leon-swiat` only remembers the scheme painted last (its colours). White pictures open painting (`play(mode, idx, { world })`, the back arrow returns to the world); painted ones move and the voice says the name. After a win the picture drives or walks in (`drive`).
+- Three layouts in `garage()` / `valley()`: `wide` (tablet landscape, the approved mockup), `tall` (phone and tablet portrait: tower with 3 bays per floor) and `low` (phone landscape: two long floors). Rafał rejected phone views that cut pictures off: **every picture must be whole, at least 60 px to touch and visible without scrolling** (checked in `regresje.js`, "świat").
+- New resident: add it to `PLACES` with `box` (real bounds inside the picture) and `at` (wide layout), then check all layouts.
+
 ### Topics to visualise (decided with Rafał, Dec 2026)
 
 Every mode draws its pictures, mosaics and puzzles from these topics: **samochody, dinozaury, zwierzęta, kosmos, jedzenie, przyroda, sport** (cars, dinosaurs, animals, space, food, nature, sport). New content should fit one of them. In the code the Twemoji topics are named `Pojazdy`, `Dinozaury`, `Zwierzęta`, `Ocean`, `Kosmos`, `Przyroda`, `Jedzenie`, `Sport` (plus `Maszyny i pociągi`, `Bajki`, `Piraci i statki`). Themed content outside the paint modes: trace `ride` adventures (`TRACES`, a picture `mover` goes to a `goal`), digits `qtyPic`/`qtyForms` (count pictures instead of cars), count `pics` (picture parades) and `feed` (who eats what, with Polish case forms).
@@ -75,13 +82,14 @@ Difficulty idea agreed earlier (for adding levels): easy ≈ 5 parts / 4 colours
 
 ## Code map
 
-- `index.html`: shell, PWA meta tags, loads the scripts in order: `data.js`, `pictures-twemoji.js`, `angielski-dane.js`, `app.js`, `tryby-nowe.js`, `angielski.js`. The menu starts on `DOMContentLoaded`, after all scripts.
+- `index.html`: shell, PWA meta tags, loads the scripts in order: `data.js`, `pictures-twemoji.js`, `angielski-dane.js`, `app.js`, `tryby-nowe.js`, `angielski.js`, `swiat.js`. The menu starts on `DOMContentLoaded`, after all scripts.
 - `css/style.css`: all styles. Three looks at the end (see Looks). The classic look has four visual themes via CSS variables: `theme-warsztat` (workshop, beige), `theme-dzungla` (jungle, green), `theme-czysty` (clean, light), `theme-wyscig` (race track, dark).
 - `js/data.js`: colours `C`, hand-drawn `PICTURES` (car, race car, truck, stegosaurus, diplodocus), colour `SCHEMES`, `MOSAICS`, `LEVELS` per mode, `MODES`, `FREE_COLORS`, and the data for the newer modes: `PRAISE`, `BONUS`, `C_NA`, `C_AUTA`, `NUM_WORDS`, `MIX`, `PART_NAMES`, `GLYPHS`/`TRACES`, `WORDS`/`LISTEN`, count levels.
 - `js/pictures-twemoji.js`: **generated, do not edit by hand.** Nearly identical paints (ΔE < 10) are merged into one at start (`SAME_PAINT` in `app.js`). 108 Twemoji pictures in 11 topics converted to colourable parts, plus the code that appends them to `LEVELS` with a `topic`.
 - `js/app.js`: screens (menu, level list, game, gallery, parent panel, day summary), the first four modes, sound (Web Audio), Polish voice (`speechSynthesis`, `pl-PL`), stars and settings in `localStorage` (`leon-postepy`, `leon-ustawienia`, `leon-sesja`, `leon-dzis`), confetti. It exposes `window.Leon` (helpers + `register(modeId, fn)`, `play`, `showMenu`) for other mode files and for tests.
 - `js/tryby-nowe.js`: the modes `trace`, `digits`, `letters`, `listen`, `count`, registered through `Leon.register`.
 - `js/angielski-dane.js`, `js/angielski.js`: the English mode (data, then engine), registered through `Leon.register`, `Leon.screen` (own level screen), `Leon.thumb` and `Leon.panel` (parent panel section).
+- `js/swiat.js`: "Świat Leona"; plugs into `app.js` through `Leon.world` (`menuCard`, `winDoor`, `painted`, `show`).
 - `sw.js`, `manifest.webmanifest`, `icons/`, `fonts/`: offline cache, home-screen icon, fonts of the looks.
 - `tools/` (if present): the converter that produced `pictures-twemoji.js`.
 
