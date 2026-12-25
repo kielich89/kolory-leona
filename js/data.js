@@ -697,8 +697,8 @@ LEVELS.count = [
    Pole `diff` na poziomie ma pierwszeństwo. Poziomami `big` (liczby powyżej 10) steruje tylko ustawienie „do 20”. */
 const AREA = { mosaic: 'paint', tap: 'paint', paint: 'paint', free: 'paint', trace: 'write', digits: 'write', letters: 'write', listen: 'think', count: 'think', english: 'think' };
 function levelDiff(modeId, lv) {
+  if (lv.big) return 1; // liczby powyżej 10 odsłania samo ustawienie „do 20”, na każdym poziomie trudności
   if (lv.diff) return lv.diff;
-  if (lv.big) return 1;
   const step = (n, a, b) => (n <= a ? 1 : n <= b ? 2 : 3);
   const parts = () => PICTURES[SCHEMES[lv.scheme].pic].parts.filter((p) => !p.fixed).length;
   switch (modeId) {

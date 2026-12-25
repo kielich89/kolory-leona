@@ -9,7 +9,7 @@
 > - Dinozaur w wyścigu rusza się sam, zamiast czekać, aż dziecko przesunie oba pionki.
 > - Trudność dopasowuje się w ramach poziomu (zakres liczb). Lektor proponuje następny krok po jednym poziomie bez pomyłki, a nie po trzech rundach. Po czterech pomyłkach jest też przycisk „Łatwiejsze”.
 > - W Parkingu doszedł krok „Policz do 15”, a w Paradzie po dwa poziomy na niektórych krokach. Razem jest 35 poziomów.
-> - Trudne kroki chowają się przy łatwiejszym poziomie ze strony startowej (wersja 35).
+> - Trudne kroki chowają się przy łatwiejszym poziomie ze strony startowej (wersja 35). Kroki powyżej 10 zależą tylko od „Do 20” (wersja 38).
 > - „Świat Leona” nazywa się teraz „Mój świat”.
 
 Konsylium wybrało do przebudowy moduł **„Rytmy i liczenie”**. Dziś to krótkie quizy: Leon odpowiada, słyszy pochwałę i ekran znika. Po przebudowie ma to być pięć zabaw, w których samo liczenie porusza auta i dinozaury. Dochodzi dodawanie i odejmowanie do 10, a trudność dopasowuje się do Leona.

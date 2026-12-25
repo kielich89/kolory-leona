@@ -236,6 +236,26 @@ const T = {
     await p.evaluate(() => document.querySelectorAll('.road-area .car-btn').forEach((b) => { b.click(); b.click(); b.click(); })); await wait(900);
     need(await p.locator('.car-btn').count() === n && await p.locator('.lot .car-btn').count() === n && n > lot, 'auta: ' + n);
   },
+  'liczenie: „do 20” odsłania liczby powyżej 10 na każdym poziomie, a „Łatwiejsze” prowadzi do widocznego kroku': async (p) => {
+    const BIG = 'Policz do 15,Tor do 15,Tor do 20,Liście do 20';
+    for (const d of [1, 2, 3]) for (const n of [10, 20]) {
+      await store(p, { 'leon-ustawienia': { voice: false, maxNum: n, diff: { paint: 3, write: 3, think: d } } });
+      const on = await p.evaluate(() => LEVELS.count.filter((l) => Leon.levelOn('count', l)).map((l) => [l.name, l.big])), big = on.filter((x) => x[1]).map((x) => x[0]).join();
+      need(big === (n === 20 ? BIG : ''), `poziom ${d}, do ${n}: ${big}`); need(on.length - (n === 20 ? 4 : 0) === [10, 24, 31][d - 1], `poziom ${d}: ${on.length} poziomów`);
+    }
+    await store(p, { 'leon-ustawienia': { voice: false, maxNum: 20, diff: { paint: 1, write: 1, think: 1 } } }); await play(p, 'count', await p.evaluate(() => LEVELS.count.find((l) => l.name === 'Liście do 20').id));
+    const end = Date.now() + 90000; let bad = 0;
+    while (Date.now() < end && !await p.locator('.overlay .win').count()) {
+      if (await p.locator('.dino-btn[data-good]').count()) await p.evaluate((wrong) => [...document.querySelectorAll('.dino-btn')].find((x) => wrong !== !!x.dataset.good).click(), bad++ < 5);
+      else if (await p.locator('.big-ok').count()) {
+        const c = await p.evaluate(() => [...document.querySelectorAll('.dcol')].map((e) => e.querySelectorAll('.leaves .leaf-btn').length));
+        for (let k = Math.abs(c[0] - c[1]); k > 0; k--) await p.locator('.dino-btn').nth(c[0] < c[1] ? 0 : 1).click(); await p.locator('.big-ok').click();
+      }
+      await wait(1100); await p.locator('.stage').click({ position: { x: 8, y: 8 } }).catch(() => {}); await wait(300);
+    }
+    await p.getByRole('button', { name: 'Łatwiejsze' }).click(); await wait(300);
+    need(await p.evaluate(() => { const l = LEVELS.count.find((x) => x.id === Leon.load('leon-ostatni', {}).id); return Leon.levelOn('count', l) && l.name === 'Więcej czy mniej?'; }), '„Łatwiejsze” otwiera ukryty krok');
+  },
   'liczenie: po wyjściu z wyścigu, garażu i parady nic się nie odzywa': async (p) => {
     for (const [id, sel] of [['l-tor10', '.pick-car .choice'], ['l-garaz6', null], ['l-parada-ab', '.choice'], ['l-odjechaly', '.lot .car-btn']]) {
       await play(p, 'count', id); await wait(700); if (sel) await p.locator(sel).first().click({ force: true }); await wait(500);

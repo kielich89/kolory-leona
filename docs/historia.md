@@ -4,6 +4,7 @@ Numer i datę wersji widać w stopce menu. Najnowsza wersja jest na górze. Daty
 
 | Wersja | Data | Co się zmieniło | PR |
 |---|---|---|---|
+| 38 | 25.12.2026 | „Do 20” odsłania cztery poziomy liczenia powyżej 10 na każdym poziomie trudności, a „Łatwiejsze” zawsze prowadzi do widocznego kroku | [30](https://github.com/kielich89/kolory-leona/pull/30) |
 | 37 | 24.12.2026 | „Rytmy i liczenie” od nowa: 35 poziomów w pięciu zabawach (parking, wyścig z dinozaurem, „Co w garażu?”, parada, karmienie), z dodawaniem i odejmowaniem do 10; nagrany polski lektor na iPada i iPhone'a (Ola albo Tomek) | [25](https://github.com/kielich89/kolory-leona/pull/25) |
 | 36 | 24.12.2026 | „Głos taty”: głoski i pochwały nagrywane w panelu rodzica, tylko na urządzeniu | [26](https://github.com/kielich89/kolory-leona/pull/26) |
 | 35 | 24.12.2026 | Gra dla każdego dziecka: strona startowa z imieniem, formą („zrobiłeś” albo „zrobiłaś”) i poziomem trudności, pisanie własnego imienia; „Świat Leona” nazywa się teraz „Mój świat” | [23](https://github.com/kielich89/kolory-leona/pull/23) |

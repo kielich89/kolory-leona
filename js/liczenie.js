@@ -90,11 +90,15 @@
       if (!G.miss) G.t = Math.min(1, G.t + 0.25);
       G.miss = 0;
       if (G.ri < G.rounds) { after(G.start, ms); return; }
-      const same = (i) => LEVELS.count[i] && LEVELS.count[i].topic === lv.topic && !(LEVELS.count[i].big && L.settings.maxNum < 20);
+      const near = (d) => { // najbliższy widoczny krok tej samej zabawy: trudniejszy (1) albo łatwiejszy (-1)
+        for (let i = idx + d; LEVELS.count[i] && LEVELS.count[i].topic === lv.topic; i += d) if (L.levelOn('count', LEVELS.count[i])) return i;
+        return -1;
+      };
+      const easier = near(-1);
       const two = lv.board === 'feed' && lv.ask.includes('more'); // dwie odpowiedzi do wyboru: premia tylko bez pomyłki
       L.finishSoon(ms, 'count', idx, { kind: 'count', bonus: G.mistakes <= (two ? 0 : 1), mistakes: G.mistakes,
-        invite: lv.find === 'own' ? 'A teraz zadanie dla taty: niech zgadnie, co będzie dalej w Twojej paradzie!' : !G.mistakes && same(idx + 1) ? 'Spróbujemy czegoś trudniejszego?' : '',
-        extraBtn: G.mistakes >= 4 && same(idx - 1) ? ['Łatwiejsze', () => L.play('count', idx - 1)] : null });
+        invite: lv.find === 'own' ? 'A teraz zadanie dla taty: niech zgadnie, co będzie dalej w Twojej paradzie!' : !G.mistakes && near(1) >= 0 ? 'Spróbujemy czegoś trudniejszego?' : '',
+        extraBtn: G.mistakes >= 4 && easier >= 0 ? ['Łatwiejsze', () => L.play('count', easier)] : null });
     };
     /* pytanie „ile?”: kafelki z cyfrą i kropkami. show = pokaz po pomyłce, right = nagroda */
     G.ask = (n, lo, hi, right, wrong) => {

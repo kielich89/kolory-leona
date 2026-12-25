@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   // Wersja widoczna w stopce menu. Zmieniaj razem z VERSION w sw.js (ten sam numer; pilnuje tego tools/test/offline.js).
-  const GAME_VERSION = 37, GAME_DATE = '24.12.2026';
+  const GAME_VERSION = 38, GAME_DATE = '25.12.2026';
   const GLOS_VERSION = 1; // zmień, gdy zmienią się pliki w glos/ (tools/glos)
   const voiceKey = (t) => t.toLowerCase().replace(/[„”"()]/g, '').replace(/\s+/g, ' ').trim();
   const app = document.getElementById('app');
@@ -1672,7 +1672,7 @@
     stars: (id) => progress[id] || 0, today,
     register: (id, fn) => { PLAYERS[id] = fn; },
     screen: (id, fn) => { SCREENS[id] = fn; }, thumb: (id, fn) => { THUMBS[id] = fn; }, panel: (fn) => { PANEL.push(fn); },
-    showParent, showSetup, levelDiff, showNode: (node, theme) => show(node, theme),
+    showParent, showSetup, levelDiff, levelOn, showNode: (node, theme) => show(node, theme),
     onLeave: (fn) => { const prev = cleanup; cleanup = () => { fn(); if (prev) prev(); }; },
     stats, endGame, draft, gallery, levelName, world: WORLD, bar, svgIcon, moveSound, confetti,
     clearStars: (id) => { delete progress[id]; save('leon-postepy', progress); },
