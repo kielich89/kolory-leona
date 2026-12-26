@@ -41,7 +41,7 @@ Kropki na kaflu (od jednej do sześciu) pokazują, jak trudny jest krok. Kroków
 | **Parada** | dwa kolory → owoce, auta i dinozaury → trzy kolory → kto się pomylił? → dziury w paradzie → własna parada (zadanie dla taty: zgadnąć, co dalej) |
 | **Karmienie** | kto ma więcej? → więcej czy mniej? → tyle samo → o ile więcej? → podziel po równo → liście do 20* |
 
-\* przy trudnym poziomie liczenia i liczbach „Do 20” w panelu rodzica. Trudniejsze kroki są ukryte, gdy rodzic ustawił łatwy albo średni poziom liczenia.
+\* po włączeniu „Do 20” w panelu rodzica, na każdym poziomie trudności. Pozostałe trudniejsze kroki są ukryte, gdy rodzic ustawił łatwy albo średni poziom liczenia.
 
 - **Po pomyłce** gra liczy na głos i daje nowe liczby, więc zgadywanie się nie opłaca. Pokaz można przerwać stuknięciem.
 - **Liczby dopasowują się same:** rosną po rundach bez pomyłki, a po dwóch pomyłkach maleją po cichu.
@@ -55,9 +55,9 @@ Polski lektor czyta polecenia i nazywa wybrane farby. Żółty przycisk z uchem 
 
 - **iPad i iPhone:** mówi nagrana Ola, bo Safari udostępnia grom tylko prosty, blaszany głos. W panelu rodzica („Polski głos”) można wybrać męski głos, Tomka.
 - **Android, Windows, Chromebook:** mówi głos urządzenia. Olę i Tomka też można tam wybrać.
-- **Pobieranie:** nagrania (około 21 MB na głos) pobierają się raz, w tle, po otwarciu gry. Zanim się pobiorą, mówi głos urządzenia. Potem działają bez internetu.
+- **Pobieranie:** nagrania (około 25 MB na głos) pobierają się raz, w tle, po otwarciu gry. Zanim się pobiorą, mówi głos urządzenia. Potem działają bez internetu.
 - **Imię:** nagrane jest tylko „Leon”. Przy innym imieniu nagranie je pomija („Brawo, Zosia!” brzmi „Brawo!”). Obie formy, „zrobiłeś” i „zrobiłaś”, są nagrane.
-- **Czego nie ma w nagraniach,** to czyta głos urządzenia: podsumowanie dnia z liczbami i zdania, w których imię jest w środku polecenia („Napisz całe swoje imię: Zosia”).
+- **Czego nie ma w nagraniach,** to czyta głos urządzenia: bardzo rzadkie zdania, których jeszcze nie nagrano. Imię inne niż „Leon” jest po prostu pomijane. Nazwy kolorów i liczby poznane w kursie Max mówi po angielsku także w innych trybach. Można to wyłączyć w panelu rodzica: „Lektor w innych trybach”, wybór „Polski”.
 - **Po angielsku** mówi tylko Max, zawsze głosem urządzenia. Głoski („mmm”) mówi tylko nagrany głos taty.
 
 ### Funkcje wspólne i co rozwijają
@@ -111,7 +111,7 @@ Każda zmiana zapisuje się od razu, nie trzeba niczego zatwierdzać.
 | Polski głos | Sam dobierz, Ola, Tomek, Z urządzenia | Sam dobierz | „Sam dobierz”: na iPadzie i iPhonie nagrana Ola, na innych urządzeniach głos systemu. Po wyborze słychać próbkę, gdy tylko nagrania się pobiorą (około 21 MB na głos). Więcej w części [Lektor](#lektor). |
 | Długość zabawy | bez limitu, 15, 20, 30 min | 20 min | Po tym czasie, przy najbliższym ukończonym poziomie, zamiast „Dalej” pojawia się ziewający dinozaur: „Czas na przerwę! Pokaż tacie, co dziś zrobiłeś.” Przycisk „Pokaż tacie” otwiera podsumowanie dnia. Gra niczego nie blokuje: to łagodna propozycja, a jeśli dziecko gra dalej, dinozaur przypomni po 10 minutach. |
 | Kolory ze znakami | wyłączone, włączone | wyłączone | Na farbach, kafelkach mozaiki i na wzorach pojawiają się wzory (kropka, paski, krzyżyk, trójkąt, szachownica itp.), każdy kolor palety ma swój znak. Pomaga przy słabszym rozróżnianiu barw i uczy łączyć znak z kolorem. |
-| Liczby w trybach „Cyfry i liczby” oraz „Rytmy i liczenie” | do 10, do 20 | do 10 (przy trudnym poziomie liczenia: do 20) | „Do 20” odsłania poziomy z liczbami powyżej 10: liczby 12, 15, 17, 20, „14 rakiet” i „12 m” w „Cyfrach i liczbach” (6 poziomów) oraz „Policz do 15”, „Tor do 15”, „Tor do 20” i „Liście do 20” w „Rytmach i liczeniu” (4 poziomy, tylko przy trudnym poziomie liczenia). |
+| Liczby w trybach „Cyfry i liczby” oraz „Rytmy i liczenie” | do 10, do 20 | do 10 (przy trudnym poziomie liczenia: do 20) | „Do 20” odsłania poziomy z liczbami powyżej 10: liczby 12, 15, 17, 20, „14 rakiet” i „12 m” w „Cyfrach i liczbach” (6 poziomów) oraz „Policz do 15”, „Tor do 15”, „Tor do 20” i „Liście do 20” w „Rytmach i liczeniu” (4 poziomy). Działa na każdym poziomie trudności. |
 
 **Widoczne tryby.** Przyciski z nazwami wszystkich 10 trybów; podświetlony tryb jest widoczny w menu. Stuknięcie ukrywa albo przywraca tryb, np. żeby na początek zostawić tylko dwa najprostsze. Ostatniego trybu nie da się ukryć. Ukrycie trybu nie kasuje jego gwiazdek.
 
@@ -137,7 +137,7 @@ Pod ustawieniami jest lista poznanych słów (z przyciskiem odsłuchu, znaczenie
 **Inne:**
 
 - **Pokaż, jak trzymać rysik:** obrazek z chwytem trzema palcami. Pokazuje się sam przy pierwszym wejściu do „Maluj palcem”, tutaj można go wyświetlić jeszcze raz.
-- **Podsumowanie dnia:** ten sam ekran, który pokazuje dinozaur na koniec zabawy. Lektor czyta: „Dziś ukończyłeś 5 poziomów i zdobyłeś 12 gwiazdek. Brawo, Leon! Opowiesz tacie, co było najfajniejsze?”
+- **Podsumowanie dnia:** ten sam ekran, który pokazuje dinozaur na koniec zabawy. Lektor czyta: „Masz dziś pięć ukończonych poziomów. Masz też dwanaście gwiazdek. Brawo, Leon! Opowiesz tacie, co było najfajniejsze?”
 - **Wyczyść gwiazdki:** usuwa wszystkie zdobyte gwiazdki, także z lekcji angielskiego (po potwierdzeniu). Nie usuwa obrazków, ustawień ani poznanych angielskich słów. Pojazdy i dinozaury w „Moim świecie” znów czekają białe, bo świat pokazuje ukończone poziomy.
 - **Usuń wszystkie obrazki:** czyści galerię „Moje obrazki” (po potwierdzeniu).
 - **Obrazki: zapisz, wydrukuj, usuń:** otwiera galerię dla rodzica. Na tablecie „Zapisz lub wydrukuj” otwiera okno udostępniania (na iPadzie jest tam „Zachowaj obraz” do Zdjęć i „Drukuj”), na komputerze są osobne przyciski „Zapisz” i „Wydrukuj”. „Usuń” kasuje obrazek po potwierdzeniu. W zwykłej galerii w menu nie da się nic usunąć, więc dziecko nie skasuje obrazka przez pomyłkę.
@@ -184,7 +184,7 @@ Warto wiedzieć:
 - 108 obrazków z Twemoji w 11 tematach popularnych wśród dzieci: pojazdy, dinozaury, maszyny i pociągi, kosmos, zwierzęta, ocean, bajki, piraci i statki, przyroda, jedzenie, sport.
 - Zagadki z tematów w pozostałych trybach: przygody na trasie (rakieta na Księżyc, myszka do sera, piłka do bramki…), liczenie owoców, gwiazdek i piłek po napisaniu cyfry, słowa do pisania (pies, ser, kiwi, rower, medal, kosmos…), głoski, sylaby i „Co nie pasuje?” z obrazkami z zoo, kuchni, kosmosu i sportu, parady obrazków i karmienie zwierzaków.
 
-Razem 606 poziomów: 54 mozaiki (w tym 14 „lustrzanych”), 117 poziomów „Stuknij i pomaluj” (w tym 5 „z pamięci”), 96 poziomów „Maluj palcem” (w tym 5 „precyzja”), 113 poziomów wolnego malowania (112 obrazków i pusta kartka), 22 trasy po śladzie (10 z nich to przygody), 33 poziomy „Cyfry i liczby” (6 z nich po włączeniu „Do 20”), 82 poziomy „Litery i słowa”, 38 poziomów „Słuchaj i maluj”, 35 poziomów „Rytmy i liczenie” (4 z nich przy trudnym poziomie i „Do 20”) i 16 lekcji „Angielski z Maxem”. Wszystkie widać przy trudnym poziomie i liczbach „Do 20”; przy łatwiejszych poziomach część jest ukryta.
+Razem 606 poziomów: 54 mozaiki (w tym 14 „lustrzanych”), 117 poziomów „Stuknij i pomaluj” (w tym 5 „z pamięci”), 96 poziomów „Maluj palcem” (w tym 5 „precyzja”), 113 poziomów wolnego malowania (112 obrazków i pusta kartka), 22 trasy po śladzie (10 z nich to przygody), 33 poziomy „Cyfry i liczby” (6 z nich po włączeniu „Do 20”), 82 poziomy „Litery i słowa”, 38 poziomów „Słuchaj i maluj”, 35 poziomów „Rytmy i liczenie” (4 z nich po włączeniu „Do 20”) i 16 lekcji „Angielski z Maxem”. Wszystkie widać przy trudnym poziomie i liczbach „Do 20”; przy łatwiejszych poziomach część jest ukryta.
 
 ### Tematy do wizualizacji
 
@@ -313,8 +313,6 @@ To jedyna lista otwartych zadań. Co jest w której wersji gry, opisuje [histori
 ### Do zrobienia
 
 - [ ] „Drzewo” w zabawach w głoski jest przypisane do głoski „d”, a zaczyna się jak „dż”: zmienić albo usunąć z tych zabaw (`WORDS` w `js/data.js`).
-- [ ] Lektor: nagrać podsumowanie dnia. Zdanie z liczbami poziomów i gwiazdek czyta teraz na iPadzie głos urządzenia.
-- [ ] „Do 20” przy łatwym albo średnim poziomie liczenia nie odsłania czterech poziomów „Rytmów i liczenia” powyżej 10, bo mają też trudność 3 (`levelOn` w `js/app.js`). Zdecydować, czy ma odsłaniać.
 - [ ] Podpowiedź w panelu, gdzie pobrać głos Maxa: w nowych systemach iPada „Treść mówiona” nazywa się „Czytaj i mów” (`js/angielski.js`).
 - [ ] Opis gry w `manifest.webmanifest` mówi jeszcze „dla Leona”, a gra jest dla każdego dziecka.
 - [ ] Ciasne kafle menu na bardzo małych telefonach w poziomie.

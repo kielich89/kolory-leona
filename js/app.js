@@ -2,8 +2,8 @@
 (() => {
   'use strict';
   // Wersja widoczna w stopce menu. Zmieniaj razem z VERSION w sw.js (ten sam numer; pilnuje tego tools/test/offline.js).
-  const GAME_VERSION = 37, GAME_DATE = '24.12.2026';
-  const GLOS_VERSION = 1; // zmień, gdy zmienią się pliki w glos/ (tools/glos)
+  const GAME_VERSION = 39, GAME_DATE = '26.12.2026';
+  const GLOS_VERSION = 2; // zmień, gdy zmienią się pliki w glos/ (tools/glos)
   const voiceKey = (t) => t.toLowerCase().replace(/[„”"()]/g, '').replace(/\s+/g, ' ').trim();
   const app = document.getElementById('app');
   const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
@@ -962,6 +962,12 @@
     document.body.append(o2);
     const prev = cleanup; cleanup = () => { o2.remove(); if (prev) prev(); };
   }
+  /* Podsumowanie dnia: liczby słowami i w granicach max, żeby każde zdanie dało się nagrać (tools/glos). */
+  const daySay = {
+    maxLevels: 40, maxStars: 120,
+    levels: (n) => (!n ? 'Dziś nie ma jeszcze ukończonych poziomów.' : n > daySay.maxLevels ? 'Masz dziś bardzo dużo ukończonych poziomów.' : `Masz dziś ${numPhrase(n, ['ukończony poziom', 'ukończone poziomy', 'ukończonych poziomów'], 'jeden')}.`),
+    stars: (n) => (n > daySay.maxStars ? 'I bardzo dużo gwiazdek.' : `Masz też ${numPhrase(n, ['gwiazdkę', 'gwiazdki', 'gwiazdek'], 'jedną', true)}.`)
+  };
   /* podsumowanie dnia dla rodzica */
   function showSummary() {
     const d = dayStats();
@@ -975,7 +981,7 @@
     s.querySelector('#g').onclick = () => { sfx.pick(); showGallery(); };
     s.querySelector('#m').onclick = () => { sfx.pick(); showMenu(); };
     show(s);
-    speak(`Dziś ukończył${G('eś', 'aś')} ${d.levels} ${pl(d.levels, 'poziom', 'poziomy', 'poziomów')} i zdobył${G('eś', 'aś')} ${d.stars} ${pl(d.stars, 'gwiazdkę', 'gwiazdki', 'gwiazdek')}. Brawo, ${KID.name}! Opowiesz tacie, co było najfajniejsze?`);
+    speak(`${daySay.levels(d.levels)}${d.levels && d.stars ? ' ' + daySay.stars(d.stars) : ''}${d.levels ? ` Brawo, ${KID.name}! Opowiesz tacie, co było najfajniejsze?` : ''}`);
   }
 
   const PLAYERS = {};
@@ -1672,11 +1678,11 @@
     stars: (id) => progress[id] || 0, today,
     register: (id, fn) => { PLAYERS[id] = fn; },
     screen: (id, fn) => { SCREENS[id] = fn; }, thumb: (id, fn) => { THUMBS[id] = fn; }, panel: (fn) => { PANEL.push(fn); },
-    showParent, showSetup, levelDiff, showNode: (node, theme) => show(node, theme),
+    showParent, showSetup, levelDiff, levelOn, showNode: (node, theme) => show(node, theme),
     onLeave: (fn) => { const prev = cleanup; cleanup = () => { fn(); if (prev) prev(); }; },
     stats, endGame, draft, gallery, levelName, world: WORLD, bar, svgIcon, moveSound, confetti,
     clearStars: (id) => { delete progress[id]; save('leon-postepy', progress); },
-    recorded, voiceKey, play, showMenu, showLevels // także dla testów automatycznych
+    daySay, topicOf, recorded, voiceKey, play, showMenu, showLevels // także dla testów automatycznych
   };
   Object.assign(PLAYERS, { mosaic: playMosaic, tap: playTap, paint: playPaint, free: playFree });
 
