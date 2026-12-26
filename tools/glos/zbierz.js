@@ -16,7 +16,12 @@ const js = path.join(__dirname, '..', '..', 'js');
 const code = ['app.js', 'tryby-nowe.js', 'liczenie.js', 'swiat.js', 'angielski.js', 'data.js'].map((f) => fs.readFileSync(path.join(js, f), 'utf8')).join('\n');
 const fixedFor = (girl) => [...code.matchAll(/'([^'\\<>{}$\n]+)'|`((?:[^`$\\<>{}\n]|\$\{KID\.name\}|\$\{G\('[^']*', '[^']*'\)\})+)`/g)]
   .map((m) => m[1] || m[2].replace(/\$\{KID\.name\}/g, 'Leon').replace(/\$\{G\('([^']*)', '([^']*)'\)\}/g, girl ? '$2' : '$1'))
-  .filter((t) => /^[A-ZĄĆĘŁŃÓŚŹŻ][\p{L}\d ,.:;!?–„”-]*[.!?]$/u.test(t));
+  .map((t) => t.trim()).concat(inTemplates(girl))
+  .filter((t) => /^[A-ZĄĆĘŁŃÓŚŹŻ][\p{L}\d ,.:;!?–„”-]*[.!?]$/u.test(t) && !/Thank you|„zrobił/.test(t));
+/* całe zdania obok zmiennych, np. „Spróbuj inaczej.” w `Wyszedł ${kolor}. Spróbuj inaczej.` */
+const inTemplates = (girl) => code.replace(/\/\*[^]*?\*\//g, '').replace(/(^|\s)\/\/ .*$/gm, '').split('\n').filter((l) => l.includes('${')).flatMap((l) =>
+  l.replace(/\$\{KID\.name\}/g, 'Leon').replace(/\$\{G\('([^']*)', '([^']*)'\)\}/g, girl ? '$2' : '$1')
+    .match(/(?<=[`'}] ?|[.!?] )[A-ZĄĆĘŁŃÓŚŹŻ][\p{Ll}]+(?:[ ,:–-]+[\p{L}\d]+)+[.!?](?=[ `'$])/gu) || []);
 
 async function collect(b, girl) {
   const p = await b.newPage({ viewport: { width: 1180, height: 820 } });
@@ -32,7 +37,7 @@ async function collect(b, girl) {
     const cap = (s) => s[0].toUpperCase() + s.slice(1), and = (a) => a.length > 1 ? a.slice(0, -1).join(', ') + ' i ' + a[a.length - 1] : a[0], small = PRAISE.small;
     // ekrany i poziomy
     add('Cześć, Leon!');
-    MODES.forEach((m) => { add(m.name); LEVELS[m.id].forEach((l) => l.topic && add(l.topic)); });
+    MODES.forEach((m) => { add(m.name); LEVELS[m.id].forEach((l) => add(L.topicOf(l))); });
     ['Zeszyt w kratkę', 'Kosmos', 'Plastelina', 'Klasyczny'].forEach(add);
     for (const m of MODES) for (let i = 0; i < LEVELS[m.id].length; i++) {
       if (m.id === 'english') continue; // lekcje mają szablony niżej
@@ -46,7 +51,7 @@ async function collect(b, girl) {
       // znaczenie po napisaniu
       if (lv.syl) { add(`${lv.syl.join('... ')}... ${lv.word.toLowerCase()}!`); lv.syl.forEach(add); }
       if (lv.after) add(lv.after);
-      if (lv.sound) { const ids = Object.keys(WORDS).filter((id) => WORDS[id][1] === lv.sound && WORDS[id][0] !== lv.label && SCHEMES[id]).slice(0, 3); add(ids.length ? `${cap(lv.label)}, ${ids.map((id) => WORDS[id][0]).join(', ')}. Zaczynają się tak samo!` : `${cap(lv.label)}!`); }
+      if (lv.sound) { const ids = Object.keys(WORDS).filter((id) => WORDS[id][1] === lv.sound && WORDS[id][0].charAt(0) === lv.sound && WORDS[id][0] !== lv.label && SCHEMES[id]).slice(0, 3); add(ids.length ? `${cap(lv.label)}, ${ids.map((id) => WORDS[id][0]).join(', ')}. Zaczynają się tak samo!` : `${cap(lv.label)}!`); }
       if (lv.qty !== undefined) {
         const q = lv.qty, f = lv.qtyForms || ['auto', 'auta', 'aut'], pf = q === 1 ? f[0] : q % 10 >= 2 && q % 10 <= 4 && (q < 12 || q > 14) ? f[1] : f[2];
         if (q > 10) add(`${cap(NUM_WORDS[q])} to dziesięć i jeszcze ${NUM_WORDS[q - 10]}.`); else if (q) add(`${cap(NUM_WORDS[q])} ${pf}!`);
@@ -104,6 +109,18 @@ async function collect(b, girl) {
     [['ktoś przychodzi', 'hello'], ['ktoś wychodzi', 'bye'], ['dostajesz prezent', 'thanks']].forEach(([when, id]) => add(`Kiedy ${when}, mówimy: ${EN_WORDS[id].pl}.`));
     LEVELS.english.forEach((l) => l.name && add(l.name));
     EN_UNITS.forEach((u) => ((u.rule || {}).parts || []).forEach((x) => { if (typeof x === 'string') add(x); }));
+    // polskie tłumaczenia pod drugim stuknięciem ucha
+    en.forEach((a) => {
+      add(`Gdzie jest: ${a.pl}?`); add(`Max mówi: to jest ${a.pl}. Ma rację?`);
+      if (a.num > 1) add(`Daj mi ${a.pl} ${a.num < 5 ? 'auta' : 'aut'}, proszę.`);
+      if (a.col) { add(`Pomaluj na kolor: ${a.pl}.`); add(`Znajdź: auto, kolor ${a.pl}.`); add(`Znajdź: ciężarówkę, kolor ${a.pl}.`); }
+    });
+    // pisanie: imiona innych dzieci i zachęta do ołówka
+    ['pierwszą', 'drugą', 'trzecią', 'czwartą', 'piątą', 'szóstą', 'siódmą', 'ósmą', 'dziewiątą', 'dziesiątą', 'jedenastą', 'dwunastą', 'trzynastą', 'czternastą'].forEach((n) => add(`Napisz ${n} literę swojego imienia.`));
+    add('To Twoje imię, Leon!'); add('Puchar dla Ciebie!'); add('A teraz: napisz to samo ołówkiem na kartce!');
+    // podsumowanie dnia
+    for (let n = 0; n <= L.daySay.maxLevels + 1; n++) add(L.daySay.levels(n));
+    for (let n = 1; n <= L.daySay.maxStars + 1; n++) add(L.daySay.stars(n));
     L.countPhrases().forEach(add);
     // na zdania, tak samo jak w grze; wyliczanki sylab („ma... ma... mama!”) zostają w całości, żeby zachować rytm
     const all = {};

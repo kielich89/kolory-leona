@@ -245,7 +245,7 @@
     };
     /* Max mówi po angielsku; pl = polskie tłumaczenie pod drugim stuknięciem ucha */
     const maxSays = (en, pl, o) => { lastEn = [].concat(en).map((t) => ({ en: t })); lastPl = pl; mood('talk'); talk(lastEn, o); };
-    const replay = () => { sfx.pick(); if (!lastEn.length) { talk([lastPl], { force: true }); return; } if (lastPl && Date.now() - earAt < 5000) { earAt = 0; talk([lastPl], { force: true }); return; } earAt = Date.now(); talk(lastEn.map((p) => Object.assign({ rate: 0.75 }, p)), { force: true }); };
+    const replay = () => { sfx.pick(); if (!lastEn.length || (lastPl && Date.now() - earAt < 5000)) { earAt = 0; talk([].concat(lastPl), { force: true }); return; } earAt = Date.now(); talk(lastEn.map((p) => Object.assign({ rate: 0.75 }, p)), { force: true }); };
     maxBtn.onclick = replay;
     f.screen.querySelector('.ear').onclick = replay;
     L.onLeave(() => { finished = true; if (stopTalk) stopTalk(); });
@@ -376,7 +376,7 @@
         const board = el(`<div class="cards en-cards n${r.pics.length}"></div>`); f.stage.append(board);
         r.pics.forEach((id) => { const c = card(id); board.append(c); c.onclick = () => talk(r.parts, { force: true }); });
         const nb = nextBtn(); nb.disabled = true; f.tray.append(nb);
-        lastEn = r.parts.filter((p) => p.en); lastPl = r.parts.filter((p) => typeof p === 'string').join(' ');
+        lastEn = r.parts.filter((p) => p.en); lastPl = r.parts; // drugie stuknięcie ucha powtarza całą zasadę, z głosem Maxa
         mood('talk'); talk(r.parts, { done: () => { nb.disabled = false; nb.classList.add('ready'); } });
         after(() => { nb.disabled = false; }, 9000);
       },
@@ -435,7 +435,7 @@
           clearTimeout(timer);
           timer = after(() => {
             if (inG === n) { grade(id, firstTry); ok(garage, `${cap(W(id).en)} cars! Thank you, ${KID.name}!`); return; }
-            if (inG > n) { mistakes++; tries++; firstTry = false; mood('think'); if (tries >= 3) { hint = true; talk([`Max prosi o ${W(id).pl}. Oddaj kilka aut.`, { en: `${cap(W(id).en)} cars, please.` }]); } else talk([{ en: `Hmm, ${W('n' + Math.min(10, inG)).en}? ${cap(W(id).en)} cars, please.` }]); }
+            if (inG > n) { mistakes++; tries++; firstTry = false; mood('think'); if (tries >= 3) { hint = true; talk([`Max prosi o ${W(id).pl}. Zabierz kilka aut.`, { en: `${cap(W(id).en)} cars, please.` }]); } else talk([{ en: `Hmm, ${W('n' + Math.min(10, inG)).en}? ${cap(W(id).en)} cars, please.` }]); }
           }, 900);
         };
         cols.forEach((c) => {

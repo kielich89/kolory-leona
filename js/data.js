@@ -272,6 +272,14 @@ const C_AUTA = {
 };
 const NUM_WORDS = ['zero', 'jeden', 'dwa', 'trzy', 'cztery', 'pięć', 'sześć', 'siedem', 'osiem', 'dziewięć', 'dziesięć',
   'jedenaście', 'dwanaście', 'trzynaście', 'czternaście', 'piętnaście', 'szesnaście', 'siedemnaście', 'osiemnaście', 'dziewiętnaście', 'dwadzieścia'];
+/* liczba słowami do 199 z odmienionym rzeczownikiem: „dwa poziomy”, „dwadzieścia dwie gwiazdki” (female = rodzaj żeński, one = słowo dla jednej sztuki) */
+function numPhrase(n, forms, one, female) {
+  const TENS = ['trzydzieści', 'czterdzieści', 'pięćdziesiąt', 'sześćdziesiąt', 'siedemdziesiąt', 'osiemdziesiąt', 'dziewięćdziesiąt'];
+  if (n === 1) return `${one} ${forms[0]}`;
+  const r = n % 100, u = r % 10, w = [n >= 100 && 'sto', r > 20 ? TENS[Math.floor(r / 10) - 3] || 'dwadzieścia' : '', r > 20 ? u && NUM_WORDS[u] : r && NUM_WORDS[r]].filter(Boolean);
+  if (female && w[w.length - 1] === 'dwa') w[w.length - 1] = 'dwie';
+  return `${w.join(' ')} ${u >= 2 && u <= 4 && (r < 12 || r > 14) ? forms[1] : forms[2]}`;
+}
 
 /* Mieszanie farb: dwie farby w kubku dają nowy kolor. */
 const MIX = {
@@ -426,8 +434,8 @@ if (!PISMO[MY] && MY.length > 1 && [...MY].every((ch) => PISMO[ch])) {
   let x = 0; PISMO[MY] = [];
   [...MY].forEach((ch) => { const b = strokeBox(PISMO[ch]); PISMO[ch].forEach((d) => PISMO[MY].push(TPATH(d, x - b.x, 0, 1))); x += b.w + 110; });
 }
-if (PISMO[MY] && MY.length > 1) LETTERS.push(Object.assign({ id: MY === 'Leon' ? 'r-leon' : 'r-imie-cale-' + MY, name: MY, topic: 'Moje imię', tag: 'imię', name2: `Napisał${G('eś', 'aś')} swoje imię!`, say: `Napisz całe swoje imię: ${MY}.`, word: MY },
-  MY === 'Leon' ? { syl: ['Le', 'on'] } : { after: `${MY}! To Twoje imię.` }, writeSchool(MY)));
+if (PISMO[MY] && MY.length > 1) LETTERS.push(Object.assign({ id: MY === 'Leon' ? 'r-leon' : 'r-imie-cale-' + MY, name: MY, topic: 'Moje imię', tag: 'imię', name2: `Napisał${G('eś', 'aś')} swoje imię!`, say: `Napisz całe swoje imię, ${MY}.`, word: MY },
+  MY === 'Leon' ? { syl: ['Le', 'on'] } : { after: `To Twoje imię, ${MY}!` }, writeSchool(MY)));
 /* [litera, wyraz, obrazek, dla małych: która litera wyrazu (domyślnie pierwsza)]; mark = czerwona litera na podpisie */
 [['a', 'auto', 'tw-1f697'], ['o', 'ośmiornica', 'tw-1f419'], ['i', 'lis', 'tw-1f98a', 1], ['t', 'traktor', 'tw-1f69c'], ['l', 'lody', 'tw-1f366'], ['m', 'motyl', 'tw-1f98b'], ['e', 'lew', 'tw-1f981', 1],
   ['k', 'kotek', 'tw-1f431'], ['d', 'delfin', 'tw-1f42c'], ['s', 'słoń', 'tw-1f418'], ['y', 'motyl', 'tw-1f98b', 3], ['b', 'babeczka', 'tw-1f9c1'], ['u', 'ufo', 'tw-1f6f8'], ['r', 'rakieta', 'tw-1f680'],

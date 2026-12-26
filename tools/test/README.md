@@ -15,6 +15,7 @@ Inny adres gry podaje się w zmiennej `LEON_URL`.
 |---|---|
 | `playthrough.js` | przechodzi poziomy do ekranu wygranej, bez błędów w konsoli; także szybkie przeciąganie w mozaice i przeciąganie auta na parking |
 | `regresje.js` | błędy z [audytu](../../docs/audyt-grudzien-2026.md) i nowsze funkcje: szybkie stuknięcia, wyjście w trakcie, dwa palce naraz, ucięty głos, świat, „Teraz sam”, strona startowa, głos taty, nagrany lektor, liczenie |
+| `glos.js` | udaje iPada, stuka losowo po poziomach i ekranach i wypisuje polskie zdania, których nie ma w nagraniach lektora (`--name=Zosia --girl` sprawdza inne imię) |
 | `offline.js` | otwieranie gry przy błędzie serwera, wiszącym Wi-Fi i bez internetu oraz aktualizacja (ma własny serwer, port 8123) |
 | `pointers.js` | rysik (dłoń ignorowana, gumka na końcu rysika), myszka (tylko lewy przycisk), przycisk „wstecz” i Esc; na końcu lista `errors` ma być pusta |
 

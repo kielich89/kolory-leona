@@ -15,10 +15,10 @@ Na iPadzie i iPhonie gra odtwarza nagrane zdania (`glos/ola/`, `glos/tomek/`), b
 3. Nagraj oba głosy. Skrypt nagrywa tylko nowe zdania i usuwa te, których już nie ma na liście:
    - `python3 tools/glos/nagraj.py zdania.json katalog-modelu/ glos/ola 1`
    - `python3 tools/glos/nagraj.py zdania.json katalog-modelu/ glos/tomek 8`
-4. Zwiększ `GLOS_VERSION` oraz `GAME_VERSION` w `js/app.js` i `VERSION` w `sw.js`. Urządzenia pobiorą wtedy cały głos od nowa (około 21 MB).
-5. Sprawdź: `node tools/test/regresje.js "głos"`
+4. Zwiększ `GLOS_VERSION` oraz `GAME_VERSION` w `js/app.js` i `VERSION` w `sw.js`. Urządzenia pobiorą wtedy cały głos od nowa (około 25 MB).
+5. Sprawdź: `node tools/test/regresje.js "głos"` oraz `node tools/test/glos.js` (gra jak na iPadzie i wypisuje zdania bez nagrania)
 
-Pliku `zdania.json` nie dodawaj do repozytorium. Nagranie jednego głosu od zera (2489 zdań) trwa około 25 minut na 4 rdzeniach. Żeby nagrać wszystko od nowa, usuń najpierw katalog głosu.
+Pliku `zdania.json` nie dodawaj do repozytorium. Nagranie jednego głosu od zera (około 2800 zdań) trwa około 25 minut na 4 rdzeniach. Żeby nagrać wszystko od nowa, usuń najpierw katalog głosu.
 
 ## Skąd biorą się zdania
 
@@ -26,6 +26,7 @@ Pliku `zdania.json` nie dodawaj do repozytorium. Nagranie jednego głosu od zera
 
 - Teksty liczenia wpisuj do `S` i `FS` w `js/liczenie.js`: stamtąd trafiają na listę same.
 - Końcówki zapisuj jako `G('eś', 'aś')`, a imię po przecinku. Nagrane jest tylko „Leon”; przy innym imieniu gra pomija imię razem z przecinkiem.
+- Podsumowanie dnia składa `daySay` w `js/app.js`: do 40 poziomów i 120 gwiazdek liczby są słowami, wyżej lektor mówi „bardzo dużo”.
 - Zdanie z dowolną liczbą albo wyrazem w środku wymaga własnego szablonu w `zbierz.js`.
 
 ## Poprawianie wymowy
