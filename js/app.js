@@ -2,8 +2,8 @@
 (() => {
   'use strict';
   // Wersja widoczna w stopce menu. Zmieniaj razem z VERSION w sw.js (ten sam numer; pilnuje tego tools/test/offline.js).
-  const GAME_VERSION = 39, GAME_DATE = '26.12.2026';
-  const GLOS_VERSION = 2; // zmień, gdy zmienią się pliki w glos/ (tools/glos)
+  const GAME_VERSION = 40, GAME_DATE = '28.12.2026';
+  const GLOS_VERSION = 3; // zmień, gdy zmienią się pliki w glos/ (tools/glos)
   const voiceKey = (t) => t.toLowerCase().replace(/[„”"()]/g, '').replace(/\s+/g, ' ').trim();
   const app = document.getElementById('app');
   const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
@@ -683,14 +683,15 @@
   const levelOn = (modeId, lv) => levelDiff(modeId, lv) <= settings.diff[AREA[modeId]] && !(lv.big && settings.maxNum < 20); // liczby powyżej 10 (liczenie, cyfry) tylko przy „do 20”
   const visible = (modeId) => LEVELS[modeId].map((lv, i) => i).filter((i) => levelOn(modeId, LEVELS[modeId][i]));
 
+  const MODE_IC = { mosaic: IC.grid, tap: IC.tap, paint: IC.brush, free: IC.palette, trace: IC.road, digits: IC.digits, letters: IC.letters, listen: IC.ear, count: IC.count, english: IC.hi };
+  const modeIcon = (m) => { const c = LOOKS[look()].icons; return `<span class="mode-icon" style="background:${skinned() ? c[MODES.indexOf(m) % c.length] : m.color};color:#fff">${MODE_IC[m.id]}</span>`; };
   function showMenu() {
     const s = el(`<div class="screen menu">
       <h1 id="hello">Cześć, ${KID.name}!</h1><div class="sub">W co dziś gramy?</div>
       <div class="modes"></div>
       <div class="menu-foot"><button class="pill-btn" id="gal">${IC.gallery}<span>Moje obrazki</span></button></div>
       <div class="credits">Stworzone z miłości do Synka przez Rafał Kieliszewski<span class="version">Wersja ${GAME_VERSION} z ${GAME_DATE}</span><small>Część obrazków: Twemoji, © Twitter, Inc. i współtwórcy, licencja CC BY 4.0 · Dla rodzica: przytrzymaj napis „Cześć, ${KID.name}!” przez 3 sekundy</small></div></div>`);
-    const icons = { mosaic: IC.grid, tap: IC.tap, paint: IC.brush, free: IC.palette, trace: IC.road, digits: IC.digits, letters: IC.letters, listen: IC.ear, count: IC.count, english: IC.hi };
-    const L = LOOKS[look()], sk = skinned();
+    const sk = skinned();
     // menu mieści się na jednym ekranie: kolumny siatki zależą od liczby widocznych trybów
     const nOn = MODES.filter(modeOn).length, mg = s.querySelector('.modes');
     mg.style.setProperty('--cols-l', nOn <= 4 ? nOn : Math.ceil(nOn / 2));
@@ -699,7 +700,7 @@
     MODES.filter(modeOn).forEach((m, mi) => {
       const ids = visible(m.id), got = ids.reduce((a, i) => a + (progress[LEVELS[m.id][i].id] || 0), 0);
       const starTxt = sk ? `<span class="mode-stars mode-star-n" aria-label="Gwiazdki: ${got} z ${ids.length * 3}">${IC.star}${got}</span>` : `<span class="mode-stars">Gwiazdki: ${got} / ${ids.length * 3}</span>`;
-      const b = el(`<button class="mode-card"><span class="mode-icon" style="background:${sk ? L.icons[MODES.indexOf(m) % L.icons.length] : m.color};color:#fff">${icons[m.id]}</span>
+      const b = el(`<button class="mode-card">${modeIcon(m)}
         <span class="mode-txt"><span class="mode-name">${m.name}</span><span class="mode-desc">${m.desc}</span>
         ${m.id === 'free' ? '' : starTxt}</span></button>`);
       b.onclick = () => { sfx.pick(); showLevels(m.id); if (!SCREENS[m.id]) speak(m.name); };
@@ -987,9 +988,16 @@
   const PLAYERS = {};
   const SAY_NAME = ['mosaic', 'tap', 'paint', 'free', 'trace']; // w pozostałych trybach polecenie samo mówi, o co chodzi (a gołej litery lektor nie mówi)
   let intro = ''; // nazwa poziomu, dopowiadana przed pierwszym poleceniem
+  /* Ostatnio używany sposób malowania: w nim „Mój świat” otwiera białe obrazki; '' = dziecko jeszcze nie malowało. */
+  const PAINT_MODES = ['tap', 'paint'];
+  const lastPaint = () => { const m = load('leon-malowanie', ''); return PAINT_MODES.includes(m) ? m : ''; };
+  const before = (load('leon-ostatni', null) || {}).mode; if (!load('leon-malowanie', '')) save('leon-malowanie', PAINT_MODES.includes(before) ? before : 'zapytaj'); // raz: gra sprzed wersji 40 pamiętała tylko ostatni poziom
+  let onlyWay = ''; // poziom otwarty ze świata w jedynym możliwym trybie: to nie był wybór dziecka, więc go nie zapamiętujemy
   function play(modeId, idx, extra) {
     touchSession(); endGame();
     const lv = LEVELS[modeId][idx];
+    onlyWay = (extra && extra.only) || onlyWay === lv.id ? lv.id : '';
+    if (!onlyWay && PAINT_MODES.includes(modeId)) save('leon-malowanie', modeId);
     save('leon-ostatni', { mode: modeId, id: lv.id });
     game = { m: modeId, id: lv.id, s: 0, last: Date.now(), moves: 0, shown: false, done: false };
     fromWorld = (extra && extra.world) || '';
@@ -1680,7 +1688,7 @@
     screen: (id, fn) => { SCREENS[id] = fn; }, thumb: (id, fn) => { THUMBS[id] = fn; }, panel: (fn) => { PANEL.push(fn); },
     showParent, showSetup, levelDiff, levelOn, showNode: (node, theme) => show(node, theme),
     onLeave: (fn) => { const prev = cleanup; cleanup = () => { fn(); if (prev) prev(); }; },
-    stats, endGame, draft, gallery, levelName, world: WORLD, bar, svgIcon, moveSound, confetti,
+    stats, endGame, draft, gallery, levelName, world: WORLD, lastPaint, modeIcon, bar, svgIcon, moveSound, confetti,
     clearStars: (id) => { delete progress[id]; save('leon-postepy', progress); },
     daySay, topicOf, recorded, voiceKey, play, showMenu, showLevels // także dla testów automatycznych
   };

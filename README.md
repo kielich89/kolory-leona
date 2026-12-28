@@ -25,7 +25,7 @@ Gra na iPada: kolorowanie, pisanie, słuchanie, liczenie i angielski. Powstała 
 
 **Teraz sam** (w „Cyfrach i liczbach” oraz „Literach i słowach”): po śladzie droga znika i dziecko pisze to samo na pustej kartce z liniami, patrząc na wzór. Gra tego nie ocenia. Kartki są w „Moich obrazkach”, w dziale „Moje pisanie”.
 
-**Mój świat** (karta z obrazkiem w menu): pojazdy pomalowane w „Stuknij i pomaluj” albo „Maluj palcem” wjeżdżają do garażu, a dinozaury do doliny, w swoich kolorach. Po stuknięciu jadą, lecą albo tupią. Białe obrazki czekają na pomalowanie: stuknięcie otwiera malowanie. Nie ma tu punktów ani kar i nic nie znika.
+**Mój świat** (karta z obrazkiem w menu): pojazdy pomalowane w „Stuknij i pomaluj” albo „Maluj palcem” wjeżdżają do garażu, a dinozaury do doliny, w swoich kolorach. Po stuknięciu jadą, lecą albo tupią. Białe obrazki czekają na pomalowanie: stuknięcie otwiera malowanie w ostatnio używanym trybie („Stuknij i pomaluj” albo „Maluj palcem”), a za pierwszym razem gra pyta: „W jaki sposób chcesz malować?”. Autobus, traktor i lokomotywa mają dużo małych części, dlatego zawsze otwierają się w „Stuknij i pomaluj”. Nie ma tu punktów ani kar i nic nie znika.
 
 Za ukończenie poziomu są zawsze **2 gwiazdki** (oprócz wolnego malowania, które nie ma gwiazdek), a trzecia to premia trybu (np. bez podglądania, bez odrywania palca, prawie bez pomyłek). Pomyłki nie odbierają gwiazdek: po drugiej pomyłce w tym samym miejscu mruga właściwa farba, po trzeciej lektor podpowiada kolor (na łatwym poziomie o jedną pomyłkę wcześniej). Pochwały mówią, co dziecko zrobiło dobrze („Dokładnie patrzyłeś na wzór, Leon!”).
 
@@ -167,6 +167,7 @@ Wszystko zostaje na tym urządzeniu, w tej przeglądarce. Gra nic nie wysyła, n
 | nagrania głosu taty | IndexedDB, baza `leon-tata` |
 | ostatnio grany poziom („Graj dalej”) | `localStorage`, klucz `leon-ostatni` |
 | kolory pojazdów i dinozaurów w „Moim świecie” | `localStorage`, klucz `leon-swiat` |
+| ostatnio używany tryb malowania | `localStorage`, klucz `leon-malowanie` |
 | słowa z angielskiego i powtórki | `localStorage`, klucz `leon-angielski` |
 | nagrania lektora (Ola albo Tomek) | pamięć podręczna `leon-glos` |
 | pliki gry do pracy bez internetu | pamięć podręczna `leon-v…` z numerem wersji |

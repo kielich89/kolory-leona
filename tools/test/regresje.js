@@ -344,7 +344,7 @@ const T = {
   },
   'świat: biały obrazek otwiera malowanie i wraca do świata': async (p) => {
     await tap(p, '.world-card'); await wait(200); need(await p.locator('.w-item.hint').count() === 1 && await p.locator('.w-item').count() === 14, 'brak podpowiedzi przy pierwszej wizycie');
-    await tap(p, '[data-w="dolina"]'); await wait(200); await tap(p, '[data-pic="tw-1f996"]'); await wait(200);
+    await tap(p, '[data-w="dolina"]'); await wait(200); await tap(p, '[data-pic="tw-1f996"]'); await wait(200); await tap(p, '[data-way="tap"]'); await wait(200);
     need(await p.locator('.stage svg .part').count() > 0, 'malowanie się nie otworzyło'); await tap(p, '.bar-left .icon-btn'); await wait(200);
     need(await p.locator('[data-pic="tw-1f996"].wait').count() === 1, 'strzałka nie wraca do doliny');
     // zwykłe wejście z listy wraca na listę, nie do świata
@@ -354,6 +354,28 @@ const T = {
     const want = await p.evaluate(() => Leon.hex(SCHEMES.auto2.map.body)); need(await p.locator(`[data-pic="auto"] path[fill="${want}"]`).count() > 0, 'nie te kolory');
     // tryby malowania wyłączone przez rodzica: nie ma wejścia
     await store(p, { 'leon-ustawienia': { modesOff: ['tap', 'paint'] } }); need(await p.locator('.world-card').count() === 0, 'karta mimo wyłączonych trybów');
+  },
+  'świat: maluje w ostatnio używanym trybie, a za pierwszym razem pyta': async (p) => {
+    const open = async (place, pic) => { await p.evaluate((x) => Leon.showWorld(x), place); await wait(120); await said(p); await tap(p, `[data-pic="${pic}"]`); await wait(200); };
+    const where = () => p.evaluate(() => (document.querySelector('.w-ask') ? 'pytanie' : document.querySelector('.world') ? 'świat' : JSON.parse(localStorage.getItem('leon-ostatni')).id));
+    const is = async (want, what) => { const got = await where(); need(got === want, `${what}: jest ${got}, a miało być ${want}`); };
+    // autobus ma tylko „Stuknij i pomaluj”: otwiera się bez pytania i nie liczy się jako wybór, także po „Jeszcze raz”
+    await open('garaz', 'tw-1f68c'); await is('t-tw-1f68c', 'autobus'); await play(p, 'tap', 't-tw-1f68c'); await p.reload(); await wait(400);
+    await open('dolina', 'tw-1f996'); await is('pytanie', 'pierwsze malowanie'); await wait(6500);
+    const s = (await said(p)).map((x) => x.text); need(['W jaki sposób chcesz malować?', 'Stuknij i pomaluj', 'Maluj palcem'].every((x, i) => s[i] === x), JSON.stringify(s));
+    await p.touchscreen.tap(8, 400); await wait(150); await is('świat', 'stuknięcie obok');
+    await tap(p, '[data-pic="tw-1f996"]'); await wait(200); await tap(p, '[data-way="paint"]'); await wait(200); await is('p-tw-1f996', 'wybór palca');
+    await open('garaz', 'tw-1f693'); await is('p-tw-1f693', 'po malowaniu palcem');
+    await open('garaz', 'wyscigowka'); await is('p-race1', 'wyścigówka palcem');
+    await open('garaz', 'tw-1f68c'); await open('garaz', 'auto'); await is('p-auto1', 'po autobusie');
+    // tryb wybrany z menu; inne zabawy go nie zmieniają, a wybór przetrwa ponowne otwarcie gry
+    await play(p, 'tap', 't-stego1'); await play(p, 'mosaic', await p.evaluate(() => LEVELS.mosaic[0].id)); await p.reload(); await wait(400);
+    await open('garaz', 'tw-1f693'); await is('t-tw-1f693', 'po „Stuknij i pomaluj”');
+    // zapis sprzed wersji 40: liczy się ostatnio grany poziom
+    await p.evaluate(() => { localStorage.removeItem('leon-malowanie'); localStorage.setItem('leon-ostatni', '{"mode":"paint","id":"p-auto1"}'); }); await p.reload(); await wait(400);
+    await open('garaz', 'tw-1f693'); await is('p-tw-1f693', 'zapis ze starszej wersji'); await play(p, 'tap', 't-stego1');
+    // ostatni tryb wyłączony przez rodzica: zostaje drugi
+    await store(p, { 'leon-ustawienia': { modesOff: ['tap'] } }); await open('garaz', 'tw-1f693'); await is('p-tw-1f693', 'wyłączony tryb');
   },
   'świat: wszystko widać w całości na każdym ekranie': async (p) => {
     for (const [w, h] of [[1180, 820], [1024, 768], [1280, 800], [1024, 600], [800, 1280], [915, 412], [412, 915], [360, 640], [640, 360]]) {
