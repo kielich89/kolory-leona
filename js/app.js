@@ -991,13 +991,13 @@
   /* Ostatnio używany sposób malowania: w nim „Mój świat” otwiera białe obrazki; '' = dziecko jeszcze nie malowało. */
   const PAINT_MODES = ['tap', 'paint'];
   const lastPaint = () => { const m = load('leon-malowanie', ''); return PAINT_MODES.includes(m) ? m : ''; };
-  const before = (load('leon-ostatni', null) || {}).mode; if (!load('leon-malowanie', '')) save('leon-malowanie', PAINT_MODES.includes(before) ? before : 'zapytaj'); // raz: gra sprzed wersji 40 pamiętała tylko ostatni poziom
+  const before = (load('leon-ostatni', null) || {}).mode; if (!load('leon-malowanie', '') && PAINT_MODES.includes(before)) save('leon-malowanie', before); // gra sprzed wersji 40 pamiętała tylko ostatni poziom
   let onlyWay = ''; // poziom otwarty ze świata w jedynym możliwym trybie: to nie był wybór dziecka, więc go nie zapamiętujemy
   function play(modeId, idx, extra) {
     touchSession(); endGame();
     const lv = LEVELS[modeId][idx];
     onlyWay = (extra && extra.only) || onlyWay === lv.id ? lv.id : '';
-    if (!onlyWay && PAINT_MODES.includes(modeId)) save('leon-malowanie', modeId);
+    if (PAINT_MODES.includes(modeId)) save('leon-malowanie', onlyWay ? lastPaint() || 'zapytaj' : modeId);
     save('leon-ostatni', { mode: modeId, id: lv.id });
     game = { m: modeId, id: lv.id, s: 0, last: Date.now(), moves: 0, shown: false, done: false };
     fromWorld = (extra && extra.world) || '';
