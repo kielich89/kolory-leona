@@ -359,15 +359,19 @@ const T = {
     const open = async (place, pic) => { await p.evaluate((x) => Leon.showWorld(x), place); await wait(120); await said(p); await tap(p, `[data-pic="${pic}"]`); await wait(200); };
     const where = () => p.evaluate(() => (document.querySelector('.w-ask') ? 'pytanie' : document.querySelector('.world') ? 'świat' : JSON.parse(localStorage.getItem('leon-ostatni')).id));
     const is = async (want, what) => { const got = await where(); need(got === want, `${what}: jest ${got}, a miało być ${want}`); };
-    // autobus ma tylko „Stuknij i pomaluj”: otwiera się bez pytania i nie liczy się jako wybór, także po „Jeszcze raz”
-    await open('garaz', 'tw-1f68c'); await is('t-tw-1f68c', 'autobus'); await play(p, 'tap', 't-tw-1f68c'); await p.reload(); await wait(400);
+    // każdy mieszkaniec świata ma poziom w obu trybach
+    const lacks = await p.evaluate(() => ['garaz', 'dolina'].flatMap((w) => { Leon.showWorld(w); return [...document.querySelectorAll('.w-item')].map((e) => e.dataset.pic); }).filter((k) => !['tap', 'paint'].every((m) => LEVELS[m].some((l) => l.scheme && SCHEMES[l.scheme].pic === k))));
+    need(!lacks.length, 'brak poziomu w jednym z trybów: ' + lacks);
+    // rodzic ukrył „Maluj palcem”: rysunek otwiera się bez pytania i nie liczy się jako wybór, także po „Jeszcze raz”
+    await store(p, { 'leon-ustawienia': { modesOff: ['paint'] } }); await open('garaz', 'tw-1f68c'); await is('t-tw-1f68c', 'jedyny tryb'); await play(p, 'tap', 't-tw-1f68c');
+    await store(p, { 'leon-ustawienia': {} });
     await open('dolina', 'tw-1f996'); await is('pytanie', 'pierwsze malowanie'); await wait(6500);
     const s = (await said(p)).map((x) => x.text); need(['W jaki sposób chcesz malować?', 'Stuknij i pomaluj', 'Maluj palcem'].every((x, i) => s[i] === x), JSON.stringify(s));
     await p.touchscreen.tap(8, 400); await wait(150); await is('świat', 'stuknięcie obok');
     await tap(p, '[data-pic="tw-1f996"]'); await wait(200); await tap(p, '[data-way="paint"]'); await wait(200); await is('p-tw-1f996', 'wybór palca');
     await open('garaz', 'tw-1f693'); await is('p-tw-1f693', 'po malowaniu palcem');
     await open('garaz', 'wyscigowka'); await is('p-race1', 'wyścigówka palcem');
-    await open('garaz', 'tw-1f68c'); await open('garaz', 'auto'); await is('p-auto1', 'po autobusie');
+    for (const k of ['tw-1f68c', 'tw-1f69c', 'tw-1f682']) { await open('garaz', k); await is('p-' + k, k); }
     // tryb wybrany z menu; inne zabawy go nie zmieniają, a wybór przetrwa ponowne otwarcie gry
     await play(p, 'tap', 't-stego1'); await play(p, 'mosaic', await p.evaluate(() => LEVELS.mosaic[0].id)); await p.reload(); await wait(400);
     await open('garaz', 'tw-1f693'); await is('t-tw-1f693', 'po „Stuknij i pomaluj”');

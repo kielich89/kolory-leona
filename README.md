@@ -25,7 +25,7 @@ Gra na iPada: kolorowanie, pisanie, słuchanie, liczenie i angielski. Powstała 
 
 **Teraz sam** (w „Cyfrach i liczbach” oraz „Literach i słowach”): po śladzie droga znika i dziecko pisze to samo na pustej kartce z liniami, patrząc na wzór. Gra tego nie ocenia. Kartki są w „Moich obrazkach”, w dziale „Moje pisanie”.
 
-**Mój świat** (karta z obrazkiem w menu): pojazdy pomalowane w „Stuknij i pomaluj” albo „Maluj palcem” wjeżdżają do garażu, a dinozaury do doliny, w swoich kolorach. Po stuknięciu jadą, lecą albo tupią. Białe obrazki czekają na pomalowanie: stuknięcie otwiera malowanie w ostatnio używanym trybie („Stuknij i pomaluj” albo „Maluj palcem”), a za pierwszym razem gra pyta: „W jaki sposób chcesz malować?”. Autobus, traktor i lokomotywa mają dużo małych części, dlatego zawsze otwierają się w „Stuknij i pomaluj”. Nie ma tu punktów ani kar i nic nie znika.
+**Mój świat** (karta z obrazkiem w menu): pojazdy pomalowane w „Stuknij i pomaluj” albo „Maluj palcem” wjeżdżają do garażu, a dinozaury do doliny, w swoich kolorach. Po stuknięciu jadą, lecą albo tupią. Białe obrazki czekają na pomalowanie: stuknięcie otwiera malowanie w ostatnio używanym trybie („Stuknij i pomaluj” albo „Maluj palcem”), a za pierwszym razem gra pyta: „W jaki sposób chcesz malować?”. Nie ma tu punktów ani kar i nic nie znika.
 
 Za ukończenie poziomu są zawsze **2 gwiazdki** (oprócz wolnego malowania, które nie ma gwiazdek), a trzecia to premia trybu (np. bez podglądania, bez odrywania palca, prawie bez pomyłek). Pomyłki nie odbierają gwiazdek: po drugiej pomyłce w tym samym miejscu mruga właściwa farba, po trzeciej lektor podpowiada kolor (na łatwym poziomie o jedną pomyłkę wcześniej). Pochwały mówią, co dziecko zrobiło dobrze („Dokładnie patrzyłeś na wzór, Leon!”).
 
@@ -185,7 +185,7 @@ Warto wiedzieć:
 - 108 obrazków z Twemoji w 11 tematach popularnych wśród dzieci: pojazdy, dinozaury, maszyny i pociągi, kosmos, zwierzęta, ocean, bajki, piraci i statki, przyroda, jedzenie, sport.
 - Zagadki z tematów w pozostałych trybach: przygody na trasie (rakieta na Księżyc, myszka do sera, piłka do bramki…), liczenie owoców, gwiazdek i piłek po napisaniu cyfry, słowa do pisania (pies, ser, kiwi, rower, medal, kosmos…), głoski, sylaby i „Co nie pasuje?” z obrazkami z zoo, kuchni, kosmosu i sportu, parady obrazków i karmienie zwierzaków.
 
-Razem 606 poziomów: 54 mozaiki (w tym 14 „lustrzanych”), 117 poziomów „Stuknij i pomaluj” (w tym 5 „z pamięci”), 96 poziomów „Maluj palcem” (w tym 5 „precyzja”), 113 poziomów wolnego malowania (112 obrazków i pusta kartka), 22 trasy po śladzie (10 z nich to przygody), 33 poziomy „Cyfry i liczby” (6 z nich po włączeniu „Do 20”), 82 poziomy „Litery i słowa”, 38 poziomów „Słuchaj i maluj”, 35 poziomów „Rytmy i liczenie” (4 z nich po włączeniu „Do 20”) i 16 lekcji „Angielski z Maxem”. Wszystkie widać przy trudnym poziomie i liczbach „Do 20”; przy łatwiejszych poziomach część jest ukryta.
+Razem 609 poziomów: 54 mozaiki (w tym 14 „lustrzanych”), 117 poziomów „Stuknij i pomaluj” (w tym 5 „z pamięci”), 99 poziomów „Maluj palcem” (w tym 5 „precyzja”), 113 poziomów wolnego malowania (112 obrazków i pusta kartka), 22 trasy po śladzie (10 z nich to przygody), 33 poziomy „Cyfry i liczby” (6 z nich po włączeniu „Do 20”), 82 poziomy „Litery i słowa”, 38 poziomów „Słuchaj i maluj”, 35 poziomów „Rytmy i liczenie” (4 z nich po włączeniu „Do 20”) i 16 lekcji „Angielski z Maxem”. Wszystkie widać przy trudnym poziomie i liczbach „Do 20”; przy łatwiejszych poziomach część jest ukryta.
 
 ### Tematy do wizualizacji
 

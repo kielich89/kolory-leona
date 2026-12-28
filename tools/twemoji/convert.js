@@ -42,7 +42,8 @@ for (const item of LIST) {
 out += 'const IMPORTED = ' + JSON.stringify(LIST.filter((i) => i.levels !== false).map((i) => ({ id: 'tw-' + i.code, topic: i.topic, n: counts['tw-' + i.code] }))) + ';\n';
 out += `IMPORTED.forEach((p) => {
   LEVELS.tap.push({ id: 't-' + p.id, scheme: p.id, theme: 'dzungla', topic: p.topic });
-  if (p.n >= 3 && p.n <= 9) LEVELS.paint.push({ id: 'p-' + p.id, scheme: p.id, theme: 'warsztat', topic: p.topic });
+  // autobus, traktor i lokomotywa mają więcej części, ale mieszkają w „Moim świecie”, więc też można je malować palcem
+  if ((p.n >= 3 && p.n <= 9) || ['tw-1f68c', 'tw-1f69c', 'tw-1f682'].includes(p.id)) LEVELS.paint.push({ id: 'p-' + p.id, scheme: p.id, theme: 'warsztat', topic: p.topic });
   LEVELS.free.push({ id: 'f-' + p.id, scheme: p.id, theme: 'dzungla', topic: p.topic });
 });\n`;
 fs.writeFileSync('../../js/pictures-twemoji.js', out);
