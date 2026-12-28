@@ -49,8 +49,25 @@
     const all = L.load('leon-swiat', {}); all[pic] = lv.scheme; L.save('leon-swiat', all);
   }
   function openPainting(pic, place) {
-    const x = levelsOf(pic).find((y) => on(y.m) && !y.lv.memory && !y.lv.precise);
-    if (x) { L.sfx.pick(); L.play(x.m, x.idx, { world: place }); }
+    // w każdym trybie najłatwiejszy poziom obrazka: „z pamięci” i „precyzja” tylko wtedy, gdy nie ma innego
+    const ways = MODES_IN.filter(on).map((m) => { const all = levelsOf(pic).filter((y) => y.m === m); return all.find((y) => !y.lv.memory && !y.lv.precise) || all[0]; }).filter(Boolean);
+    if (!ways.length) return;
+    const go = (x) => L.play(x.m, x.idx, { world: place, only: ways.length < 2 }), last = ways.find((x) => x.m === L.lastPaint());
+    L.sfx.pick();
+    if (last || ways.length < 2) go(last || ways[0]); else askWay(ways, go);
+  }
+  /* pierwsze malowanie: dziecko wybiera sposób, a lektor czyta pytanie i nazwy (podświetla się ta, którą czyta) */
+  function askWay(ways, go) {
+    const ASK = 'W jaki sposób chcesz malować?', modes = ways.map((x) => MODES.find((m) => m.id === x.m));
+    const o = el(`<div class="overlay w-ask" role="dialog" aria-modal="true" aria-label="${ASK}"><div class="win"><div class="w-ask-top"><div class="dialog-text">${ASK}</div><button class="icon-btn ear" aria-label="Powtórz pytanie">${IC.speaker}</button></div>
+      <div class="w-ways">${modes.map((m) => `<button class="w-way" data-way="${m.id}">${L.modeIcon(m)}<span>${m.name}</span></button>`).join('')}</div></div></div>`);
+    const btns = [...o.querySelectorAll('.w-way')], light = (b) => btns.forEach((x) => x.classList.toggle('said', x === b));
+    let hush = null;
+    const say = () => { light(null); hush = L.speakSeq([ASK, ...modes.map((m, i) => ({ pl: m.name, start: () => light(btns[i]) }))], { rate: .9, done: () => light(null) }); };
+    btns.forEach((b, i) => { b.onclick = () => { L.sfx.pick(); go(ways[i]); }; });
+    o.querySelector('.ear').onclick = () => { L.sfx.pick(); say(); };
+    o.onclick = (e) => { if (e.target === o) { hush(); o.remove(); } }; // stuknięcie obok zamyka pytanie
+    document.body.append(o); say();
   }
 
   /* ---------- rysowanie ---------- */
