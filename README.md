@@ -300,7 +300,7 @@ To jedyna lista otwartych zadań. Co jest w której wersji gry, opisuje [histori
 
 - [ ] Dwie zabawy po 15–20 minut na iPadzie: tata patrzy i nie podpowiada. Zapisać, co Leon wybiera sam, gdzie się gubi i co go nudzi. Od tego zależą następne zmiany.
 - [ ] iPad: czy dźwięk wraca po rozmowie, Siri i zablokowaniu ekranu.
-- [ ] iPad: Apple Pencil, także z dłonią opartą o ekran.
+- [ ] iPad: Apple Pencil, także z dłonią opartą o ekran, i czy „Maluj palcem” idzie płynnie przy długim malowaniu.
 - [ ] iPad: zapis obrazka do Zdjęć i drukowanie z galerii rodzica.
 - [ ] iPad i telefon: nagranie głosu taty (zgoda na mikrofon, głośność, czy „s” i „ś” są wyraźne) i przeniesienie pliku na drugie urządzenie.
 - [ ] iPad: jak brzmią nagrania Oli, zwłaszcza sylaby i szybkie liczenie. Źle wymawiane słowa zapisać, można je nagrać ponownie.

@@ -474,6 +474,24 @@ const T = {
     await p.evaluate(() => Leon.gallery.add({ img: 'data:,', name: 'x' })); await p.evaluate(() => Leon.showParent()); await p.getByText('Wyczyść wszystko i zacznij').click(); await p.getByText('Tak, usuń wszystko').click();
     await p.waitForSelector('#kid-name'); need(await p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('leon-')).length) === 0, 'zostały dane'); need(await p.evaluate(() => Leon.gallery.all().then((a) => a.length)) === 0, 'zostały obrazki');
   },
+  'malowanie: rysik nie zatrzymuje rysowania': async (p) => {
+    // 60 zdarzeń po 4 punkty, jak z Apple Pencil: w trakcie nie wolno czytać pikseli, a farba ma być widać tylko w swojej części
+    await play(p, 'paint', 'p-auto1'); await wait(300);
+    const r = await p.evaluate(async () => {
+      const cv = document.querySelector('.paintcv'), L = window.__leonParts, q = L.parts.filter((x) => !x.auto).sort((a, b) => b.area - a.area)[0], b = cv.getBoundingClientRect();
+      document.querySelectorAll('.tray .color')[L.colors.indexOf(q.key)].click(); cv.setPointerCapture = () => {};
+      const n = q.mask.findIndex((v, i) => v && q.mask[i + 2] && q.mask[i + 2 * L.LW]), k = b.width / L.LW, x0 = n % L.LW + 1, y0 = Math.floor(n / L.LW) + 1;
+      const ev = (t, i, c) => new PointerEvent(t, { pointerId: 7, pointerType: 'pen', pressure: 0.5, buttons: 1, bubbles: true, cancelable: true, clientX: b.left + (x0 + i * 0.25) * k, clientY: b.top + (y0 + i * 0.1) * k, coalescedEvents: c || [] });
+      const P = CanvasRenderingContext2D.prototype, read = P.getImageData, copy = P.drawImage; let reads = 0, copies = 0;
+      P.getImageData = function (...a) { reads++; return read.apply(this, a); }; P.drawImage = function (...a) { copies++; return copy.apply(this, a); };
+      cv.dispatchEvent(ev('pointerdown', 0)); let frames = 0;
+      for (let f = 0; f < 60; f++) { await new Promise(requestAnimationFrame); frames++; cv.dispatchEvent(ev('pointermove', f * 4 + 3, [0, 1, 2, 3].map((i) => ev('pointermove', f * 4 + i)))); }
+      cv.dispatchEvent(ev('pointerup', 239)); await new Promise((ok) => setTimeout(ok, 200)); P.getImageData = read; P.drawImage = copy;
+      return { reads, perFrame: copies / frames, ratio: q.ratio, others: L.parts.some((x) => x !== q && x.ratio > 0 && x.key !== q.key) };
+    });
+    need(r.reads === 0, 'odczyt pikseli w trakcie: ' + r.reads); need(r.perFrame < 7, 'kopii na klatkę: ' + r.perFrame);
+    need(r.ratio > 0.05 && !r.others, 'farba: ' + JSON.stringify(r));
+  },
   'ekrany: telefon w pionie mieści się': async (p) => {
     await p.setViewportSize({ width: 412, height: 915 });
     for (const [m, id] of [['listen', 's-lab-4'], ['listen', 's-dwie-1'], ['mosaic', 'm-straz'], ['free', 'f-pusta'], ['tap', 't-tw-1f6a2'], ['count', 'l-parada-abc']]) {
