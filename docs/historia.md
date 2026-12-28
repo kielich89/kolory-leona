@@ -4,7 +4,8 @@ Numer i datę wersji widać w stopce menu. Najnowsza wersja jest na górze. Daty
 
 | Wersja | Data | Co się zmieniło | PR |
 |---|---|---|---|
-| 40 | 28.12.2026 | „Mój świat” otwiera białe obrazki w ostatnio używanym trybie malowania, a za pierwszym razem pyta: „W jaki sposób chcesz malować?”; autobus, traktor i lokomotywa także w „Maluj palcem” | [32](https://github.com/kielich89/kolory-leona/pull/32) |
+| 41 | 28.12.2026 | „Mój świat” otwiera białe obrazki w ostatnio używanym trybie malowania, a za pierwszym razem pyta: „W jaki sposób chcesz malować?”; autobus, traktor i lokomotywa także w „Maluj palcem” | [32](https://github.com/kielich89/kolory-leona/pull/32) |
+| 40 | 28.12.2026 | „Maluj palcem” bez zacinania z rysikiem: farba rysowana raz na klatkę i tylko tam, gdzie jej przybyło, a pokrycie części liczone bez odczytu pikseli z płótna | [31](https://github.com/kielich89/kolory-leona/pull/31) |
 | 39 | 26.12.2026 | Dograny głos Oli i Tomka tam, gdzie na iPadzie mówił głos urządzenia: podsumowanie dnia, polskie zdania w angielskim, mieszanie farb, „Mój świat”, nazwy działów; test `glos.js` szukający braków | [30](https://github.com/kielich89/kolory-leona/pull/30) |
 | 38 | 25.12.2026 | „Do 20” odsłania cztery poziomy liczenia powyżej 10 na każdym poziomie trudności, a „Łatwiejsze” zawsze prowadzi do widocznego kroku | [30](https://github.com/kielich89/kolory-leona/pull/30) |
 | 37 | 24.12.2026 | „Rytmy i liczenie” od nowa: 35 poziomów w pięciu zabawach (parking, wyścig z dinozaurem, „Co w garażu?”, parada, karmienie), z dodawaniem i odejmowaniem do 10; nagrany polski lektor na iPada i iPhone'a (Ola albo Tomek) | [25](https://github.com/kielich89/kolory-leona/pull/25) |

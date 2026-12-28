@@ -48,6 +48,7 @@ The game is a plain web app (PWA) that is added to the iPad home screen from Saf
 - Mosaic drag checks the points between pointer events, so a fast swipe never skips tiles.
 - Tap mode: paint spreads from the tapped spot (`pour()`); a wrong tap wobbles only that part (`nudge()`).
 - Paint mode: one stroke can continue into another unfinished part of the same colour, and keeps painting after a part completes (in "precyzja" only once the current part is done). Paint still never crosses a line.
+- Paint mode speed: an Apple Pencil sends up to 240 points a second. Pointer events only collect points (`addSeg()`), the canvas changes once per frame and only where paint was added (`flush()`, `draw()`), and coverage is counted in memory (`mark()`). Never call `getImageData` during a stroke: it stalls the iPad.
 - Paints that are no longer needed anywhere fade (`pal.used()`), but stay tappable.
 - Free painting: smoothed strokes; Apple Pencil pressure changes the width.
 - Trace: the car catches up with a fast finger that is still on the road, but only along the road (`track()` checks consecutive points, so loops cannot be skipped); lifting the finger just before the finish counts as finished.

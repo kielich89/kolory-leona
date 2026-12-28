@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   // Wersja widoczna w stopce menu. Zmieniaj razem z VERSION w sw.js (ten sam numer; pilnuje tego tools/test/offline.js).
-  const GAME_VERSION = 40, GAME_DATE = '28.12.2026';
+  const GAME_VERSION = 41, GAME_DATE = '28.12.2026';
   const GLOS_VERSION = 3; // zmień, gdy zmienią się pliki w glos/ (tools/glos)
   const voiceKey = (t) => t.toLowerCase().replace(/[„”"()]/g, '').replace(/\s+/g, ' ').trim();
   const app = document.getElementById('app');
@@ -231,13 +231,16 @@
   // kółko pokazujące wielkość pędzla, gdy rysik lub myszka są nad obrazkiem (bez dotykania)
   function hoverRing(host, cv, vw, sizeFn) {
     const ring = el('<div class="hover-ring"></div>'); host.append(ring);
-    const hide = () => { ring.style.display = 'none'; };
-    cv.addEventListener('pointermove', (e) => {
-      if (e.pointerType === 'touch') { hide(); return; }
+    // najwyżej raz na klatkę: rysik wysyła zdarzenia częściej, niż odświeża się ekran
+    let ev = null, raf = 0;
+    const hide = () => { ev = null; ring.style.display = 'none'; };
+    const place = () => {
+      raf = 0; const e = ev; if (!e) return;
       const hr = host.getBoundingClientRect(), cr = cv.getBoundingClientRect(), d = Math.max(6, sizeFn(e) * cr.width / vw);
       Object.assign(ring.style, { display: 'block', width: d + 'px', height: d + 'px', left: (e.clientX - hr.left - d / 2) + 'px', top: (e.clientY - hr.top - d / 2) + 'px' });
-    });
-    ['pointerleave', 'pointercancel'].forEach((ev) => cv.addEventListener(ev, hide));
+    };
+    cv.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') { hide(); return; } ev = e; if (!raf) raf = requestAnimationFrame(place); });
+    ['pointerleave', 'pointercancel'].forEach((n) => cv.addEventListener(n, hide));
     cv.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') hide(); });
     hide(); return ring;
   }
@@ -991,7 +994,7 @@
   /* Ostatnio używany sposób malowania: w nim „Mój świat” otwiera białe obrazki; '' = dziecko jeszcze nie malowało. */
   const PAINT_MODES = ['tap', 'paint'];
   const lastPaint = () => { const m = load('leon-malowanie', ''); return PAINT_MODES.includes(m) ? m : ''; };
-  const before = (load('leon-ostatni', null) || {}).mode; if (!load('leon-malowanie', '') && PAINT_MODES.includes(before)) save('leon-malowanie', before); // gra sprzed wersji 40 pamiętała tylko ostatni poziom
+  const before = (load('leon-ostatni', null) || {}).mode; if (!load('leon-malowanie', '') && PAINT_MODES.includes(before)) save('leon-malowanie', before); // gra sprzed wersji 41 pamiętała tylko ostatni poziom
   let onlyWay = ''; // poziom otwarty ze świata w jedynym możliwym trybie: to nie był wybór dziecka, więc go nie zapamiętujemy
   function play(modeId, idx, extra) {
     touchSession(); endGame();
@@ -1232,36 +1235,72 @@
     const cv = el(`<canvas class="paintcv" width="${vw * S}" height="${vh * S}" aria-label="Obrazek do malowania"></canvas>`);
     f.stage.append(cv); fit(cv, vw / vh);
     const ctx = cv.getContext('2d'), hit = document.createElement('canvas').getContext('2d');
-    const an = analyze(pic), parts = an.parts, LW = an.LW, LH = an.LH, lctx = an.g;
-    const [layer, lg] = (() => { const c = document.createElement('canvas'); c.width = vw * S; c.height = vh * S; const g = c.getContext('2d'); g.setTransform(S, 0, 0, S, 0, 0); g.lineCap = 'round'; g.lineJoin = 'round'; return [c, g]; })();
-    const [tmp, tg] = (() => { const c = document.createElement('canvas'); c.width = vw * S; c.height = vh * S; const g = c.getContext('2d'); g.setTransform(S, 0, 0, S, 0, 0); g.lineCap = 'round'; g.lineJoin = 'round'; return [c, g]; })();
+    const an = analyze(pic), parts = an.parts, LW = an.LW, LH = an.LH;
+    const sheet = () => { const c = document.createElement('canvas'); c.width = vw * S; c.height = vh * S; const g = c.getContext('2d'); g.setTransform(S, 0, 0, S, 0, 0); g.lineCap = 'round'; g.lineJoin = 'round'; return [c, g]; };
+    // layer = farba, tmp = nowy kawałek pociągnięcia, shape = widoczny kształt malowanej części, base = części pod farbą
+    const [layer, lg] = sheet(), [tmp, tg] = sheet(), [shape, sg] = sheet(), [base, bg] = sheet();
     const lines = outlineCanvas(pic, ink, S);
     parts.forEach((p, i) => {
-      p.key = sc.map[p.k]; p.color = hex(p.key); p.fill = canvasFill(ctx, p.key, sc.colors); p.done = p.auto; p.ratio = 0;
+      p.key = sc.map[p.k]; p.color = hex(p.key); p.fill = canvasFill(ctx, p.key, sc.colors); p.done = p.auto; p.ratio = 0; p.got = new Uint8Array(LW * LH); p.count = 0;
       p.above = parts.filter((q, j) => j > i && q.box[0] < p.box[2] && q.box[2] > p.box[0] && q.box[1] < p.box[3] && q.box[3] > p.box[1]);
     });
     const todo = parts.filter((p) => !p.auto);
     window.__leonParts = { parts, LW: an.LW, colors: sc.colors }; // podgląd dla testów automatycznych
-    function strokeSeg(p, x0, y0, x1, y1) {
-      const pad = brush / 2 + 3, bx = Math.max(0, Math.floor(Math.min(x0, x1) - pad)), by = Math.max(0, Math.floor(Math.min(y0, y1) - pad));
-      const bw = Math.min(vw, Math.ceil(Math.max(x0, x1) + pad)) - bx, bh = Math.min(vh, Math.ceil(Math.max(y0, y1) + pad)) - by; if (bw <= 0 || bh <= 0) return;
-      tg.clearRect(0, 0, vw, vh);
-      tg.save(); tg.clip(p.path, p.rule); tg.strokeStyle = p.fill; tg.lineWidth = brush; tg.beginPath(); tg.moveTo(x0, y0); tg.lineTo(x1, y1); tg.stroke(); tg.restore();
-      tg.globalCompositeOperation = 'destination-out'; p.above.forEach((a) => tg.fill(a.path, a.rule)); tg.globalCompositeOperation = 'source-over';
-      lg.drawImage(tmp, bx * S, by * S, bw * S, bh * S, bx, by, bw, bh);
+    /* Płynność z rysikiem: Apple Pencil daje do 240 punktów na sekundę. Zdarzenia tylko dopisują punkty (addSeg),
+       a płótno zmienia się raz na klatkę (flush) i tylko tam, gdzie przybyło farby. Nie czytać tu pikseli z płótna
+       (getImageData): na iPadzie zatrzymuje to rysowanie, dlatego pokrycie liczy mark(). */
+    let runs = [], dirty = null, shapeOf = null;
+    const grow = (q, x0, y0, x1, y1) => (q ? [Math.min(q[0], x0), Math.min(q[1], y0), Math.max(q[2], x1), Math.max(q[3], y1)] : [x0, y0, x1, y1]);
+    function addSeg(p, x0, y0, x1, y1) {
+      let run = runs[runs.length - 1]; const pad = brush / 2 + 3;
+      if (!run || run.p !== p || run.w !== brush || run.x !== x0 || run.y !== y0) { run = { p, w: brush, path: new Path2D(), box: null }; run.path.moveTo(x0, y0); runs.push(run); }
+      run.path.lineTo(x1, y1); run.x = x1; run.y = y1;
+      run.box = grow(run.box, Math.min(x0, x1) - pad, Math.min(y0, y1) - pad, Math.max(x0, x1) + pad, Math.max(y0, y1) + pad);
+      mark(p, x0, y0, x1, y1);
     }
-    function coverage(p) {
-      lctx.setTransform(1, 0, 0, 1, 0, 0); lctx.clearRect(0, 0, LW, LH); lctx.drawImage(layer, 0, 0, LW, LH);
-      const d = lctx.getImageData(0, 0, LW, LH).data; let c = 0;
-      for (let n = 0; n < LW * LH; n++) if (p.mask[n] && d[n * 4 + 3] > 60) c++;
-      return p.area ? c / p.area : 1;
+    // Zamalowane pola w małej rozdzielczości: pole liczy się, gdy jego środek jest pod pędzlem.
+    function mark(p, x0, y0, x1, y1) {
+      const k = LW / vw, R = brush / 2 * k, ax = x0 * k - 0.5, ay = y0 * k - 0.5, dx = (x1 - x0) * k, dy = (y1 - y0) * k, len = dx * dx + dy * dy;
+      const nx0 = Math.max(0, Math.ceil(Math.min(ax, ax + dx) - R)), nx1 = Math.min(LW - 1, Math.floor(Math.max(ax, ax + dx) + R));
+      const ny0 = Math.max(0, Math.ceil(Math.min(ay, ay + dy) - R)), ny1 = Math.min(LH - 1, Math.floor(Math.max(ay, ay + dy) + R));
+      for (let y = ny0; y <= ny1; y++) for (let x = nx0; x <= nx1; x++) {
+        const n = y * LW + x; if (!p.mask[n] || p.got[n]) continue;
+        const t = len ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / len)) : 0, ex = x - ax - t * dx, ey = y - ay - t * dy;
+        if (ex * ex + ey * ey <= R * R) { p.got[n] = 1; p.count++; }
+      }
+    }
+    const coverage = (p) => (p.area ? p.count / p.area : 1);
+    // widoczny kształt części (bez części leżących wyżej), rysowany tylko przy zmianie części
+    function useShape(p) {
+      if (shapeOf === p) return; shapeOf = p;
+      sg.globalCompositeOperation = 'source-over'; sg.clearRect(0, 0, vw, vh); sg.fillStyle = '#000'; sg.fill(p.path, p.rule);
+      sg.globalCompositeOperation = 'destination-out'; p.above.forEach((a) => sg.fill(a.path, a.rule));
+    }
+    // prostokąt w całych jednostkach obrazka, przycięty do kartki
+    const area = (q) => { const x = Math.max(0, Math.floor(q[0])), y = Math.max(0, Math.floor(q[1])); return [x, y, Math.min(vw, Math.ceil(q[2])) - x, Math.min(vh, Math.ceil(q[3])) - y]; };
+    const copy = (g, img, [x, y, w, h]) => g.drawImage(img, x * S, y * S, w * S, h * S, x, y, w, h);
+    function flush() {
+      runs.forEach((run) => {
+        const q = area(run.box); if (q[2] <= 0 || q[3] <= 0) return;
+        useShape(run.p);
+        tg.save(); tg.beginPath(); tg.rect(...q); tg.clip(); tg.clearRect(...q);
+        tg.strokeStyle = run.p.fill; tg.lineWidth = run.w; tg.stroke(run.path);
+        tg.globalCompositeOperation = 'destination-in'; copy(tg, shape, q); tg.restore();
+        copy(lg, tmp, q); dirty = grow(dirty, q[0], q[1], q[0] + q[2], q[1] + q[3]);
+      });
+      runs = [];
+    }
+    // części pod farbą zmieniają się tylko wtedy, gdy któraś jest skończona
+    function drawBase() {
+      bg.clearRect(0, 0, vw, vh); parts.forEach((p) => { bg.fillStyle = p.done ? p.fill : '#ffffff'; bg.fill(p.path, p.rule); });
+      dirty = [0, 0, vw, vh];
     }
     function draw() {
-      ctx.setTransform(S, 0, 0, S, 0, 0); ctx.clearRect(0, 0, vw, vh);
-      parts.forEach((p) => { ctx.fillStyle = p.done ? p.fill : '#ffffff'; ctx.fill(p.path, p.rule); });
-      ctx.drawImage(layer, 0, 0, vw, vh); ctx.drawImage(lines, 0, 0, vw, vh);
+      flush(); if (!dirty) return;
+      const q = area(dirty); dirty = null;
+      ctx.setTransform(S, 0, 0, S, 0, 0); ctx.clearRect(...q); copy(ctx, base, q); copy(ctx, layer, q); copy(ctx, lines, q);
     }
-    const pt = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * vw, (e.clientY - r.top) / r.height * vh]; };
+    const pt = (e, r = cv.getBoundingClientRect()) => [(e.clientX - r.left) / r.width * vw, (e.clientY - r.top) / r.height * vh];
     // część pod palcem wg widocznego obszaru (maski), a gdy maska nie trafi, wg kształtu
     const kk = LW / vw;
     const partAt = (x, y) => {
@@ -1278,7 +1317,7 @@
       const now = Date.now(); if (!force && now - lastCheck < 140) return; lastCheck = now;
       p.ratio = coverage(p);
       if (p.ratio >= p.need && !p.done) {
-        p.done = true; if (cur === p) cur = null; streak = 0; sfx.ok(); f.say('Super, zamalowane!');
+        p.done = true; drawBase(); if (cur === p) cur = null; streak = 0; sfx.ok(); f.say('Super, zamalowane!');
         if (todo.every((x) => x.done || x.key !== p.key)) pal.used(p.key);
         if (todo.every((x) => x.done)) draft.del(lv.id); else draft.set(lv.id, todo.filter((x) => x.done).map((x) => x.k), mistakes, slips);
         if (todo.every((x) => x.done) && !finished) {
@@ -1293,7 +1332,7 @@
       todo.forEach((p) => { if (todo.every((x) => x.done || x.key !== p.key)) pal.used(p.key); });
       if (lv.precise) slipBox.querySelector('.big-num').textContent = slips;
     }
-    upd(); draw();
+    upd(); drawBase(); draw();
     f.instruct(lv.precise ? 'Maluj powoli i trzymaj się w liniach!' : 'Zamaluj palcem każdą część obrazka!',
       (lv.precise ? 'Maluj powoli i nie wyjeżdżaj za linie.' : 'Zamaluj palcem każdą część, tak jak na wzorze.') + ' Maluj od lewej do prawej, z góry na dół.');
     // podpowiedź kierunku na największej części: od lewej do prawej, z góry na dół
@@ -1323,13 +1362,13 @@
       if (p && !p.done && p.key !== pal.key) { mistakes++; sfx.bad(); f.shake(); f.say('Inny kolor! Zerknij na wzór.'); scaffold(tries, p.k, p.key, pal, f); return; }
       try { cv.setPointerCapture(e.pointerId); } catch (x2) { /* nic */ }
       activeId = e.pointerId; cur = canTake(p) ? p : null; last = [x, y]; outside = false;
-      if (cur) { strokeSeg(cur, x, y, x + 0.1, y); drawSoon(); }
+      if (cur) { addSeg(cur, x, y, x + 0.1, y); drawSoon(); }
     });
     cv.addEventListener('pointermove', (e) => {
       if (e.pointerId !== activeId) return;
-      const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+      const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e], r = cv.getBoundingClientRect();
       for (const ev of (evs.length ? evs : [e])) {
-        const [x, y] = pt(ev);
+        const [x, y] = pt(ev, r);
         if (!cur || !lv.precise) {
           const q = partAt(x, y);
           if (q !== cur && canTake(q)) { if (cur) check(cur, true); cur = q; outside = false; last = [x, y]; }
@@ -1344,7 +1383,7 @@
           }
           outside = out;
         }
-        strokeSeg(p, last[0], last[1], x, y); last = [x, y];
+        addSeg(p, last[0], last[1], x, y); last = [x, y];
       }
       if (cur) check(cur, false); drawSoon();
     });
